@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="EventBooking.API/EventBooking.API.csproj" />
+  <Project Path="EventBooking.Business/EventBooking.Business.csproj" />
+  <Project Path="EventBooking.Data/EventBooking.Data.csproj" />
+  <Project Path="EventBooking.Mobile/EventBooking.Mobile.csproj" />
+  <Project Path="EventBooking.Models/EventBooking.Models.csproj" />
+  <Project Path="EventBooking.Tests/EventBooking.Tests.csproj" />
+</Solution>
