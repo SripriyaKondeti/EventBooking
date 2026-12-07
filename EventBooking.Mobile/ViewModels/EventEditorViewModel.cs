@@ -1,0 +1,229 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using EventBooking.Mobile.Helpers;
+using EventBooking.Mobile.Models;
+using EventBooking.Mobile.Services;
+
+namespace EventBooking.Mobile.ViewModels;
+
+/// <summary>
+/// Create or edit an event. Receives an optional <see cref="NavParams.EventId"/>; without it the
+/// editor creates a new event. Dates are entered in local time and sent to the API as UTC.
+/// </summary>
+public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
+{
+    public const int MaxCapacity = 100_000;
+
+    private readonly IEventService _events;
+    private readonly IOrganizerService _organizer;
+    private readonly INavigationService _navigation;
+    private readonly IDialogService _dialogs;
+    private string? _rowVersion;
+
+    public EventEditorViewModel(
+        IEventService events, IOrganizerService organizer, INavigationService navigation, IDialogService dialogs)
+    {
+        _events = events;
+        _organizer = organizer;
+        _navigation = navigation;
+        _dialogs = dialogs;
+        Title = "New event";
+
+        var start = DateTime.Today.AddDays(7);
+        StartDate = start;
+        StartTime = new TimeSpan(18, 0, 0);
+        EndDate = start;
+        EndTime = new TimeSpan(21, 0, 0);
+    }
+
+    public ObservableCollection<EventCategory> Categories { get; } = [];
+    public ObservableCollection<EventLocation> Locations { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditMode))]
+    [NotifyCanExecuteChangedFor(nameof(CancelEventCommand))]
+    public partial int? EventId { get; set; }
+
+    public bool IsEditMode => EventId.HasValue;
+
+    /// <summary>Seats already booked. When editing, capacity can't go below this.</summary>
+    [ObservableProperty]
+    public partial int BookedSeats { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CancelEventCommand))]
+    public partial EventStatus Status { get; set; } = EventStatus.Draft;
+
+    // "EventTitle" because BaseViewModel.Title is the page title.
+    [ObservableProperty]
+    public partial string EventTitle { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string Description { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string? BannerImageUrl { get; set; }
+
+    [ObservableProperty]
+    public partial EventCategory? SelectedCategory { get; set; }
+
+    [ObservableProperty]
+    public partial EventLocation? SelectedLocation { get; set; }
+
+    [ObservableProperty]
+    public partial DateTime StartDate { get; set; }
+
+    [ObservableProperty]
+    public partial TimeSpan StartTime { get; set; }
+
+    [ObservableProperty]
+    public partial DateTime EndDate { get; set; }
+
+    [ObservableProperty]
+    public partial TimeSpan EndTime { get; set; }
+
+    [ObservableProperty]
+    public partial int Capacity { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial decimal Fee { get; set; }
+
+    /// <summary>False keeps the event as a Draft that users can't see.</summary>
+    [ObservableProperty]
+    public partial bool Publish { get; set; } = true;
+
+    public DateTime StartUtc => ToUtc(StartDate, StartTime);
+    public DateTime EndUtc => ToUtc(EndDate, EndTime);
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        EventId = query.TryGetValue(NavParams.EventId, out var id) ? Convert.ToInt32(id) : null;
+        Title = IsEditMode ? "Edit event" : "New event";
+        LoadCommand.Execute(null);
+    }
+
+    /// <summary>Returns the first validation error, or null when the form is valid.</summary>
+    public string? Validate(DateTime? utcNow = null)
+    {
+        var now = utcNow ?? DateTime.UtcNow;
+        var title = EventTitle.Trim();
+        var description = Description.Trim();
+
+        if (title.Length is < 3 or > 200) return "Title must be 3 to 200 characters.";
+        if (description.Length is < 10 or > 4000) return "Description must be 10 to 4000 characters.";
+        if (SelectedCategory is null) return "Choose a category.";
+        if (SelectedLocation is null) return "Choose a venue.";
+        if (StartUtc <= now) return "The event must start in the future.";
+        if (EndUtc <= StartUtc) return "End date and time must be after the start.";
+        if (Capacity is < 1 or > MaxCapacity) return $"Capacity must be between 1 and {MaxCapacity:N0}.";
+        if (IsEditMode && Capacity < BookedSeats)
+            return $"Capacity can't be lower than the {BookedSeats} seats already booked.";
+        if (Fee < 0) return "Fee can't be negative.";
+        if (!string.IsNullOrWhiteSpace(BannerImageUrl) && !InputValidator.IsValidHttpUrl(BannerImageUrl))
+            return "Banner image must be a valid http(s) URL.";
+        return null;
+    }
+
+    [RelayCommand]
+    private Task LoadAsync() => RunBusyAsync(async () =>
+    {
+        if (Categories.Count == 0)
+        {
+            var categoriesTask = _events.GetCategoriesAsync();
+            var locationsTask = _events.GetLocationsAsync();
+            await Task.WhenAll(categoriesTask, locationsTask);
+
+            foreach (var c in categoriesTask.Result) Categories.Add(c);
+            foreach (var l in locationsTask.Result.OrderBy(l => l.City).ThenBy(l => l.VenueName)) Locations.Add(l);
+        }
+
+        if (EventId is int id)
+        {
+            Populate(await _events.GetEventAsync(id));
+        }
+    });
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        ErrorMessage = Validate();
+        if (HasError) return;
+
+        var banner = string.IsNullOrWhiteSpace(BannerImageUrl) ? null : BannerImageUrl.Trim();
+
+        var ok = await RunBusyAsync(async () =>
+        {
+            var saved = EventId is int id
+                ? await _organizer.UpdateEventAsync(id, new UpdateEventRequest(
+                    EventTitle.Trim(), Description.Trim(), banner,
+                    SelectedCategory!.CategoryId, SelectedLocation!.LocationId,
+                    StartUtc, EndUtc, Capacity, Fee, Publish, _rowVersion!))
+                : await _organizer.CreateEventAsync(new CreateEventRequest(
+                    EventTitle.Trim(), Description.Trim(), banner,
+                    SelectedCategory!.CategoryId, SelectedLocation!.LocationId,
+                    StartUtc, EndUtc, Capacity, Fee, Publish));
+            Populate(saved);
+        });
+
+        if (ok)
+        {
+            await _dialogs.ShowAlertAsync("Saved", Publish ? "Your event is published." : "Your event was saved as a draft.");
+            await _navigation.GoBackAsync();
+        }
+    }
+
+    private bool CanCancelEvent() => IsEditMode && Status != EventStatus.Cancelled;
+
+    [RelayCommand(CanExecute = nameof(CanCancelEvent))]
+    private async Task CancelEventAsync()
+    {
+        var reason = await _dialogs.PromptAsync(
+            "Cancel event", "Tell attendees why the event is cancelled (at least 5 characters).",
+            accept: "Cancel event", cancel: "Back");
+        if (reason is null) return;
+
+        if (reason.Trim().Length < 5)
+        {
+            ErrorMessage = "Enter a cancellation reason of at least 5 characters.";
+            return;
+        }
+
+        var ok = await RunBusyAsync(() =>
+            _organizer.CancelEventAsync(EventId!.Value, new CancelEventRequest(reason.Trim())));
+
+        if (ok)
+        {
+            Status = EventStatus.Cancelled;
+            await _dialogs.ShowAlertAsync("Event cancelled", "Attendees will be notified.");
+            await _navigation.GoBackAsync();
+        }
+    }
+
+    private void Populate(EventDetails e)
+    {
+        EventId = e.EventId;
+        _rowVersion = e.RowVersion;
+        Status = e.Status;
+        BookedSeats = e.BookedSeats;
+        EventTitle = e.Title;
+        Description = e.Description;
+        BannerImageUrl = e.BannerImageUrl;
+        SelectedCategory = Categories.FirstOrDefault(c => c.CategoryId == e.Category.CategoryId);
+        SelectedLocation = Locations.FirstOrDefault(l => l.LocationId == e.Location.LocationId);
+
+        var start = DateTime.SpecifyKind(e.StartDateTime, DateTimeKind.Utc).ToLocalTime();
+        var end = DateTime.SpecifyKind(e.EndDateTime, DateTimeKind.Utc).ToLocalTime();
+        StartDate = start.Date;
+        StartTime = start.TimeOfDay;
+        EndDate = end.Date;
+        EndTime = end.TimeOfDay;
+
+        Capacity = e.Capacity;
+        Fee = e.Fee;
+        Publish = e.Status == EventStatus.Published;
+    }
+
+    private static DateTime ToUtc(DateTime date, TimeSpan time) =>
+        DateTime.SpecifyKind(date.Date + time, DateTimeKind.Local).ToUniversalTime();
+}

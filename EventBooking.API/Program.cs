@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using EventBooking.Business;
 using EventBooking.Data;
 
@@ -8,7 +9,9 @@ builder.Services.AddDataLayer(builder.Configuration);
 builder.Services.AddBusinessLayer();
 
 // API
-builder.Services.AddControllers();
+// Enums travel as strings ("Confirmed", not 1) so the mobile DTOs stay readable and stable.
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 
 var app = builder.Build();

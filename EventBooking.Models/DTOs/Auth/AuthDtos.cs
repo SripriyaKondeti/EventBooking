@@ -1,0 +1,50 @@
+using System.ComponentModel.DataAnnotations;
+using EventBooking.Models.Enums;
+
+namespace EventBooking.Models.DTOs.Auth;
+
+public record RegisterRequest
+{
+    [Required, StringLength(100, MinimumLength = 2)]
+    public string FullName { get; init; } = string.Empty;
+
+    [Required, EmailAddress, StringLength(256)]
+    public string Email { get; init; } = string.Empty;
+
+    [Required, StringLength(100, MinimumLength = 8)]
+    public string Password { get; init; } = string.Empty;
+
+    [Phone, StringLength(20)]
+    public string? PhoneNumber { get; init; }
+}
+
+public record LoginRequest
+{
+    [Required, EmailAddress]
+    public string Email { get; init; } = string.Empty;
+
+    [Required]
+    public string Password { get; init; } = string.Empty;
+}
+
+/// Used by POST /auth/refresh and POST /auth/logout.
+public record RefreshTokenRequest
+{
+    [Required]
+    public string RefreshToken { get; init; } = string.Empty;
+}
+
+/// Returned by register, login and refresh.
+public record AuthResponse(
+    string AccessToken,
+    DateTime AccessTokenExpiresAt,
+    string RefreshToken,
+    DateTime RefreshTokenExpiresAt,
+    UserDto User);
+
+public record UserDto(
+    int UserId,
+    string FullName,
+    string Email,
+    string? PhoneNumber,
+    UserRole Role);

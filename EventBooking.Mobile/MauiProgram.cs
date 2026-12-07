@@ -34,12 +34,26 @@ public static class MauiProgram
     {
         services.AddSingleton<AppShell>();
         services.AddSingleton<INavigationService, ShellNavigationService>();
+        services.AddSingleton<IDialogService, ShellDialogService>();
+        // IAuthService, IEventService, IBookingService and IOrganizerService are registered
+        // with their HTTP implementations in the API client task.
         return services;
     }
 
     private static IServiceCollection AddViewModels(this IServiceCollection services)
     {
         services.AddTransient<HomeViewModel>();
+        services.AddTransient<LoginViewModel>();
+        services.AddTransient<RegisterViewModel>();
+        services.AddTransient<ExploreViewModel>();
+        services.AddTransient<EventDetailsViewModel>();
+        services.AddTransient<BookingViewModel>();
+        services.AddTransient<BookingConfirmationViewModel>();
+        services.AddTransient<MyBookingsViewModel>();
+        services.AddTransient<BookingDetailsViewModel>();
+        services.AddTransient<OrganizerDashboardViewModel>();
+        services.AddTransient<EventEditorViewModel>();
+        services.AddTransient<AttendeesViewModel>();
         return services;
     }
 
