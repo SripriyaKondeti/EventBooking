@@ -1,5 +1,6 @@
 using EventBooking.Data.Context;
 using EventBooking.Data.Interceptors;
+using EventBooking.Data.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,13 @@ public static class DependencyInjection
             .UseSqlServer(connectionString, sql =>
                 sql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
             .AddInterceptors(sp.GetRequiredService<AuditInterceptor>()));
+
+        // Scoped = one per HTTP request, sharing that request's AppDbContext.
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IEventRepository, EventRepository>();
+        services.AddScoped<IBookingRepository, BookingRepository>();
+        services.AddScoped<ILookupRepository, LookupRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
 
         return services;
     }
