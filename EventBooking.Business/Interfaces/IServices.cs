@@ -1,8 +1,12 @@
+using EventBooking.Business.Auth;
 using EventBooking.Business.Common;
+using EventBooking.Models.DTOs.Admin;
+using EventBooking.Models.DTOs.Auth;
 using EventBooking.Models.DTOs.Bookings;
 using EventBooking.Models.DTOs.Common;
 using EventBooking.Models.DTOs.Events;
 using EventBooking.Models.DTOs.Lookups;
+using EventBooking.Models.DTOs.Notifications;
 using EventBooking.Models.DTOs.Organizer;
 
 namespace EventBooking.Business.Interfaces;
@@ -49,6 +53,68 @@ public interface IOrganizerService
     Task CancelEventAsync(int eventId, Actor actor, CancelEventRequest request, CancellationToken ct = default);
     Task<EventStatsDto> GetEventStatsAsync(int eventId, Actor actor, CancellationToken ct = default);
     Task<IReadOnlyList<AttendeeDto>> GetAttendeesAsync(int eventId, Actor actor, CancellationToken ct = default);
+
+    /// <summary>
+    /// Stores an uploaded banner image (JPEG, PNG or WebP, at most <see cref="Images.EventImageRules.MaxBytes"/>)
+    /// and sets it as the event's banner. The previous uploaded banner is deleted.
+    /// </summary>
+    Task<EventDetailsDto> SetBannerAsync(int eventId, Actor actor, Stream image, long length, CancellationToken ct = default);
+}
+
+/// <summary>Registration, login and the access/refresh token lifecycle.</summary>
+public interface IAuthService
+{
+    /// <summary>Creates a User-role account and signs it in. Conflict if the email is taken.</summary>
+    Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct = default);
+
+    /// <summary>Unauthorized for a wrong email or password; Forbidden for a deactivated account.</summary>
+    Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Exchanges a refresh token for a new access token and a new refresh token (rotation).
+    /// Reusing an already rotated token revokes all of the user's tokens.
+    /// </summary>
+    Task<AuthResponse> RefreshAsync(RefreshTokenRequest request, CancellationToken ct = default);
+
+    /// <summary>Revokes the refresh token. Succeeds silently if it is unknown or already revoked.</summary>
+    Task LogoutAsync(RefreshTokenRequest request, CancellationToken ct = default);
+
+    Task<UserDto> GetProfileAsync(Actor actor, CancellationToken ct = default);
+
+    /// <summary>Changes the name and phone number of the signed-in user.</summary>
+    Task<UserDto> UpdateProfileAsync(Actor actor, UpdateProfileRequest request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Checks the current password and sets the new one. Signs the user out on every device
+    /// (all refresh tokens revoked) and returns fresh tokens for this device.
+    /// </summary>
+    Task<AuthResponse> ChangePasswordAsync(Actor actor, ChangePasswordRequest request, CancellationToken ct = default);
+}
+
+/// <summary>User management for admins.</summary>
+public interface IAdminService
+{
+    Task<IReadOnlyList<AdminUserDto>> GetUsersAsync(Actor actor, CancellationToken ct = default);
+    Task<AdminUserDto> ChangeRoleAsync(int userId, Actor actor, ChangeUserRoleRequest request, CancellationToken ct = default);
+    Task<AdminUserDto> SetStatusAsync(int userId, Actor actor, SetUserStatusRequest request, CancellationToken ct = default);
+
+    /// <summary>
+    /// Creates the first admin account at startup if no admin exists yet.
+    /// Returns true if an account was created.
+    /// </summary>
+    Task<bool> EnsureAdminAccountAsync(AdminAccountOptions options, CancellationToken ct = default);
+}
+
+/// <summary>The signed-in user's notifications (bell icon).</summary>
+public interface INotificationService
+{
+    Task<NotificationPage> GetMineAsync(Actor actor, NotificationQueryParameters query, CancellationToken ct = default);
+
+    /// <summary>Marks one notification as read. 404 if it doesn't exist or isn't the caller's. Safe to repeat.</summary>
+    Task<NotificationDto> MarkReadAsync(int notificationId, Actor actor, CancellationToken ct = default);
+
+    /// <summary>Marks all the caller's notifications as read. Returns how many changed.</summary>
+    Task<int> MarkAllReadAsync(Actor actor, CancellationToken ct = default);
 }
 
 /// <summary>Creates booking references in the format EB-yyMMdd-XXXXXX.</summary>

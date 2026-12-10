@@ -1,5 +1,6 @@
 using EventBooking.Business.Common;
 using EventBooking.Business.Exceptions;
+using EventBooking.Business.Images;
 using EventBooking.Business.Interfaces;
 using EventBooking.Business.Mapping;
 using EventBooking.Data.Exceptions;
@@ -17,6 +18,7 @@ public sealed class OrganizerService(
     ILookupRepository lookups,
     INotificationRepository notifications,
     IUnitOfWork unitOfWork,
+    IEventImageStore images,
     TimeProvider time) : IOrganizerService
 {
     private const int DashboardUpcomingCount = 5;
@@ -94,6 +96,7 @@ public sealed class OrganizerService(
                                ev.EndDateTime != AsUtc(request.EndDateTime) ||
                                ev.LocationId != request.LocationId);
 
+        var oldBanner = ev.BannerImageUrl;
         events.SetOriginalRowVersion(ev, ParseRowVersion(request.RowVersion));
         Apply(request, ev);
         ev.Status = request.Publish ? EventStatus.Published : EventStatus.Draft;
@@ -121,6 +124,52 @@ public sealed class OrganizerService(
             throw new ConflictException("This event was changed by someone else (or seats were booked). Refresh and try again.");
         }
 
+        // An uploaded banner that was removed or replaced by a link is no longer needed.
+        if (oldBanner != ev.BannerImageUrl)
+            images.DeleteIfOwned(oldBanner);
+
+        return await LoadDetailsAsync(eventId, now, ct);
+    }
+
+    public async Task<EventDetailsDto> SetBannerAsync(
+        int eventId, Actor actor, Stream image, long length, CancellationToken ct = default)
+    {
+        if (length <= 0)
+            throw new BusinessRuleException("Choose an image to upload.");
+        if (length > EventImageRules.MaxBytes)
+            throw new BusinessRuleException($"The image must be {EventImageRules.MaxBytes / (1024 * 1024)} MB or smaller.");
+
+        var bytes = await ReadAtMostAsync(image, EventImageRules.MaxBytes, ct);
+        var extension = EventImageRules.DetectExtension(bytes)
+                        ?? throw new BusinessRuleException("Only JPEG, PNG or WebP images can be uploaded.");
+
+        var now = time.GetUtcNow().UtcDateTime;
+        var ev = await GetManagedEventForUpdateAsync(eventId, actor, ct);
+        if (ev.Status == EventStatus.Cancelled)
+            throw new ConflictException("A cancelled event can't be edited.");
+        if (ev.StartDateTime <= now)
+            throw new ConflictException("The event has already started, so it can't be edited.");
+
+        var oldBanner = ev.BannerImageUrl;
+        var newBanner = await images.SaveAsync(bytes, extension, ct);
+        ev.BannerImageUrl = newBanner;
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            images.DeleteIfOwned(newBanner);
+            throw new ConflictException("This event was changed by someone else. Refresh and try again.");
+        }
+        catch
+        {
+            images.DeleteIfOwned(newBanner);
+            throw;
+        }
+
+        images.DeleteIfOwned(oldBanner);
         return await LoadDetailsAsync(eventId, now, ct);
     }
 
@@ -200,6 +249,21 @@ public sealed class OrganizerService(
     }
 
     // ---------- helpers ----------
+
+    /// <summary>Reads the whole stream, but never more than <paramref name="max"/> bytes (the length header can lie).</summary>
+    private static async Task<byte[]> ReadAtMostAsync(Stream stream, int max, CancellationToken ct)
+    {
+        using var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await stream.ReadAsync(chunk, ct)) > 0)
+        {
+            if (buffer.Length + read > max)
+                throw new BusinessRuleException($"The image must be {max / (1024 * 1024)} MB or smaller.");
+            buffer.Write(chunk, 0, read);
+        }
+        return buffer.ToArray();
+    }
 
     private async Task<Event> GetManagedEventAsync(int eventId, Actor actor, CancellationToken ct)
     {

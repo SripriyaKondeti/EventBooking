@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Uploaded event banners (EventBooking.API, see Uploads:Path)
+EventBooking.API/uploads/

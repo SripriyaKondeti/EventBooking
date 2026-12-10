@@ -17,6 +17,7 @@ public class OrganizerServiceTests
     private readonly ILookupRepository _lookups = Substitute.For<ILookupRepository>();
     private readonly INotificationRepository _notifications = Substitute.For<INotificationRepository>();
     private readonly FakeUnitOfWork _uow = new();
+    private readonly EventBooking.Business.Images.IEventImageStore _images = Substitute.For<EventBooking.Business.Images.IEventImageStore>();
 
     private static readonly Actor Organizer = new(Build.OrganizerId, UserRole.Organizer);
     private static readonly Actor OtherOrganizer = new(99, UserRole.Organizer);
@@ -29,7 +30,7 @@ public class OrganizerServiceTests
     }
 
     private OrganizerService CreateSut() =>
-        new(_events, _bookings, _lookups, _notifications, _uow, new FixedTimeProvider(Build.Now));
+        new(_events, _bookings, _lookups, _notifications, _uow, _images, new FixedTimeProvider(Build.Now));
 
     private static CreateEventRequest NewEvent(int startsInDays = 10, bool publish = true) => new()
     {

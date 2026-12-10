@@ -6,6 +6,9 @@ namespace EventBooking.Business.Exceptions;
 /// </summary>
 public abstract class BusinessException(string message) : Exception(message);
 
+/// <summary>401: wrong email or password, or an invalid, expired or revoked refresh token.</summary>
+public sealed class UnauthorizedException(string message) : BusinessException(message);
+
 /// <summary>404: the item doesn't exist, or the caller isn't allowed to know it exists (e.g. someone else's draft).</summary>
 public sealed class NotFoundException(string message) : BusinessException(message);
 

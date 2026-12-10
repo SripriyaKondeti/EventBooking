@@ -34,6 +34,27 @@ public record RefreshTokenRequest
     public string RefreshToken { get; init; } = string.Empty;
 }
 
+/// Body for PUT /auth/me. The email can't be changed here (it is the login name).
+public record UpdateProfileRequest
+{
+    [Required, StringLength(100, MinimumLength = 2)]
+    public string FullName { get; init; } = string.Empty;
+
+    /// Null or empty removes the phone number.
+    [Phone, StringLength(20)]
+    public string? PhoneNumber { get; init; }
+}
+
+/// Body for POST /auth/change-password.
+public record ChangePasswordRequest
+{
+    [Required]
+    public string CurrentPassword { get; init; } = string.Empty;
+
+    [Required, StringLength(100, MinimumLength = 8)]
+    public string NewPassword { get; init; } = string.Empty;
+}
+
 /// Returned by register, login and refresh.
 public record AuthResponse(
     string AccessToken,
