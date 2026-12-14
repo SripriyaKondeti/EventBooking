@@ -6,7 +6,7 @@ using EventBooking.Mobile.Services;
 
 namespace EventBooking.Mobile.ViewModels;
 
-public partial class LoginViewModel : BaseViewModel
+public partial class LoginViewModel : BaseViewModel, IQueryAttributable
 {
     private readonly IAuthService _auth;
     private readonly INavigationService _navigation;
@@ -23,6 +23,16 @@ public partial class LoginViewModel : BaseViewModel
 
     [ObservableProperty]
     public partial string Password { get; set; } = string.Empty;
+
+    /// <summary>Why the user is here, for example "Your session has expired". Null normally.</summary>
+    [ObservableProperty]
+    public partial string? InfoMessage { get; set; }
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        InfoMessage = query.TryGetValue(NavParams.Message, out var m) ? m as string : null;
+        query.Clear(); // don't show it again when coming back to this page
+    }
 
     /// <summary>Returns the first validation error, or null when the form is valid.</summary>
     public string? Validate()
@@ -44,6 +54,7 @@ public partial class LoginViewModel : BaseViewModel
         if (ok)
         {
             Password = string.Empty;
+            InfoMessage = null;
             await _navigation.GoToAsync($"//{AppRoutes.Home}");
         }
     }

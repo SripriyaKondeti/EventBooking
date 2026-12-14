@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.BookingPage"
+             x:DataType="vm:BookingViewModel"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding Title}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="14">
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="{Binding Event.Title}" Style="{StaticResource CardTitle}" />
+                    <Label Text="{Binding Event.StartDateTime, Converter={StaticResource LocalTime}}" Style="{StaticResource Muted}" />
+                    <Label Style="{StaticResource Muted}">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="{Binding Event.Location.VenueName}" />
+                                <Span Text=", " />
+                                <Span Text="{Binding Event.Location.City}" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="How many seats?" Style="{StaticResource CardTitle}" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                        <Button Text="−" FontSize="22" WidthRequest="56" Command="{Binding DecreaseSeatsCommand}" AutomationId="SeatsMinus" />
+                        <Label Grid.Column="1" Text="{Binding SeatCount}" FontSize="32" FontFamily="OpenSansSemibold"
+                               HorizontalTextAlignment="Center" VerticalTextAlignment="Center" AutomationId="SeatCount" />
+                        <Button Grid.Column="2" Text="+" FontSize="22" WidthRequest="56" Command="{Binding IncreaseSeatsCommand}" AutomationId="SeatsPlus" />
+                    </Grid>
+                    <Label Style="{StaticResource Muted}" HorizontalTextAlignment="Center">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="{Binding Event.AvailableSeats}" />
+                                <Span Text=" seat(s) left · up to " />
+                                <Span Text="{Binding MaxSeats}" />
+                                <Span Text=" per booking" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Review" Style="{StaticResource CardTitle}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Price per seat" />
+                        <Label Grid.Column="1" Text="{Binding Event.Fee, Converter={StaticResource Money}}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Seats" />
+                        <Label Grid.Column="1" Text="{Binding SeatCount}" />
+                    </Grid>
+                    <BoxView HeightRequest="1" Color="{StaticResource Gray200}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Total" FontFamily="OpenSansSemibold" />
+                        <Label Grid.Column="1" Text="{Binding TotalText}" FontFamily="OpenSansSemibold" TextColor="{StaticResource Primary}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <controls:StatusBanner RetryCommand="{Binding RefreshEventCommand}" />
+
+            <Button Text="Confirm booking" Command="{Binding ConfirmBookingCommand}" IsEnabled="{Binding IsNotBusy}" AutomationId="ConfirmBooking" />
+            <Label Text="Seats are only held once you confirm. Availability is checked again when you book." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

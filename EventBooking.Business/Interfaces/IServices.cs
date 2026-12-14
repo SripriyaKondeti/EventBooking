@@ -105,6 +105,28 @@ public interface IAdminService
     Task<bool> EnsureAdminAccountAsync(AdminAccountOptions options, CancellationToken ct = default);
 }
 
+/// <summary>Admin maintenance of categories, locations and events, and the system dashboard. Admins only.</summary>
+public interface IAdminCatalogService
+{
+    Task<IReadOnlyList<AdminCategoryDto>> GetCategoriesAsync(Actor actor, CancellationToken ct = default);
+    Task<AdminCategoryDto> CreateCategoryAsync(Actor actor, SaveCategoryRequest request, CancellationToken ct = default);
+    Task<AdminCategoryDto> UpdateCategoryAsync(int categoryId, Actor actor, SaveCategoryRequest request, CancellationToken ct = default);
+    Task<AdminCategoryDto> SetCategoryActiveAsync(int categoryId, Actor actor, SetActiveRequest request, CancellationToken ct = default);
+
+    Task<IReadOnlyList<AdminLocationDto>> GetLocationsAsync(Actor actor, CancellationToken ct = default);
+    Task<AdminLocationDto> CreateLocationAsync(Actor actor, SaveLocationRequest request, CancellationToken ct = default);
+    Task<AdminLocationDto> UpdateLocationAsync(int locationId, Actor actor, SaveLocationRequest request, CancellationToken ct = default);
+    Task<AdminLocationDto> SetLocationActiveAsync(int locationId, Actor actor, SetActiveRequest request, CancellationToken ct = default);
+
+    /// <summary>Every event, any status, newest start first.</summary>
+    Task<PagedResult<EventSummaryDto>> GetEventsAsync(Actor actor, AdminEventQueryParameters query, CancellationToken ct = default);
+
+    /// <summary>Featuring needs a published event that hasn't ended (409 otherwise); un-featuring always works.</summary>
+    Task<EventDetailsDto> SetFeaturedAsync(int eventId, Actor actor, SetFeaturedRequest request, CancellationToken ct = default);
+
+    Task<AdminDashboardDto> GetDashboardAsync(Actor actor, CancellationToken ct = default);
+}
+
 /// <summary>The signed-in user's notifications (bell icon).</summary>
 public interface INotificationService
 {

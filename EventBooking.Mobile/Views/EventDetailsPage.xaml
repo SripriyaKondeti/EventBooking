@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.EventDetailsPage"
+             x:DataType="vm:EventDetailsViewModel"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding Title}">
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <VerticalStackLayout Spacing="12" Padding="0,0,0,16">
+                <Image Source="{Binding Event.BannerImageUrl, Converter={StaticResource ImageUrl}}" HeightRequest="220" Aspect="AspectFill" />
+                <VerticalStackLayout Padding="16,0" Spacing="12">
+                    <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
+
+                    <VerticalStackLayout IsVisible="{Binding Event, Converter={StaticResource HasValue}}" Spacing="12">
+                        <HorizontalStackLayout Spacing="8">
+                            <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource Primary}">
+                                <Label Text="{Binding Event.Category.Name}" Style="{StaticResource ChipText}" />
+                            </Border>
+                            <Border Style="{StaticResource Chip}" BackgroundColor="{Binding Event.Status, Converter={StaticResource StatusColor}}">
+                                <Label Text="{Binding Event.Status}" Style="{StaticResource ChipText}" />
+                            </Border>
+                        </HorizontalStackLayout>
+
+                        <Label Text="{Binding Event.Title}" FontSize="24" FontFamily="OpenSansSemibold" />
+                        <Label Text="{Binding Event.OrganizerName, StringFormat='Organized by {0}'}" Style="{StaticResource Muted}" />
+
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="When" Style="{StaticResource FieldLabel}" Margin="0" />
+                                <Label Text="{Binding Event.StartDateTime, Converter={StaticResource LocalTime}, StringFormat='Starts: {0}'}" />
+                                <Label Text="{Binding Event.EndDateTime, Converter={StaticResource LocalTime}, StringFormat='Ends: {0}'}" />
+                                <Label Text="Where" Style="{StaticResource FieldLabel}" />
+                                <Label Text="{Binding Event.Location.VenueName}" FontFamily="OpenSansSemibold" />
+                                <Label Style="{StaticResource Muted}" Text="{Binding Event.Location.FullAddress}" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <Grid ColumnDefinitions="*,*,*">
+                                <VerticalStackLayout>
+                                    <Label Text="{Binding Event.Fee, Converter={StaticResource Money}}" Style="{StaticResource StatValue}" FontSize="20" />
+                                    <Label Text="Per seat" Style="{StaticResource Muted}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1">
+                                    <Label Text="{Binding Event.Capacity}" Style="{StaticResource StatValue}" FontSize="20" />
+                                    <Label Text="Capacity" Style="{StaticResource Muted}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="2">
+                                    <Label Text="{Binding Event.AvailableSeats}" Style="{StaticResource StatValue}" FontSize="20" />
+                                    <Label Text="Seats left" Style="{StaticResource Muted}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource InfoBanner}">
+                            <Label Text="{Binding BookingStatusText}" FontFamily="OpenSansSemibold" />
+                        </Border>
+                        <Button Text="View my booking" Style="{StaticResource SecondaryButton}" Command="{Binding ViewMyBookingCommand}" IsVisible="{Binding HasMyBooking}" />
+
+                        <Label Text="About this event" Style="{StaticResource SectionTitle}" />
+                        <Label Text="{Binding Event.Description}" />
+
+                        <Button Text="Manage event" Style="{StaticResource SecondaryButton}" Command="{Binding ManageEventCommand}" IsVisible="{Binding CanManage}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Border Grid.Row="1" Padding="16,10" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=White, Dark=#1F1F1F}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <Label Text="{Binding SeatsText}" VerticalOptions="Center" Style="{StaticResource Muted}" />
+                <Button Grid.Column="1" Text="Book now" Command="{Binding BookNowCommand}" AutomationId="BookNow" />
+            </Grid>
+        </Border>
+    </Grid>
+</ContentPage>

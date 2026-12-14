@@ -2,13 +2,117 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
              x:Class="EventBooking.Mobile.Views.HomePage"
              x:DataType="vm:HomeViewModel"
              Title="{Binding Title}">
 
-    <VerticalStackLayout Padding="24" Spacing="12" VerticalOptions="Center">
-        <Label Text="EventBooking"
-               Style="{StaticResource Headline}" />
-    </VerticalStackLayout>
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{Binding UnreadNotifications, StringFormat='Alerts ({0})'}" Command="{Binding OpenNotificationsCommand}" />
+    </ContentPage.ToolbarItems>
 
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="14">
+                <Label Text="{Binding Greeting}" Style="{StaticResource Headline}" HorizontalTextAlignment="Start" />
+
+                <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
+
+                <!-- Booking summary -->
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="My bookings" Style="{StaticResource CardTitle}" />
+                        <Grid ColumnDefinitions="*,*,*">
+                            <VerticalStackLayout>
+                                <Label Text="{Binding UpcomingBookings}" Style="{StaticResource StatValue}" />
+                                <Label Text="Upcoming" Style="{StaticResource Muted}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="1">
+                                <Label Text="{Binding CompletedBookings}" Style="{StaticResource StatValue}" />
+                                <Label Text="Completed" Style="{StaticResource Muted}" />
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Grid.Column="2">
+                                <Label Text="{Binding CancelledBookings}" Style="{StaticResource StatValue}" />
+                                <Label Text="Cancelled" Style="{StaticResource Muted}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Border Style="{StaticResource InfoBanner}" IsVisible="{Binding NextBooking, Converter={StaticResource HasValue}}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenNextBookingCommand}" />
+                            </Border.GestureRecognizers>
+                            <VerticalStackLayout>
+                                <Label Text="Next up" Style="{StaticResource Muted}" />
+                                <Label Text="{Binding NextBooking.EventTitle}" FontFamily="OpenSansSemibold" />
+                                <Label Text="{Binding NextBooking.StartDateTime, Converter={StaticResource LocalTime}}" Style="{StaticResource Muted}" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Button Text="View my bookings" Style="{StaticResource SecondaryButton}" Command="{Binding OpenMyBookingsCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Category shortcuts -->
+                <Label Text="Categories" Style="{StaticResource SectionTitle}" />
+                <CollectionView ItemsSource="{Binding Categories}" HeightRequest="48" ItemsLayout="HorizontalList">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="m:EventCategory">
+                            <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource Primary}" Margin="0,0,8,0" VerticalOptions="Center">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding OpenCategoryCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, x:DataType=vm:HomeViewModel}"
+                                                          CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <Label Text="{Binding Name}" Style="{StaticResource ChipText}" FontSize="14" />
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <!-- Featured -->
+                <Label Text="Featured" Style="{StaticResource SectionTitle}" IsVisible="{Binding HasFeatured}" />
+                <CollectionView ItemsSource="{Binding FeaturedEvents}" ItemsLayout="HorizontalList" HeightRequest="230" IsVisible="{Binding HasFeatured}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="m:EventSummary">
+                            <Border Style="{StaticResource Card}" Padding="0" WidthRequest="260" Margin="0,4,12,8">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding OpenEventCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, x:DataType=vm:HomeViewModel}"
+                                                          CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                                <VerticalStackLayout>
+                                    <Image Source="{Binding BannerImageUrl, Converter={StaticResource ImageUrl}}" HeightRequest="120" Aspect="AspectFill" />
+                                    <VerticalStackLayout Padding="12,8" Spacing="2">
+                                        <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" MaxLines="1" />
+                                        <Label Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='ddd, dd MMM · h:mm tt'}" Style="{StaticResource Muted}" />
+                                        <Label Style="{StaticResource Muted}">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="{Binding City}" />
+                                                    <Span Text=" · " />
+                                                    <Span Text="{Binding Fee, Converter={StaticResource Money}}" />
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                    </VerticalStackLayout>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <!-- Upcoming -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Upcoming events" Style="{StaticResource SectionTitle}" />
+                    <Button Grid.Column="1" Text="See all" Style="{StaticResource SecondaryButton}" Padding="12,2" HeightRequest="34" Command="{Binding ExploreAllCommand}" />
+                </Grid>
+                <Label Text="No upcoming events yet. Check back soon." Style="{StaticResource Muted}" IsVisible="{Binding IsEmpty}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding UpcomingEvents}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="m:EventSummary">
+                            <controls:EventCard Event="{Binding .}"
+                                                TapCommand="{Binding OpenEventCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, x:DataType=vm:HomeViewModel}" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
 </ContentPage>

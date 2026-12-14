@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Shown for a moment while the saved session is checked. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="EventBooking.Mobile.Views.StartupPage"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False">
+    <VerticalStackLayout VerticalOptions="Center" Spacing="16">
+        <Label Text="EventBooking" Style="{StaticResource Headline}" />
+        <ActivityIndicator IsRunning="True" />
+    </VerticalStackLayout>
+</ContentPage>

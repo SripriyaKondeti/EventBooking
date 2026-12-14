@@ -5,6 +5,10 @@ namespace EventBooking.Data.Repositories;
 /// <summary>Confirmed-booking totals across all of an organizer's events.</summary>
 public sealed record OrganizerBookingTotals(int Bookings, int Seats, decimal Revenue);
 
+/// <summary>Per-category numbers: events in the category, and confirmed bookings, seats and revenue.</summary>
+public sealed record CategoryBookingStats(
+    int CategoryId, string CategoryName, int Events, int ConfirmedBookings, int SeatsBooked, decimal Revenue);
+
 public interface IBookingRepository
 {
     /// <summary>One booking with Event (and its Location) and BookingDetail, read-only.</summary>
@@ -30,6 +34,12 @@ public interface IBookingRepository
     Task<bool> ReferenceExistsAsync(string bookingReference, CancellationToken ct = default);
 
     Task<OrganizerBookingTotals> GetOrganizerTotalsAsync(int organizerId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Booking statistics per category, for one organizer's events or (null) all events.
+    /// Only categories with at least one event are returned, most seats booked first.
+    /// </summary>
+    Task<IReadOnlyList<CategoryBookingStats>> GetCategoryStatsAsync(int? organizerId, CancellationToken ct = default);
 
     void Add(Booking booking);
 }

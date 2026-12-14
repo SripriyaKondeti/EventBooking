@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.LoginPage"
+             x:DataType="vm:LoginViewModel"
+             Shell.NavBarIsVisible="False"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding Title}">
+    <ScrollView>
+        <VerticalStackLayout Padding="28,60,28,28" Spacing="14" MaximumWidthRequest="480">
+            <Label Text="EventBooking" Style="{StaticResource Headline}" />
+            <Label Text="Discover events near you and book your seats." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+
+            <Border Style="{StaticResource InfoBanner}" IsVisible="{Binding InfoMessage, Converter={StaticResource HasValue}}">
+                <Label Text="{Binding InfoMessage}" />
+            </Border>
+
+            <Label Text="Email" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding Email}" Keyboard="Email" Placeholder="you@example.com"
+                   AutomationId="LoginEmail" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" ReturnType="Next" />
+
+            <Label Text="Password" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding Password}" IsPassword="True" Placeholder="Your password"
+                   AutomationId="LoginPassword" ReturnType="Go" ReturnCommand="{Binding LoginCommand}" />
+
+            <controls:StatusBanner />
+
+            <Button Text="Sign in" Command="{Binding LoginCommand}" IsEnabled="{Binding IsNotBusy}" AutomationId="LoginButton" />
+            <Button Text="Create an account" Style="{StaticResource SecondaryButton}" Command="{Binding GoToRegisterCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

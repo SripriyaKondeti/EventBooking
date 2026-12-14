@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.AdminCategoriesPage"
+             x:DataType="vm:AdminCategoriesViewModel"
+             Shell.TabBarIsVisible="False"
+             Title="Categories">
+    <CollectionView ItemsSource="{Binding Categories}" Margin="16,0">
+        <CollectionView.Header>
+            <VerticalStackLayout Spacing="6" Padding="0,12">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="{Binding FormTitle}" Style="{StaticResource CardTitle}" />
+                        <Entry Text="{Binding Name}" Placeholder="Name (e.g. Technology)" MaxLength="100" />
+                        <Entry Text="{Binding Description}" Placeholder="Description (optional)" MaxLength="500" />
+                        <Entry Text="{Binding IconName}" Placeholder="Icon name (optional)" MaxLength="50" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button Text="New" Style="{StaticResource SecondaryButton}" Command="{Binding NewCommand}" />
+                            <Button Grid.Column="1" Text="Save" Command="{Binding SaveCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+                <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
+                <Label Text="Inactive categories are hidden from users and new events; existing events keep them." Style="{StaticResource Muted}" />
+            </VerticalStackLayout>
+        </CollectionView.Header>
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="m:AdminCategory">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Name}" FontFamily="OpenSansSemibold" />
+                            <Label Style="{StaticResource Muted}">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{Binding EventCount}" />
+                                        <Span Text=" event(s) · " />
+                                        <Span Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Active|Inactive'}" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1" Text="Edit" Padding="10,2" HeightRequest="34" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:AdminCategoriesViewModel}}, x:DataType=vm:AdminCategoriesViewModel}"
+                                CommandParameter="{Binding .}" />
+                        <Button Grid.Column="2" Padding="10,2" HeightRequest="34"
+                                Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Deactivate|Activate'}"
+                                Command="{Binding ToggleActiveCommand, Source={RelativeSource AncestorType={x:Type vm:AdminCategoriesViewModel}}, x:DataType=vm:AdminCategoriesViewModel}"
+                                CommandParameter="{Binding .}" />
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+</ContentPage>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.NotificationsPage"
+             x:DataType="vm:NotificationsViewModel"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding Title}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Mark all read" Command="{Binding MarkAllReadCommand}" />
+    </ContentPage.ToolbarItems>
+    <Grid RowDefinitions="Auto,Auto,*" Padding="16,8,16,0" RowSpacing="8">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <Label Text="{Binding UnreadCount, StringFormat='{0} unread'}" FontFamily="OpenSansSemibold" VerticalOptions="Center" />
+            <Label Grid.Column="1" Text="Unread only" VerticalOptions="Center" />
+            <Switch Grid.Column="2" IsToggled="{Binding UnreadOnly}" />
+        </Grid>
+        <controls:StatusBanner Grid.Row="1" RetryCommand="{Binding LoadCommand}" />
+        <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Items}" RemainingItemsThreshold="3" RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.EmptyView>
+                    <Label Text="You're all caught up. Booking and event updates will appear here." Style="{StaticResource Muted}"
+                           HorizontalTextAlignment="Center" Margin="24" IsVisible="{Binding IsEmpty}" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="m:AppNotification">
+                        <Border Style="{StaticResource Card}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenCommand, Source={RelativeSource AncestorType={x:Type vm:NotificationsViewModel}}, x:DataType=vm:NotificationsViewModel}"
+                                                      CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <!-- Purple dot = unread -->
+                                <Ellipse WidthRequest="10" HeightRequest="10" Fill="{StaticResource Primary}" VerticalOptions="Start" Margin="0,6,0,0"
+                                         IsVisible="{Binding IsRead, Converter={StaticResource Not}}" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" />
+                                    <Label Text="{Binding Message}" />
+                                    <Label Style="{StaticResource Muted}" FontSize="12">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding Type, Converter={StaticResource EnumText}}" />
+                                                <Span Text=" · " />
+                                                <Span Text="{Binding CreatedAt, Converter={StaticResource LocalTime}, ConverterParameter='dd MMM yyyy, h:mm tt'}" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

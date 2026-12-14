@@ -1,0 +1,23 @@
+using EventBooking.Mobile.ViewModels;
+
+namespace EventBooking.Mobile.Views;
+
+public partial class ExplorePage : ContentPage
+{
+    private readonly ExploreViewModel _viewModel;
+    private bool _appeared;
+
+    public ExplorePage(ExploreViewModel viewModel)
+    {
+        InitializeComponent();
+        BindingContext = _viewModel = viewModel;
+    }
+
+    // Load once; pull to refresh reloads.
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        if (!_appeared) _viewModel.LoadCommand.Execute(null);
+        _appeared = true;
+    }
+}

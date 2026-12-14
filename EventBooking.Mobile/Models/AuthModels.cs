@@ -6,6 +6,10 @@ public record LoginRequest(string Email, string Password);
 
 public record RefreshTokenRequest(string RefreshToken);
 
+public record UpdateProfileRequest(string FullName, string? PhoneNumber);
+
+public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
 public record AuthResponse(
     string AccessToken,
     DateTime AccessTokenExpiresAt,
@@ -17,4 +21,5 @@ public record AuthResponse(
 public record UserInfo(int UserId, string FullName, string Email, string? PhoneNumber, UserRole Role)
 {
     public bool IsOrganizer => Role is UserRole.Organizer or UserRole.Admin;
+    public bool IsAdmin => Role == UserRole.Admin;
 }

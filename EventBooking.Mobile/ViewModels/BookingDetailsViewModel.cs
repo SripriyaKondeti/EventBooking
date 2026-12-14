@@ -11,10 +11,13 @@ public partial class BookingDetailsViewModel : BaseViewModel, IQueryAttributable
     private readonly IBookingService _bookings;
     private readonly IDialogService _dialogs;
 
-    public BookingDetailsViewModel(IBookingService bookings, IDialogService dialogs)
+    private readonly INavigationService _navigation;
+
+    public BookingDetailsViewModel(IBookingService bookings, IDialogService dialogs, INavigationService navigation)
     {
         _bookings = bookings;
         _dialogs = dialogs;
+        _navigation = navigation;
         Title = "Booking details";
     }
 
@@ -38,6 +41,22 @@ public partial class BookingDetailsViewModel : BaseViewModel, IQueryAttributable
     private Task LoadAsync() => RunBusyAsync(async () =>
         Booking = await _bookings.GetAsync(BookingId));
 
+    /// <summary>Why the booking can't be cancelled, shown instead of the button.</summary>
+    public string CancelRuleText => Booking switch
+    {
+        null => string.Empty,
+        { Status: BookingStatus.Cancelled } => "This booking is cancelled.",
+        { CanCancel: false } => "Bookings can only be cancelled before the event starts.",
+        _ => "You can cancel until the event starts. Your seats will be released.",
+    };
+
+    partial void OnBookingChanged(BookingDetails? value) => OnPropertyChanged(nameof(CancelRuleText));
+
+    [RelayCommand]
+    private Task ViewEventAsync() =>
+        Booking is null ? Task.CompletedTask : _navigation.GoToAsync(AppRoutes.EventDetails,
+            new Dictionary<string, object> { [NavParams.EventId] = Booking.EventId });
+
     private bool CanCancel() => Booking?.CanCancel == true;
 
     [RelayCommand(CanExecute = nameof(CanCancel))]
@@ -50,9 +69,22 @@ public partial class BookingDetailsViewModel : BaseViewModel, IQueryAttributable
             cancel: "Keep it");
         if (!confirmed) return;
 
-        var ok = await RunBusyAsync(async () =>
-            Booking = await _bookings.CancelAsync(BookingId, new CancelBookingRequest(null)));
+        // The reason is optional; null or empty is fine.
+        var reason = await _dialogs.PromptAsync("Reason (optional)", "Why are you cancelling? You can leave this empty.",
+            accept: "Continue", cancel: "Skip");
+        reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (reason is { Length: > 500 }) reason = reason[..500];
 
-        if (ok) await _dialogs.ShowAlertAsync("Booking cancelled", "Your booking has been cancelled.");
+        var ok = await RunBusyAsync(async () =>
+            Booking = await _bookings.CancelAsync(BookingId, new CancelBookingRequest(reason)));
+
+        if (ok) SuccessMessage = "Your booking has been cancelled and the seats released.";
+        else
+        {
+            // e.g. the event started meanwhile: show the current state, keep the reason visible.
+            var message = ErrorMessage;
+            await LoadAsync();
+            ErrorMessage ??= message;
+        }
     }
 }

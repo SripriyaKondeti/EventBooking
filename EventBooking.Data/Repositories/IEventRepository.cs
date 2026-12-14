@@ -1,5 +1,6 @@
 using EventBooking.Models.DTOs.Events;
 using EventBooking.Models.Entities;
+using EventBooking.Models.Enums;
 
 namespace EventBooking.Data.Repositories;
 
@@ -11,6 +12,13 @@ public interface IEventRepository
     /// </summary>
     Task<(IReadOnlyList<Event> Items, int TotalCount)> SearchAsync(
         EventQueryParameters query, DateTime utcNow, CancellationToken ct = default);
+
+    /// <summary>
+    /// Admin event list: every event (drafts, cancelled and past ones too), optionally filtered by
+    /// title keyword and status, newest start first. Category and Location are included. Read-only.
+    /// </summary>
+    Task<(IReadOnlyList<Event> Items, int TotalCount)> SearchAllAsync(
+        string? keyword, EventStatus? status, int skip, int take, CancellationToken ct = default);
 
     /// <summary>One event with Category, Location and Organizer, read-only. Null if it doesn't exist.</summary>
     Task<Event?> GetDetailsAsync(int eventId, CancellationToken ct = default);

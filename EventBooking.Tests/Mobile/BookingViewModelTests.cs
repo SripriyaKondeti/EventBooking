@@ -1,5 +1,7 @@
+using System.Net;
 using EventBooking.Mobile.Models;
 using EventBooking.Mobile.Services;
+using EventBooking.Mobile.Services.Api;
 using EventBooking.Mobile.ViewModels;
 using NSubstitute;
 
@@ -9,10 +11,18 @@ public class BookingViewModelTests
 {
     private readonly IBookingService _bookings = Substitute.For<IBookingService>();
     private readonly INavigationService _navigation = Substitute.For<INavigationService>();
+    private readonly IDialogService _dialogs = Substitute.For<IDialogService>();
+    private readonly IEventService _events = Substitute.For<IEventService>();
+
+    public BookingViewModelTests()
+    {
+        // The review dialog is accepted unless a test says otherwise.
+        _dialogs.ConfirmAsync(default!, default!, default!, default!).ReturnsForAnyArgs(true);
+    }
 
     private BookingViewModel CreateSut(EventDetails details)
     {
-        var sut = new BookingViewModel(_bookings, _navigation);
+        var sut = new BookingViewModel(_bookings, _navigation, _dialogs, _events);
         sut.ApplyQueryAttributes(new Dictionary<string, object> { [NavParams.Event] = details });
         return sut;
     }
@@ -61,5 +71,46 @@ public class BookingViewModelTests
         await _bookings.Received(1).CreateAsync(new CreateBookingRequest(7, 3));
         await _navigation.Received(1).GoToAsync(AppRoutes.BookingConfirmation,
             Arg.Is<IDictionary<string, object>>(d => d[NavParams.Booking] == (object)booking));
+    }
+
+    [Fact]
+    public async Task Backing_out_of_the_review_books_nothing()
+    {
+        _dialogs.ConfirmAsync(default!, default!, default!, default!).ReturnsForAnyArgs(false);
+        var sut = CreateSut(TestData.Event());
+
+        await sut.ConfirmBookingCommand.ExecuteAsync(null);
+
+        await _bookings.DidNotReceiveWithAnyArgs().CreateAsync(default!);
+    }
+
+    [Fact]
+    public async Task Sold_out_meanwhile_shows_the_reason_and_reloads_the_seats()
+    {
+        _bookings.CreateAsync(Arg.Any<CreateBookingRequest>())
+            .Returns<BookingDetails>(_ => throw new ApiException("Only 1 seat(s) left.", HttpStatusCode.Conflict));
+        _events.GetEventAsync(7).Returns(TestData.Event(availableSeats: 1));
+        var sut = CreateSut(TestData.Event(availableSeats: 5));
+        sut.SeatCount = 3;
+
+        await sut.ConfirmBookingCommand.ExecuteAsync(null);
+
+        Assert.Equal("Only 1 seat(s) left.", sut.ErrorMessage);
+        Assert.Equal(1, sut.MaxSeats);
+        Assert.Equal(1, sut.SeatCount);
+        await _navigation.DidNotReceiveWithAnyArgs().GoToAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Other_errors_do_not_reload()
+    {
+        _bookings.CreateAsync(Arg.Any<CreateBookingRequest>())
+            .Returns<BookingDetails>(_ => throw new ApiException(ApiException.NetworkMessage));
+        var sut = CreateSut(TestData.Event());
+
+        await sut.ConfirmBookingCommand.ExecuteAsync(null);
+
+        Assert.Equal(ApiException.NetworkMessage, sut.ErrorMessage);
+        await _events.DidNotReceiveWithAnyArgs().GetEventAsync(default);
     }
 }

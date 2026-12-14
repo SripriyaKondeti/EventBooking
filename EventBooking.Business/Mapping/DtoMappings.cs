@@ -19,6 +19,9 @@ internal static class DtoMappings
     public static LocationDto ToDto(this Location l) =>
         new(l.LocationId, l.City, l.VenueName, l.Address, l.State);
 
+    public static CategoryBookingStatsDto ToDto(this Data.Repositories.CategoryBookingStats s) =>
+        new(s.CategoryId, s.CategoryName, s.Events, s.ConfirmedBookings, s.SeatsBooked, s.Revenue);
+
     public static int AvailableSeats(this Event e) => e.Capacity - e.BookedSeats;
 
     public static bool IsCompleted(this Event e, DateTime now) => e.EndDateTime <= now;

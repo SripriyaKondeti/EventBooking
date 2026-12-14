@@ -1,8 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using EventBooking.Mobile.Services.Api;
 
 namespace EventBooking.Mobile.ViewModels;
 
-/// <summary>Common screen state shared by every ViewModel: loading, empty and error.</summary>
+/// <summary>
+/// Common screen state shared by every ViewModel: loading (IsBusy), failure (ErrorMessage),
+/// empty (IsEmpty) and success (SuccessMessage).
+/// </summary>
 public abstract partial class BaseViewModel : ObservableObject
 {
     [ObservableProperty]
@@ -21,6 +25,22 @@ public abstract partial class BaseViewModel : ObservableObject
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
+    /// <summary>
+    /// True when the current error is temporary (offline, timeout, server error), so reloading may help.
+    /// Validation and business-rule errors leave it false: the user has to change something instead.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CanRetry { get; set; }
+
+    partial void OnErrorMessageChanged(string? value) => CanRetry = false;
+
+    /// <summary>Short confirmation shown after an action worked ("Saved"). Null when there is none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSuccess))]
+    public partial string? SuccessMessage { get; set; }
+
+    public bool HasSuccess => !string.IsNullOrEmpty(SuccessMessage);
+
     /// <summary>True when a list loaded successfully but has nothing to show.</summary>
     [ObservableProperty]
     public partial bool IsEmpty { get; set; }
@@ -38,13 +58,19 @@ public abstract partial class BaseViewModel : ObservableObject
         {
             IsBusy = true;
             ErrorMessage = null;
+            SuccessMessage = null;
             await operation();
             return true;
         }
+        catch (OperationCanceledException)
+        {
+            return false; // the page was left; nothing to show
+        }
         catch (Exception ex)
         {
-            // Services turn API errors (ProblemDetails) into readable messages.
+            // ApiClient turns API errors (ProblemDetails, offline, timeouts) into readable messages.
             ErrorMessage = ex.Message;
+            CanRetry = ex is ApiException { IsNetworkError: true } or ApiException { StatusCode: >= System.Net.HttpStatusCode.InternalServerError };
             return false;
         }
         finally

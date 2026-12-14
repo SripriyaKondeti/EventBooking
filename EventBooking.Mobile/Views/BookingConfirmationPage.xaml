@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             x:Class="EventBooking.Mobile.Views.BookingConfirmationPage"
+             x:DataType="vm:BookingConfirmationViewModel"
+             Shell.TabBarIsVisible="False"
+             Shell.BackButtonBehavior="{BackButtonBehavior IsVisible=False}"
+             Title="{Binding Title}">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14">
+            <Label Text="✓" FontSize="64" TextColor="#1B873F" HorizontalTextAlignment="Center" />
+            <Label Text="You're booked!" Style="{StaticResource Headline}" />
+            <Label Text="Show this booking reference at the venue." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+
+            <Border Style="{StaticResource InfoBanner}" HorizontalOptions="Center" Padding="24,12">
+                <Label Text="{Binding Booking.BookingReference}" FontSize="24" FontFamily="OpenSansSemibold" AutomationId="BookingReference"
+                       HorizontalTextAlignment="Center" />
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{Binding Booking.EventTitle}" Style="{StaticResource CardTitle}" />
+                    <Label Text="{Binding Booking.StartDateTime, Converter={StaticResource LocalTime}}" Style="{StaticResource Muted}" />
+                    <Label Style="{StaticResource Muted}" Text="{Binding Booking.FullAddress}" />
+                    <BoxView HeightRequest="1" Color="{StaticResource Gray200}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Seats" />
+                        <Label Grid.Column="1" Text="{Binding Booking.SeatCount}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Total" FontFamily="OpenSansSemibold" />
+                        <Label Grid.Column="1" Text="{Binding Booking.TotalAmount, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Status" />
+                        <Label Grid.Column="1" Text="{Binding Booking.Status}" TextColor="{Binding Booking.Status, Converter={StaticResource StatusColor}}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="View my bookings" Command="{Binding ViewMyBookingsCommand}" />
+            <Button Text="Back to home" Style="{StaticResource SecondaryButton}" Command="{Binding DoneCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

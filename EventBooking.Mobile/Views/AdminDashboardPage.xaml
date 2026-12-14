@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.AdminDashboardPage"
+             x:DataType="vm:AdminDashboardViewModel"
+             Title="Admin">
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="12">
+                <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button Text="Users and roles" Command="{Binding OpenUsersCommand}" />
+                    <Button Grid.Column="1" Text="All events" Command="{Binding OpenEventsCommand}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button Text="Categories" Style="{StaticResource SecondaryButton}" Command="{Binding OpenCategoriesCommand}" />
+                    <Button Grid.Column="1" Text="Venues" Style="{StaticResource SecondaryButton}" Command="{Binding OpenLocationsCommand}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Dashboard.TotalUsers}" Style="{StaticResource StatValue}" />
+                            <Label Style="{StaticResource Muted}">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="Users (" />
+                                        <Span Text="{Binding Dashboard.ActiveUsers}" />
+                                        <Span Text=" active, " />
+                                        <Span Text="{Binding Dashboard.Organizers}" />
+                                        <Span Text=" organizers)" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource Card}">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Dashboard.TotalEvents}" Style="{StaticResource StatValue}" />
+                            <Label Style="{StaticResource Muted}">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="Events (" />
+                                        <Span Text="{Binding Dashboard.PublishedEvents}" />
+                                        <Span Text=" published, " />
+                                        <Span Text="{Binding Dashboard.UpcomingEvents}" />
+                                        <Span Text=" upcoming)" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Row="1" Style="{StaticResource Card}">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Dashboard.TotalBookings}" Style="{StaticResource StatValue}" />
+                            <Label Text="{Binding Dashboard.TotalSeatsBooked, StringFormat='Bookings ({0} seats)'}" Style="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Dashboard.TotalRevenue, Converter={StaticResource Money}, ConverterParameter=amount}" Style="{StaticResource StatValue}" />
+                            <Label Text="Revenue" Style="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+
+                <Label Text="Seats booked by category" Style="{StaticResource SectionTitle}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding CategoryBars}" Spacing="10">
+                        <BindableLayout.EmptyView>
+                            <Label Text="No bookings yet." Style="{StaticResource Muted}" />
+                        </BindableLayout.EmptyView>
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ChartBar">
+                                <VerticalStackLayout Spacing="2">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label Text="{Binding Label}" FontFamily="OpenSansSemibold" />
+                                        <Label Grid.Column="1" Text="{Binding Value}" />
+                                    </Grid>
+                                    <ProgressBar Progress="{Binding Fraction}" ProgressColor="{StaticResource Primary}" />
+                                    <Label Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" />
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

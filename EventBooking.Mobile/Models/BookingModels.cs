@@ -39,4 +39,8 @@ public record BookingDetails(
     DateTime BookedAt,
     DateTime? CancelledAt,
     string? CancellationReason,
-    bool CanCancel);
+    bool CanCancel)
+{
+    /// Venue, street address and city, without repeating the city.
+    public string FullAddress => $"{VenueName}, {AddressText.Join(Address, City)}";
+}

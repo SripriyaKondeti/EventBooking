@@ -57,6 +57,33 @@ public sealed class EventRepository(AppDbContext context) : IEventRepository
         return (items, totalCount);
     }
 
+    public async Task<(IReadOnlyList<Event> Items, int TotalCount)> SearchAllAsync(
+        string? keyword, EventStatus? status, int skip, int take, CancellationToken ct = default)
+    {
+        var events = context.Events.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var trimmed = keyword.Trim();
+            events = events.Where(e => e.Title.Contains(trimmed));
+        }
+
+        if (status is EventStatus s)
+            events = events.Where(e => e.Status == s);
+
+        var totalCount = await events.CountAsync(ct);
+        var items = await events
+            .Include(e => e.Category)
+            .Include(e => e.Location)
+            .OrderByDescending(e => e.StartDateTime)
+            .ThenByDescending(e => e.EventId)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(ct);
+
+        return (items, totalCount);
+    }
+
     public Task<Event?> GetDetailsAsync(int eventId, CancellationToken ct = default) =>
         context.Events
             .AsNoTracking()

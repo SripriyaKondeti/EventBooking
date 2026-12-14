@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.OrganizerDashboardPage"
+             x:DataType="vm:OrganizerDashboardViewModel"
+             Title="{Binding Title}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="+ New event" Command="{Binding CreateEventCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="12">
+                <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
+
+                <!-- Summary cards -->
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Dashboard.TotalEvents}" Style="{StaticResource StatValue}" />
+                            <Label Style="{StaticResource Muted}">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="Events (" />
+                                        <Span Text="{Binding Dashboard.PublishedEvents}" />
+                                        <Span Text=" published, " />
+                                        <Span Text="{Binding Dashboard.DraftEvents}" />
+                                        <Span Text=" drafts)" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource Card}">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Dashboard.UpcomingEvents}" Style="{StaticResource StatValue}" />
+                            <Label Text="Upcoming events" Style="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Row="1" Style="{StaticResource Card}">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Dashboard.TotalBookings}" Style="{StaticResource StatValue}" />
+                            <Label Text="{Binding Dashboard.TotalSeatsBooked, StringFormat='Bookings ({0} seats)'}" Style="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Dashboard.TotalAvailableSeats}" Style="{StaticResource StatValue}" />
+                            <Label Text="Seats still available" Style="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Card}">
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Dashboard.TotalRevenue, Converter={StaticResource Money}, ConverterParameter=amount}" Style="{StaticResource StatValue}" />
+                            <Label Text="Revenue from confirmed bookings" Style="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </Grid>
+
+                <!-- Bookings per category (simple bar chart) -->
+                <Label Text="Seats booked by category" Style="{StaticResource SectionTitle}" />
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="No bookings yet." Style="{StaticResource Muted}"
+                               IsVisible="{Binding CategoryBars.Count, Converter={StaticResource HasValue}, ConverterParameter=invert}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding CategoryBars}" Spacing="10">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ChartBar">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Label Text="{Binding Label}" FontFamily="OpenSansSemibold" />
+                                            <Label Grid.Column="1" Text="{Binding Value}" />
+                                        </Grid>
+                                        <ProgressBar Progress="{Binding Fraction}" ProgressColor="{StaticResource Primary}" />
+                                        <Label Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Events -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="My events" Style="{StaticResource SectionTitle}" />
+                    <Button Grid.Column="1" Text="+ New event" Padding="12,2" HeightRequest="36" Command="{Binding CreateEventCommand}" />
+                </Grid>
+                <Label Text="You haven't created any events yet." Style="{StaticResource Muted}" IsVisible="{Binding IsEmpty}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding MyEvents}" Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="m:EventSummary">
+                            <VerticalStackLayout Spacing="4">
+                                <controls:EventCard Event="{Binding .}"
+                                                    TapCommand="{Binding EditEventCommand, Source={RelativeSource AncestorType={x:Type vm:OrganizerDashboardViewModel}}, x:DataType=vm:OrganizerDashboardViewModel}" />
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                    <Label VerticalOptions="Center" Style="{StaticResource Muted}">
+                                        <Label.FormattedText>
+                                            <FormattedString>
+                                                <Span Text="{Binding BookedSeats}" />
+                                                <Span Text=" booked · " />
+                                                <Span Text="{Binding AvailableSeats}" />
+                                                <Span Text=" remaining" />
+                                            </FormattedString>
+                                        </Label.FormattedText>
+                                    </Label>
+                                    <Button Grid.Column="1" Text="Edit" Padding="10,2" HeightRequest="34" Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding EditEventCommand, Source={RelativeSource AncestorType={x:Type vm:OrganizerDashboardViewModel}}, x:DataType=vm:OrganizerDashboardViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Grid.Column="2" Text="Attendees" Padding="10,2" HeightRequest="34"
+                                            Command="{Binding ViewAttendeesCommand, Source={RelativeSource AncestorType={x:Type vm:OrganizerDashboardViewModel}}, x:DataType=vm:OrganizerDashboardViewModel}"
+                                            CommandParameter="{Binding .}" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

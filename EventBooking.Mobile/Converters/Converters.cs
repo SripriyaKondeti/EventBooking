@@ -1,0 +1,166 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using EventBooking.Mobile.Models;
+
+namespace EventBooking.Mobile.Converters;
+
+// Display-only conversions used by the XAML bindings. No business rules here.
+
+/// <summary>true ⇄ false.</summary>
+public sealed class InvertedBoolConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is not true;
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => value is not true;
+}
+
+/// <summary>Parameter "TextIfTrue|TextIfFalse".</summary>
+public sealed class BoolToTextConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var parts = (parameter as string ?? "Yes|No").Split('|');
+        return value is true ? parts[0] : parts.ElementAtOrDefault(1) ?? string.Empty;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>True when the value is not null (and not an empty string). Parameter "invert" flips it.</summary>
+public sealed class HasValueConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var has = value switch
+        {
+            null => false,
+            string s => !string.IsNullOrWhiteSpace(s),
+            int i => i > 0,
+            _ => true,
+        };
+        return parameter as string == "invert" ? !has : has;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Shows a UTC date from the API in the phone's local time. Parameter = .NET format string.</summary>
+public sealed class UtcToLocalConverter : IValueConverter
+{
+    public const string DefaultFormat = "ddd, dd MMM yyyy · h:mm tt";
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not DateTime d) return null;
+        var local = (d.Kind == DateTimeKind.Local ? d : DateTime.SpecifyKind(d, DateTimeKind.Utc)).ToLocalTime();
+        return local.ToString(parameter as string ?? DefaultFormat, culture);
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>0 → "Free", otherwise rupees ("₹1,250"). The seeded venues are in India.</summary>
+public sealed class MoneyConverter : IValueConverter
+{
+    private static readonly CultureInfo India = CultureInfo.GetCultureInfo("en-IN");
+
+    /// <summary>A price: 0 is shown as "Free".</summary>
+    public static string Format(decimal amount) => amount == 0 ? "Free" : FormatAmount(amount);
+
+    /// <summary>A sum of money such as revenue: 0 is shown as ₹0.</summary>
+    public static string FormatAmount(decimal amount) => amount.ToString(amount % 1 == 0 ? "C0" : "C2", India);
+
+    /// <summary>ConverterParameter "amount" formats revenue and totals (₹0 instead of "Free").</summary>
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is decimal d ? (parameter as string == "amount" ? FormatAmount(d) : Format(d)) : null;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Enum name → words: "BookingConfirmed" → "Booking confirmed".</summary>
+public sealed partial class EnumToTextConverter : IValueConverter
+{
+    public static string ToText(object? value)
+    {
+        var name = value?.ToString() ?? string.Empty;
+        var words = SplitWords().Replace(name, " $1").Trim();
+        return words.Length == 0 ? words : words[0] + words[1..].ToLowerInvariant();
+    }
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => ToText(value);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+
+    [GeneratedRegex("(?<!^)([A-Z])")]
+    private static partial Regex SplitWords();
+}
+
+/// <summary>Colour for a status chip (booking, event, user active, unread).</summary>
+public sealed class StatusColorConverter : IValueConverter
+{
+    public static readonly Color Green = Color.FromArgb("#1B873F");
+    public static readonly Color Grey = Color.FromArgb("#6E6E6E");
+    public static readonly Color Red = Color.FromArgb("#C62828");
+    public static readonly Color Amber = Color.FromArgb("#B26A00");
+    public static readonly Color Purple = Color.FromArgb("#512BD4");
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        BookingDisplayStatus.Upcoming => Green,
+        BookingDisplayStatus.Completed => Grey,
+        BookingDisplayStatus.Cancelled => Red,
+        BookingStatus.Confirmed => Green,
+        BookingStatus.Cancelled => Red,
+        EventStatus.Published => Green,
+        EventStatus.Draft => Amber,
+        EventStatus.Cancelled => Red,
+        UserRole.Admin => Red,
+        UserRole.Organizer => Purple,
+        UserRole.User => Grey,
+        true => Green,
+        false => Red,
+        _ => Grey,
+    };
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>
+/// Banner URL → image source. Uploaded banners are saved with the host the organizer used
+/// (for example localhost); the path is re-pointed at this app's API address so the Android
+/// emulator (10.0.2.2) can load them too. Null → the placeholder picture.
+/// </summary>
+public sealed class ImageUrlConverter : IValueConverter
+{
+    public const string Placeholder = "event_placeholder.png";
+
+    /// <summary>Set at startup from the API configuration.</summary>
+    public static Uri? ApiBaseUri { get; set; }
+
+    public static string Resolve(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return Placeholder;
+
+        if (ApiBaseUri is not null && uri.AbsolutePath.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase))
+            return new UriBuilder(uri) { Scheme = ApiBaseUri.Scheme, Host = ApiBaseUri.Host, Port = ApiBaseUri.Port }.Uri.ToString();
+
+        return uri.ToString();
+    }
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var resolved = Resolve(value as string);
+        return resolved == Placeholder
+            ? ImageSource.FromFile(Placeholder)
+            : new UriImageSource { Uri = new Uri(resolved), CachingEnabled = true, CacheValidity = TimeSpan.FromDays(1) };
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

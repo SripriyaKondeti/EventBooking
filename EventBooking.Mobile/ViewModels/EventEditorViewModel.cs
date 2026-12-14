@@ -19,15 +19,19 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
     private readonly IOrganizerService _organizer;
     private readonly INavigationService _navigation;
     private readonly IDialogService _dialogs;
+    private readonly IFilePickerService? _files;
     private string? _rowVersion;
+    private DateTime _startUtc;
 
     public EventEditorViewModel(
-        IEventService events, IOrganizerService organizer, INavigationService navigation, IDialogService dialogs)
+        IEventService events, IOrganizerService organizer, INavigationService navigation, IDialogService dialogs,
+        IFilePickerService? files = null)
     {
         _events = events;
         _organizer = organizer;
         _navigation = navigation;
         _dialogs = dialogs;
+        _files = files;
         Title = "New event";
 
         var start = DateTime.Today.AddDays(7);
@@ -52,8 +56,28 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
     public partial int BookedSeats { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(CancelEventCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelEventCommand), nameof(SaveCommand), nameof(PickBannerCommand))]
+    [NotifyPropertyChangedFor(nameof(CanEdit), nameof(ReadOnlyReason))]
     public partial EventStatus Status { get; set; } = EventStatus.Draft;
+
+    /// <summary>Cancelled and started events can't be changed (the API refuses with 409).</summary>
+    public bool CanEdit => ReadOnlyReason is null;
+
+    public string? ReadOnlyReason =>
+        Status == EventStatus.Cancelled ? "This event is cancelled and can no longer be edited."
+        : IsEditMode && _startUtc != default && _startUtc <= DateTime.UtcNow ? "This event has already started and can no longer be edited."
+        : null;
+
+    /// <summary>An image picked before the event exists; uploaded right after it is created.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PendingBannerName))]
+    [NotifyPropertyChangedFor(nameof(HasBanner))]
+    public partial PickedFile? PendingBanner { get; set; }
+
+    /// <summary>True when there is a banner (saved link or picked file) that Remove can clear.</summary>
+    public bool HasBanner => !string.IsNullOrWhiteSpace(BannerImageUrl) || PendingBanner is not null;
+
+    public string? PendingBannerName => PendingBanner?.FileName;
 
     // "EventTitle" because BaseViewModel.Title is the page title.
     [ObservableProperty]
@@ -63,6 +87,7 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
     public partial string Description { get; set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBanner))]
     public partial string? BannerImageUrl { get; set; }
 
     [ObservableProperty]
@@ -144,7 +169,7 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
         }
     });
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task SaveAsync()
     {
         ErrorMessage = Validate();
@@ -164,6 +189,14 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
                     SelectedCategory!.CategoryId, SelectedLocation!.LocationId,
                     StartUtc, EndUtc, Capacity, Fee, Publish));
             Populate(saved);
+
+            // A picture chosen while creating: upload it now that the event has an id.
+            if (PendingBanner is { } file)
+            {
+                await using var stream = await file.OpenReadAsync();
+                Populate(await _organizer.UploadBannerAsync(saved.EventId, stream, file.FileName, file.ContentType));
+                PendingBanner = null;
+            }
         });
 
         if (ok)
@@ -171,6 +204,48 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
             await _dialogs.ShowAlertAsync("Saved", Publish ? "Your event is published." : "Your event was saved as a draft.");
             await _navigation.GoBackAsync();
         }
+    }
+
+    /// <summary>
+    /// Picks a JPEG/PNG/WebP banner (max 2 MB). For an existing event it is uploaded straight away;
+    /// for a new one it is uploaded after the first save.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task PickBannerAsync()
+    {
+        if (_files is null) return;
+
+        PickedFile? file;
+        try
+        {
+            file = await _files.PickImageAsync();
+        }
+        catch (Exception ex) when (ex is PermissionException or NotSupportedException)
+        {
+            ErrorMessage = "The app isn't allowed to open files on this device.";
+            return;
+        }
+        if (file is null) return;
+
+        if (EventId is not int id)
+        {
+            PendingBanner = file;
+            return;
+        }
+
+        var ok = await RunBusyAsync(async () =>
+        {
+            await using var stream = await file.OpenReadAsync();
+            Populate(await _organizer.UploadBannerAsync(id, stream, file.FileName, file.ContentType));
+        });
+        if (ok) SuccessMessage = "Banner image updated.";
+    }
+
+    [RelayCommand]
+    private void RemoveBanner()
+    {
+        BannerImageUrl = null;
+        PendingBanner = null;
     }
 
     private bool CanCancelEvent() => IsEditMode && Status != EventStatus.Cancelled;
@@ -204,7 +279,12 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
     {
         EventId = e.EventId;
         _rowVersion = e.RowVersion;
+        _startUtc = DateTime.SpecifyKind(e.StartDateTime, DateTimeKind.Utc);
         Status = e.Status;
+        OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(ReadOnlyReason));
+        SaveCommand.NotifyCanExecuteChanged();
+        PickBannerCommand.NotifyCanExecuteChanged();
         BookedSeats = e.BookedSeats;
         EventTitle = e.Title;
         Description = e.Description;

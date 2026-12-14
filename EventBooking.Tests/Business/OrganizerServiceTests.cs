@@ -120,6 +120,24 @@ public class OrganizerServiceTests
     }
 
     [Fact]
+    public async Task Update_keeps_a_category_and_venue_deactivated_after_the_event_was_created()
+    {
+        var ev = Build.Event();
+        _events.GetForUpdateAsync(7).Returns(ev);
+        _events.GetDetailsAsync(7).Returns(ev);
+        _lookups.IsActiveCategoryAsync(Arg.Any<int>()).Returns(false);
+        _lookups.IsActiveLocationAsync(Arg.Any<int>()).Returns(false);
+
+        // Same category and venue: allowed.
+        await CreateSut().UpdateEventAsync(7, Organizer, Update(ev));
+
+        // Switching to another (inactive) category: rejected.
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            CreateSut().UpdateEventAsync(7, Organizer, Update(ev) with { CategoryId = ev.CategoryId + 1 }));
+        Assert.Equal("Choose a valid category.", ex.Message);
+    }
+
+    [Fact]
     public async Task Update_rejects_capacity_below_booked_seats()
     {
         var ev = Build.Event(bookedSeats: 40);
@@ -231,6 +249,8 @@ public class OrganizerServiceTests
             Build.Event(id: 4, startsInDays: -30), // past
         ]);
         _bookings.GetOrganizerTotalsAsync(Build.OrganizerId).Returns(new OrganizerBookingTotals(6, 14, 3500m));
+        _bookings.GetCategoryStatsAsync(Build.OrganizerId).Returns(
+            [new CategoryBookingStats(1, "Technology", 4, 6, 14, 3500m)]);
 
         var dashboard = await CreateSut().GetDashboardAsync(Organizer);
 
@@ -240,6 +260,9 @@ public class OrganizerServiceTests
         Assert.Equal(2, dashboard.UpcomingEvents);
         Assert.Equal(3500m, dashboard.TotalRevenue);
         Assert.Equal([1, 2], dashboard.UpcomingEventList.Select(e => e.EventId));
+        Assert.Equal(dashboard.UpcomingEventList.Sum(e => e.AvailableSeats), dashboard.TotalAvailableSeats);
+        var category = Assert.Single(dashboard.CategoryStats);
+        Assert.Equal(("Technology", 14, 3500m), (category.CategoryName, category.SeatsBooked, category.Revenue));
     }
 
     [Fact]

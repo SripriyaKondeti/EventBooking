@@ -42,7 +42,9 @@ public sealed class OrganizerService(
             TotalBookings: totals.Bookings,
             TotalSeatsBooked: totals.Seats,
             TotalRevenue: totals.Revenue,
-            UpcomingEventList: upcoming.Take(DashboardUpcomingCount).Select(e => e.ToSummaryDto(now)).ToList());
+            UpcomingEventList: upcoming.Take(DashboardUpcomingCount).Select(e => e.ToSummaryDto(now)).ToList(),
+            TotalAvailableSeats: upcoming.Sum(e => e.AvailableSeats()),
+            CategoryStats: (await bookings.GetCategoryStatsAsync(actor.UserId, ct)).Select(s => s.ToDto()).ToList());
     }
 
     public async Task<IReadOnlyList<EventSummaryDto>> GetMyEventsAsync(Actor actor, CancellationToken ct = default)
@@ -81,7 +83,7 @@ public sealed class OrganizerService(
         if (ev.StartDateTime <= now)
             throw new ConflictException("The event has already started, so it can't be edited.");
 
-        await ValidateEventAsync(request, now, ct);
+        await ValidateEventAsync(request, now, ct, ev.CategoryId, ev.LocationId);
 
         // CK_Events_BookedSeats would also reject this; checking here gives a clear message.
         if (request.Capacity < ev.BookedSeats)
@@ -284,7 +286,13 @@ public sealed class OrganizerService(
     }
 
     /// <summary>Rules that DataAnnotations can't check: time-dependent dates and active lookups.</summary>
-    private async Task ValidateEventAsync(CreateEventRequest request, DateTime now, CancellationToken ct)
+    /// <remarks>
+    /// <paramref name="currentCategoryId"/>/<paramref name="currentLocationId"/>: when editing, the event's
+    /// own category and venue stay allowed even if an admin has deactivated them since.
+    /// </remarks>
+    private async Task ValidateEventAsync(
+        CreateEventRequest request, DateTime now, CancellationToken ct,
+        int? currentCategoryId = null, int? currentLocationId = null)
     {
         var start = AsUtc(request.StartDateTime);
         var end = AsUtc(request.EndDateTime);
@@ -293,9 +301,9 @@ public sealed class OrganizerService(
             throw new BusinessRuleException("The event must start in the future.");
         if (end <= start)
             throw new BusinessRuleException("End date and time must be after the start.");
-        if (!await lookups.IsActiveCategoryAsync(request.CategoryId, ct))
+        if (request.CategoryId != currentCategoryId && !await lookups.IsActiveCategoryAsync(request.CategoryId, ct))
             throw new BusinessRuleException("Choose a valid category.");
-        if (!await lookups.IsActiveLocationAsync(request.LocationId, ct))
+        if (request.LocationId != currentLocationId && !await lookups.IsActiveLocationAsync(request.LocationId, ct))
             throw new BusinessRuleException("Choose a valid venue.");
     }
 

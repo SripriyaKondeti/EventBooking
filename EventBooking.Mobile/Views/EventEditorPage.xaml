@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.EventEditorPage"
+             x:DataType="vm:EventEditorViewModel"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding Title}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="6">
+            <Border Style="{StaticResource ErrorBanner}" IsVisible="{Binding ReadOnlyReason, Converter={StaticResource HasValue}}">
+                <Label Text="{Binding ReadOnlyReason}" />
+            </Border>
+
+            <Label Text="Title" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding EventTitle}" MaxLength="200" Placeholder="e.g. Tech Summit 2027" IsEnabled="{Binding CanEdit}" />
+
+            <Label Text="Description" Style="{StaticResource FieldLabel}" />
+            <Editor Text="{Binding Description}" MaxLength="4000" AutoSize="TextChanges" MinimumHeightRequest="100"
+                    Placeholder="What will attendees experience? (at least 10 characters)" IsEnabled="{Binding CanEdit}" />
+
+            <Label Text="Banner image" Style="{StaticResource FieldLabel}" />
+            <Image Source="{Binding BannerImageUrl, Converter={StaticResource ImageUrl}}" HeightRequest="150" Aspect="AspectFill" />
+            <Label Text="{Binding PendingBannerName, StringFormat='Will upload after saving: {0}'}" Style="{StaticResource Muted}"
+                   IsVisible="{Binding PendingBannerName, Converter={StaticResource HasValue}}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Button Text="Upload image" Style="{StaticResource SecondaryButton}" Command="{Binding PickBannerCommand}" />
+                <Button Grid.Column="1" Text="Remove" Style="{StaticResource SecondaryButton}" Command="{Binding RemoveBannerCommand}" IsEnabled="{Binding CanEdit}" IsVisible="{Binding HasBanner}" />
+            </Grid>
+            <Entry Text="{Binding BannerImageUrl}" Placeholder="…or paste an image link (https://…)" Keyboard="Url" MaxLength="500" IsEnabled="{Binding CanEdit}" />
+
+            <Label Text="Category" Style="{StaticResource FieldLabel}" />
+            <Picker ItemsSource="{Binding Categories}" ItemDisplayBinding="{Binding Name, x:DataType=m:EventCategory}"
+                    SelectedItem="{Binding SelectedCategory}" Title="{OnPlatform Default='Choose a category', WinUI=''}" IsEnabled="{Binding CanEdit}" />
+
+            <Label Text="Venue" Style="{StaticResource FieldLabel}" />
+            <Picker ItemsSource="{Binding Locations}" ItemDisplayBinding="{Binding DisplayName, x:DataType=m:EventLocation}"
+                    SelectedItem="{Binding SelectedLocation}" Title="{OnPlatform Default='Choose a venue', WinUI=''}" IsEnabled="{Binding CanEdit}" />
+
+            <Label Text="Starts" Style="{StaticResource FieldLabel}" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <DatePicker Date="{Binding StartDate}" IsEnabled="{Binding CanEdit}" />
+                <TimePicker Grid.Column="1" Time="{Binding StartTime}" IsEnabled="{Binding CanEdit}" />
+            </Grid>
+
+            <Label Text="Ends" Style="{StaticResource FieldLabel}" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <DatePicker Date="{Binding EndDate}" IsEnabled="{Binding CanEdit}" />
+                <TimePicker Grid.Column="1" Time="{Binding EndTime}" IsEnabled="{Binding CanEdit}" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <VerticalStackLayout>
+                    <Label Text="Capacity (seats)" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Capacity}" Keyboard="Numeric" IsEnabled="{Binding CanEdit}" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1">
+                    <Label Text="Fee per seat (₹, 0 = free)" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Fee}" Keyboard="Numeric" IsEnabled="{Binding CanEdit}" />
+                </VerticalStackLayout>
+            </Grid>
+            <Label Text="{Binding BookedSeats, StringFormat='{0} seat(s) already booked; capacity can not go below this.'}" Style="{StaticResource Muted}"
+                   IsVisible="{Binding IsEditMode}" />
+
+            <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                <VerticalStackLayout>
+                    <Label Text="Publish" FontFamily="OpenSansSemibold" />
+                    <Label Text="Off saves a draft that users can't see." Style="{StaticResource Muted}" />
+                </VerticalStackLayout>
+                <Switch Grid.Column="1" IsToggled="{Binding Publish}" IsEnabled="{Binding CanEdit}" />
+            </Grid>
+
+            <controls:StatusBanner />
+
+            <Button Text="Save" Command="{Binding SaveCommand}" Margin="0,8,0,0" AutomationId="SaveEvent" />
+            <Button Text="Cancel event" Style="{StaticResource DangerButton}" Command="{Binding CancelEventCommand}" IsVisible="{Binding IsEditMode}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

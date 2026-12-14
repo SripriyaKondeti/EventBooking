@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.AdminEventsPage"
+             x:DataType="vm:AdminEventsViewModel"
+             Shell.TabBarIsVisible="False"
+             Title="All events">
+    <Grid RowDefinitions="Auto,Auto,*" Padding="16,8,16,0" RowSpacing="8">
+        <Grid ColumnDefinitions="*,120" ColumnSpacing="8">
+            <SearchBar Text="{Binding SearchText}" Placeholder="Search all events" SearchCommand="{Binding LoadCommand}" />
+            <Picker Grid.Column="1" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}" />
+        </Grid>
+        <VerticalStackLayout Grid.Row="1">
+            <Label Text="Includes drafts, cancelled and past events. Tap an event to feature it, edit, cancel or see attendees." Style="{StaticResource Muted}" />
+            <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
+        </VerticalStackLayout>
+        <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Events}" RemainingItemsThreshold="3" RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.EmptyView>
+                    <Label Text="No events match." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="24" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="m:EventSummary">
+                        <controls:EventCard Event="{Binding .}"
+                                            TapCommand="{Binding ManageCommand, Source={RelativeSource AncestorType={x:Type vm:AdminEventsViewModel}}, x:DataType=vm:AdminEventsViewModel}" />
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

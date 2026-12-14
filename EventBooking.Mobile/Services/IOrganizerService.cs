@@ -12,4 +12,7 @@ public interface IOrganizerService
     Task CancelEventAsync(int eventId, CancelEventRequest request, CancellationToken ct = default);
     Task<EventStats> GetEventStatsAsync(int eventId, CancellationToken ct = default);
     Task<IReadOnlyList<Attendee>> GetAttendeesAsync(int eventId, CancellationToken ct = default);
+
+    /// <summary>Uploads a JPEG, PNG or WebP (max 2 MB) as the event banner. Returns the updated event.</summary>
+    Task<EventDetails> UploadBannerAsync(int eventId, Stream image, string fileName, string contentType, CancellationToken ct = default);
 }

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.MyBookingsPage"
+             x:DataType="vm:MyBookingsViewModel"
+             Title="{Binding Title}">
+    <Grid RowDefinitions="Auto,Auto,*" Padding="16,8,16,0" RowSpacing="8">
+        <!-- Upcoming / Completed / Cancelled tabs -->
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+            <Button Text="{Binding UpcomingCount, StringFormat='Upcoming ({0})'}" Command="{Binding SelectFilterCommand}"
+                    CommandParameter="{x:Static m:BookingDisplayStatus.Upcoming}" Padding="4" FontSize="13" />
+            <Button Grid.Column="1" Text="{Binding CompletedCount, StringFormat='Completed ({0})'}" Command="{Binding SelectFilterCommand}"
+                    CommandParameter="{x:Static m:BookingDisplayStatus.Completed}" Padding="4" FontSize="13" Style="{StaticResource SecondaryButton}" />
+            <Button Grid.Column="2" Text="{Binding CancelledCount, StringFormat='Cancelled ({0})'}" Command="{Binding SelectFilterCommand}"
+                    CommandParameter="{x:Static m:BookingDisplayStatus.Cancelled}" Padding="4" FontSize="13" Style="{StaticResource SecondaryButton}" />
+        </Grid>
+        <VerticalStackLayout Grid.Row="1">
+            <Label Text="{Binding SelectedFilter, StringFormat='Showing: {0}'}" Style="{StaticResource Muted}" />
+            <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
+        </VerticalStackLayout>
+
+        <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Bookings}">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.EmptyView>
+                    <Label Text="{Binding EmptyText}" Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="24" IsVisible="{Binding IsEmpty}" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="m:BookingSummary">
+                        <Border Style="{StaticResource Card}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenBookingCommand, Source={RelativeSource AncestorType={x:Type vm:MyBookingsViewModel}}, x:DataType=vm:MyBookingsViewModel}"
+                                                      CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding EventTitle}" Style="{StaticResource CardTitle}" />
+                                <Border Grid.Column="1" Style="{StaticResource Chip}" BackgroundColor="{Binding DisplayStatus, Converter={StaticResource StatusColor}}">
+                                    <Label Text="{Binding DisplayStatus}" Style="{StaticResource ChipText}" />
+                                </Border>
+                                <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding BookingReference, StringFormat='Ref: {0}'}" FontFamily="OpenSansSemibold" />
+                                <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding StartDateTime, Converter={StaticResource LocalTime}}" Style="{StaticResource Muted}" />
+                                <Label Grid.Row="3" Grid.ColumnSpan="2" Style="{StaticResource Muted}">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding VenueName}" />
+                                            <Span Text=", " />
+                                            <Span Text="{Binding City}" />
+                                            <Span Text=" · " />
+                                            <Span Text="{Binding SeatCount}" />
+                                            <Span Text=" seat(s) · " />
+                                            <Span Text="{Binding TotalAmount, Converter={StaticResource Money}}" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

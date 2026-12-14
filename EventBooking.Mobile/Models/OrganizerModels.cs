@@ -8,7 +8,18 @@ public record OrganizerDashboard(
     int TotalBookings,
     int TotalSeatsBooked,
     decimal TotalRevenue,
-    IReadOnlyList<EventSummary> UpcomingEventList);
+    IReadOnlyList<EventSummary> UpcomingEventList,
+    int TotalAvailableSeats,
+    IReadOnlyList<CategoryBookingStats> CategoryStats);
+
+/// Bookings per category (organizer and admin dashboards).
+public record CategoryBookingStats(
+    int CategoryId,
+    string CategoryName,
+    int Events,
+    int ConfirmedBookings,
+    int SeatsBooked,
+    decimal Revenue);
 
 public record EventStats(
     int EventId,

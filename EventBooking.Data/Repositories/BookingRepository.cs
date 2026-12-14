@@ -72,5 +72,42 @@ public sealed class BookingRepository(AppDbContext context) : IBookingRepository
         return totals ?? new OrganizerBookingTotals(0, 0, 0m);
     }
 
+    public async Task<IReadOnlyList<CategoryBookingStats>> GetCategoryStatsAsync(
+        int? organizerId, CancellationToken ct = default)
+    {
+        var events = context.Events.AsQueryable();
+        if (organizerId is int id)
+            events = events.Where(e => e.OrganizerId == id);
+
+        var perCategory = await events
+            .GroupBy(e => new { e.CategoryId, e.Category.Name })
+            .Select(g => new { g.Key.CategoryId, g.Key.Name, Events = g.Count() })
+            .ToListAsync(ct);
+
+        var bookingsPerCategory = await context.Bookings
+            .Where(b => b.Status == BookingStatus.Confirmed)
+            .Where(b => organizerId == null || b.Event.OrganizerId == organizerId)
+            .GroupBy(b => b.Event.CategoryId)
+            .Select(g => new
+            {
+                CategoryId = g.Key,
+                Count = g.Count(),
+                Seats = g.Sum(b => b.BookingDetail.SeatCount),
+                Revenue = g.Sum(b => b.BookingDetail.TotalAmount),
+            })
+            .ToDictionaryAsync(x => x.CategoryId, ct);
+
+        return perCategory
+            .Select(c =>
+            {
+                var b = bookingsPerCategory.GetValueOrDefault(c.CategoryId);
+                return new CategoryBookingStats(
+                    c.CategoryId, c.Name, c.Events, b?.Count ?? 0, b?.Seats ?? 0, b?.Revenue ?? 0m);
+            })
+            .OrderByDescending(s => s.SeatsBooked)
+            .ThenBy(s => s.CategoryName)
+            .ToList();
+    }
+
     public void Add(Booking booking) => context.Bookings.Add(booking);
 }

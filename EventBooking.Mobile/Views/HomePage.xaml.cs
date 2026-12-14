@@ -4,9 +4,18 @@ namespace EventBooking.Mobile.Views;
 
 public partial class HomePage : ContentPage
 {
+    private readonly HomeViewModel _viewModel;
+
     public HomePage(HomeViewModel viewModel)
     {
         InitializeComponent();
-        BindingContext = viewModel;
+        BindingContext = _viewModel = viewModel;
+    }
+
+    // Reload every time: data changes on other screens (bookings, cancellations, notifications).
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _viewModel.LoadCommand.Execute(null);
     }
 }

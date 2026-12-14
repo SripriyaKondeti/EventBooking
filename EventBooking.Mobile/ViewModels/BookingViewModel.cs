@@ -1,11 +1,16 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using EventBooking.Mobile.Converters;
 using EventBooking.Mobile.Models;
 using EventBooking.Mobile.Services;
+using EventBooking.Mobile.Services.Api;
 
 namespace EventBooking.Mobile.ViewModels;
 
-/// <summary>Seat selection and confirmation. Receives <see cref="NavParams.Event"/> (EventDetails).</summary>
+/// <summary>
+/// Seat selection, review and confirmation. Receives <see cref="NavParams.Event"/> (EventDetails).
+/// The seat limit shown here is a hint; the API checks availability again inside a transaction.
+/// </summary>
 public partial class BookingViewModel : BaseViewModel, IQueryAttributable
 {
     /// Matches CK_BookingDetails_Seats on the server.
@@ -13,20 +18,24 @@ public partial class BookingViewModel : BaseViewModel, IQueryAttributable
 
     private readonly IBookingService _bookings;
     private readonly INavigationService _navigation;
+    private readonly IDialogService _dialogs;
+    private readonly IEventService _events;
 
-    public BookingViewModel(IBookingService bookings, INavigationService navigation)
+    public BookingViewModel(IBookingService bookings, INavigationService navigation, IDialogService dialogs, IEventService events)
     {
         _bookings = bookings;
         _navigation = navigation;
+        _dialogs = dialogs;
+        _events = events;
         Title = "Book seats";
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MaxSeats), nameof(TotalAmount))]
+    [NotifyPropertyChangedFor(nameof(MaxSeats), nameof(TotalAmount), nameof(TotalText))]
     public partial EventDetails? Event { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TotalAmount))]
+    [NotifyPropertyChangedFor(nameof(TotalAmount), nameof(TotalText))]
     [NotifyCanExecuteChangedFor(nameof(IncreaseSeatsCommand), nameof(DecreaseSeatsCommand), nameof(ConfirmBookingCommand))]
     public partial int SeatCount { get; set; } = 1;
 
@@ -34,6 +43,8 @@ public partial class BookingViewModel : BaseViewModel, IQueryAttributable
     public int MaxSeats => Event is null ? 0 : Math.Clamp(Event.AvailableSeats, 0, MaxSeatsPerBooking);
 
     public decimal TotalAmount => (Event?.Fee ?? 0m) * SeatCount;
+
+    public string TotalText => MoneyConverter.Format(TotalAmount);
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
@@ -45,8 +56,9 @@ public partial class BookingViewModel : BaseViewModel, IQueryAttributable
 
     partial void OnEventChanged(EventDetails? value)
     {
-        SeatCount = MaxSeats > 0 ? 1 : 0;
+        SeatCount = MaxSeats > 0 ? Math.Clamp(SeatCount, 1, MaxSeats) : 0;
         ConfirmBookingCommand.NotifyCanExecuteChanged();
+        IncreaseSeatsCommand.NotifyCanExecuteChanged();
     }
 
     private bool CanIncrease() => SeatCount < MaxSeats;
@@ -65,18 +77,56 @@ public partial class BookingViewModel : BaseViewModel, IQueryAttributable
     {
         if (!CanConfirm())
         {
-            ErrorMessage = $"Choose between 1 and {MaxSeats} seats.";
+            ErrorMessage = MaxSeats == 0 ? "This event is sold out." : $"Choose between 1 and {MaxSeats} seats.";
             return;
         }
 
-        BookingDetails? booking = null;
-        var ok = await RunBusyAsync(async () =>
-            booking = await _bookings.CreateAsync(new CreateBookingRequest(Event!.EventId, SeatCount)));
+        // Review step before anything is booked.
+        var ok = await _dialogs.ConfirmAsync("Confirm booking",
+            $"{Event!.Title}\n{SeatCount} seat(s) · {TotalText}", accept: "Book now", cancel: "Back");
+        if (!ok) return;
 
-        if (ok && booking is not null)
+        BookingDetails? booking = null;
+        var conflict = false;
+        await RunBusyAsync(async () =>
+        {
+            try
+            {
+                booking = await _bookings.CreateAsync(new CreateBookingRequest(Event.EventId, SeatCount));
+            }
+            catch (ApiException ex) when (ex.IsConflict)
+            {
+                conflict = true; // sold out, not enough seats, already booked, started...
+                throw;
+            }
+        });
+
+        if (booking is not null)
         {
             await _navigation.GoToAsync(AppRoutes.BookingConfirmation,
                 new Dictionary<string, object> { [NavParams.Booking] = booking });
+            return;
         }
+
+        // Someone else took the seats in the meantime: show the real availability now.
+        if (conflict)
+            await RefreshEventAsync();
+    }
+
+    /// <summary>Reloads seats from the server, keeping the error message visible.</summary>
+    [RelayCommand]
+    private async Task RefreshEventAsync()
+    {
+        if (Event is null) return;
+        var message = ErrorMessage;
+        try
+        {
+            Event = await _events.GetEventAsync(Event.EventId);
+        }
+        catch (ApiException)
+        {
+            // Keep the old numbers; the message already explains the problem.
+        }
+        ErrorMessage = message;
     }
 }

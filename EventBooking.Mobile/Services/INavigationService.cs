@@ -7,4 +7,7 @@ public interface INavigationService
     Task GoToAsync(string route, IDictionary<string, object>? parameters = null);
 
     Task GoBackAsync();
+
+    /// <summary>Runs UI work on the main thread (events from background HTTP calls arrive elsewhere).</summary>
+    void RunOnUiThread(Action action);
 }

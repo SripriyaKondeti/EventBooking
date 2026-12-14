@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.AttendeesPage"
+             x:DataType="vm:AttendeesViewModel"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding Title}">
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <CollectionView ItemsSource="{Binding Attendees}" Margin="16,0">
+            <CollectionView.Header>
+                <VerticalStackLayout Spacing="10" Padding="0,12">
+                    <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding Stats, Converter={StaticResource HasValue}}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{Binding Stats.Title}" Style="{StaticResource CardTitle}" />
+                            <ProgressBar Progress="{Binding Stats.FillRate}" ProgressColor="{StaticResource Primary}" />
+                            <Grid ColumnDefinitions="*,*,*">
+                                <VerticalStackLayout>
+                                    <Label Text="{Binding Stats.BookedSeats}" Style="{StaticResource StatValue}" FontSize="20" />
+                                    <Label Text="Booked" Style="{StaticResource Muted}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1">
+                                    <Label Text="{Binding Stats.AvailableSeats}" Style="{StaticResource StatValue}" FontSize="20" />
+                                    <Label Text="Remaining" Style="{StaticResource Muted}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="2">
+                                    <Label Text="{Binding Stats.Capacity}" Style="{StaticResource StatValue}" FontSize="20" />
+                                    <Label Text="Capacity" Style="{StaticResource Muted}" />
+                                </VerticalStackLayout>
+                            </Grid>
+                            <Label Style="{StaticResource Muted}">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{Binding Stats.ConfirmedBookings}" />
+                                        <Span Text=" confirmed · " />
+                                        <Span Text="{Binding Stats.CancelledBookings}" />
+                                        <Span Text=" cancelled · revenue " />
+                                        <Span Text="{Binding Stats.Revenue, Converter={StaticResource Money}, ConverterParameter=amount}" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                        </VerticalStackLayout>
+                    </Border>
+                    <Label Text="Attendees" Style="{StaticResource SectionTitle}" />
+                </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.EmptyView>
+                <Label Text="No one has booked this event yet." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="24" IsVisible="{Binding IsEmpty}" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="m:Attendee">
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+                            <Label Text="{Binding FullName}" FontFamily="OpenSansSemibold" />
+                            <Border Grid.Column="1" Style="{StaticResource Chip}" BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}}">
+                                <Label Text="{Binding Status}" Style="{StaticResource ChipText}" />
+                            </Border>
+                            <Label Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Muted}">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{Binding Email}" />
+                                        <Span Text="  " />
+                                        <Span Text="{Binding PhoneNumber}" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                            <Label Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Muted}">
+                                <Label.FormattedText>
+                                    <FormattedString>
+                                        <Span Text="{Binding BookingReference}" />
+                                        <Span Text=" · " />
+                                        <Span Text="{Binding SeatCount}" />
+                                        <Span Text=" seat(s) · " />
+                                        <Span Text="{Binding TotalAmount, Converter={StaticResource Money}}" />
+                                    </FormattedString>
+                                </Label.FormattedText>
+                            </Label>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </RefreshView>
+</ContentPage>

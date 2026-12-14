@@ -5,16 +5,21 @@ using EventBooking.Mobile.Services;
 
 namespace EventBooking.Mobile.ViewModels;
 
-/// <summary>Receives <see cref="NavParams.EventId"/>.</summary>
+/// <summary>
+/// Event information, seats left and booking status, with Book Now when booking is possible.
+/// Receives <see cref="NavParams.EventId"/>. The API decides; this only explains the state.
+/// </summary>
 public partial class EventDetailsViewModel : BaseViewModel, IQueryAttributable
 {
     private readonly IEventService _events;
+    private readonly IBookingService _bookings;
     private readonly IAuthService _auth;
     private readonly INavigationService _navigation;
 
-    public EventDetailsViewModel(IEventService events, IAuthService auth, INavigationService navigation)
+    public EventDetailsViewModel(IEventService events, IBookingService bookings, IAuthService auth, INavigationService navigation)
     {
         _events = events;
+        _bookings = bookings;
         _auth = auth;
         _navigation = navigation;
         Title = "Event details";
@@ -24,8 +29,40 @@ public partial class EventDetailsViewModel : BaseViewModel, IQueryAttributable
     public partial int EventId { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(BookNowCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BookNowCommand), nameof(ManageEventCommand))]
+    [NotifyPropertyChangedFor(nameof(BookingStatusText), nameof(CanManage), nameof(SeatsText))]
     public partial EventDetails? Event { get; set; }
+
+    /// <summary>The user's confirmed booking for this event, if any (one booking per user and event).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(BookNowCommand))]
+    [NotifyPropertyChangedFor(nameof(BookingStatusText), nameof(HasMyBooking))]
+    public partial BookingSummary? MyBooking { get; set; }
+
+    public bool HasMyBooking => MyBooking is not null;
+
+    /// <summary>The event's organizer or an admin can open the editor from here.</summary>
+    public bool CanManage => Event is not null && _auth.CurrentUser is { } u &&
+                             (u.IsAdmin || (u.Role == UserRole.Organizer && u.UserId == Event.OrganizerId));
+
+    public string SeatsText => Event is null ? string.Empty : $"{Event.AvailableSeats} of {Event.Capacity} seats available";
+
+    /// <summary>Why the event can or can't be booked, in the order the API checks it.</summary>
+    public string BookingStatusText => Describe(Event, MyBooking, DateTime.UtcNow);
+
+    public static string Describe(EventDetails? e, BookingSummary? mine, DateTime utcNow)
+    {
+        if (e is null) return string.Empty;
+        if (e.Status == EventStatus.Cancelled)
+            return string.IsNullOrWhiteSpace(e.CancellationReason) ? "This event was cancelled." : $"This event was cancelled: {e.CancellationReason}";
+        if (e.Status == EventStatus.Draft) return "Draft: not visible to users yet.";
+        if (e.IsCompleted) return "This event has ended.";
+        if (e.StartDateTime <= utcNow) return "This event has started; booking is closed.";
+        if (mine is not null) return $"You're booked: {mine.SeatCount} seat(s), ref {mine.BookingReference}.";
+        if (e.AvailableSeats <= 0) return "Sold out.";
+        if (e.AvailableSeats <= 5) return $"Hurry, only {e.AvailableSeats} seat(s) left!";
+        return "Booking open.";
+    }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
@@ -39,19 +76,33 @@ public partial class EventDetailsViewModel : BaseViewModel, IQueryAttributable
     [RelayCommand]
     private Task LoadAsync() => RunBusyAsync(async () =>
     {
-        Event = await _events.GetEventAsync(EventId);
+        var eventTask = _events.GetEventAsync(EventId);
+        var mineTask = _auth.IsSignedIn ? _bookings.GetMyBookingsAsync() : Task.FromResult<IReadOnlyList<BookingSummary>>([]);
+        await Task.WhenAll(eventTask, mineTask);
+
+        Event = eventTask.Result;
+        MyBooking = mineTask.Result.FirstOrDefault(b => b.EventId == EventId && b.Status == BookingStatus.Confirmed);
         Title = Event.Title;
     });
 
-    // The backend still decides; this only hides the button for events that can't be booked.
-    private bool CanBook() => Event?.IsBookable == true;
+    // The backend still decides; this only disables the button for events that can't be booked.
+    private bool CanBook() => Event?.IsBookable == true && MyBooking is null;
 
     [RelayCommand(CanExecute = nameof(CanBook))]
     private Task BookNowAsync()
     {
-        if (!_auth.IsSignedIn) return _navigation.GoToAsync(AppRoutes.Login);
+        if (!_auth.IsSignedIn) return _navigation.GoToAsync($"//{AppRoutes.Login}");
 
         return _navigation.GoToAsync(AppRoutes.Booking,
             new Dictionary<string, object> { [NavParams.Event] = Event! });
     }
+
+    [RelayCommand]
+    private Task ViewMyBookingAsync() =>
+        MyBooking is null ? Task.CompletedTask : _navigation.GoToAsync(AppRoutes.BookingDetails,
+            new Dictionary<string, object> { [NavParams.BookingId] = MyBooking.BookingId });
+
+    [RelayCommand(CanExecute = nameof(CanManage))]
+    private Task ManageEventAsync() => _navigation.GoToAsync(AppRoutes.EventEditor,
+        new Dictionary<string, object> { [NavParams.EventId] = EventId });
 }

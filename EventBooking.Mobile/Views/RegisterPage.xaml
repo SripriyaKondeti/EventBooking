@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.RegisterPage"
+             x:DataType="vm:RegisterViewModel"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding Title}">
+    <ScrollView>
+        <VerticalStackLayout Padding="28" Spacing="10" MaximumWidthRequest="480">
+            <Label Text="Full name" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding FullName}" Placeholder="Priya Sharma" MaxLength="100" />
+
+            <Label Text="Email" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding Email}" Keyboard="Email" Placeholder="you@example.com" MaxLength="256"
+                   IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" />
+
+            <Label Text="Phone (optional)" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding PhoneNumber}" Keyboard="Telephone" Placeholder="+91 98765 43210" MaxLength="20" />
+
+            <Label Text="Password (at least 8 characters)" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding Password}" IsPassword="True" MaxLength="100" />
+
+            <Label Text="Confirm password" Style="{StaticResource FieldLabel}" />
+            <Entry Text="{Binding ConfirmPassword}" IsPassword="True" MaxLength="100"
+                   ReturnType="Go" ReturnCommand="{Binding RegisterCommand}" />
+
+            <controls:StatusBanner />
+
+            <Button Text="Create account" Command="{Binding RegisterCommand}" IsEnabled="{Binding IsNotBusy}" />
+            <Button Text="I already have an account" Style="{StaticResource SecondaryButton}" Command="{Binding GoToLoginCommand}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

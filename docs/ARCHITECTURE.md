@@ -25,36 +25,39 @@ flowchart TB
         NAV["NavigationService (Shell)"]
         DLG["DialogService"]
         H["AuthHeaderHandler (attach JWT, refresh on 401)"]
+        REF["TokenRefresher (single refresh at a time)"]
     end
 
-    CACHE[("SQLite cache (optional)")]
     BE[["EventBooking.API (HTTPS / JSON)"]]
 
     V -- "binding and commands" --> VM
     VM -- "PropertyChanged" --> V
     V --- CV
     VM --> M
-    VM --> API
+    VM --> DS["Domain services (Event, Booking, Organizer, Notification, Admin)"]
+    DS --> API
     VM --> AUTH
     VM --> NAV
     VM --> DLG
     AUTH --> TOK
     API --> H
-    H --> TOK
+    H --> REF
+    REF --> TOK
+    REF --> BE
     H --> BE
-    VM -.-> CACHE
 ```
 
 ### Mobile folders
 
 | Folder | Contents |
 |---|---|
-| `Views/` | `LoginPage`, `RegisterPage`, `HomePage`, `ExplorePage`, `EventDetailsPage`, `BookingPage`, `BookingConfirmationPage`, `MyBookingsPage`, `BookingDetailsPage`, `OrganizerDashboardPage`, `EventEditorPage`, `AttendeesPage`, `ProfilePage`, `NotificationsPage` |
-| `ViewModels/` | One ViewModel per page, plus `BaseViewModel` (`IsBusy`, `ErrorMessage`, `IsEmpty`) |
-| `Models/` | Request and response DTOs that match the API contract, plus UI-only models |
-| `Services/` | `IApiClient`, `IAuthService`, `ITokenStore`, `INavigationService`, `IDialogService`, `IEventService`, `IBookingService`, `INotificationService`, `AuthHeaderHandler` |
-| `Converters/` | `BoolToVisibility`, `StatusToColor`, `DateToDisplay`, `InverseBool` |
-| `Data/` | Optional SQLite cache |
+| `Views/` | `StartupPage`, `LoginPage`, `RegisterPage`, `HomePage`, `ExplorePage`, `EventDetailsPage`, `BookingPage`, `BookingConfirmationPage`, `MyBookingsPage`, `BookingDetailsPage`, `OrganizerDashboardPage`, `EventEditorPage`, `AttendeesPage`, `ProfilePage`, `ChangePasswordPage`, `NotificationsPage`, `AdminDashboardPage`, `AdminUsersPage`, `AdminCategoriesPage`, `AdminLocationsPage`, `AdminEventsPage`. Code-behind only asks the ViewModel to load when the page appears. |
+| `Controls/` | `StatusBanner` (loading spinner, error with Retry, success) and `EventCard` |
+| `ViewModels/` | One ViewModel per page, plus `BaseViewModel` (`IsBusy`, `ErrorMessage`, `SuccessMessage`, `IsEmpty`) and `AppShellViewModel` (session start, role-based tabs, session-expired redirect) |
+| `Models/` | Request and response records that match the API contract |
+| `Services/` | `Api/` (`ApiClient`, `ApiException`, `ApiOptions`, `QueryString`), `Auth/` (`AuthService`, `SecureTokenStore`, `TokenRefresher`, `AuthHeaderHandler`), and the event, booking, organizer, notification, admin, navigation, dialog and file-picker services |
+| `Converters/` | `InvertedBool`, `BoolToText`, `HasValue`, `UtcToLocal`, `Money`, `EnumToText`, `StatusColor`, `ImageUrl` |
+| `appsettings.json` | API base URL (desktop and Android emulator) and timeout. It is embedded in the app; on desktop, `EVENTBOOKING_API_BASEURL` overrides it. |
 | `Resources/` | Styles, colors, fonts, images |
 
 ---
@@ -118,7 +121,6 @@ flowchart TB
 | **ViewModel** | Screen state (`ObservableProperty`), `RelayCommand` actions, input validation, loading/empty/error flags, calling services, starting navigation | Reference XAML controls, use `HttpClient` directly, or decide seat availability (the backend owns that) |
 | **Model** | DTOs that match the API contract, and UI-only models | Contain logic or database entities |
 | **Service** | HTTP calls, JSON mapping, turning API errors into readable messages, JWT storage in SecureStorage, token refresh on 401, logout on refresh failure, navigation, dialogs | Hold screen state or hard-code URLs and secrets (the base URL comes from configuration) |
-| **Data** (optional) | Offline cache of events in SQLite | Act as the source of truth for bookings or seats |
 
 ### Backend
 

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.BookingDetailsPage"
+             x:DataType="vm:BookingDetailsViewModel"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding Title}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
+            <VerticalStackLayout Spacing="12" IsVisible="{Binding Booking, Converter={StaticResource HasValue}}">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="{Binding Booking.BookingReference}" FontSize="20" FontFamily="OpenSansSemibold" />
+                            <Border Grid.Column="1" Style="{StaticResource Chip}" BackgroundColor="{Binding Booking.DisplayStatus, Converter={StaticResource StatusColor}}">
+                                <Label Text="{Binding Booking.DisplayStatus}" Style="{StaticResource ChipText}" />
+                            </Border>
+                        </Grid>
+                        <Label Text="{Binding Booking.BookedAt, Converter={StaticResource LocalTime}, StringFormat='Booked on {0}'}" Style="{StaticResource Muted}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="{Binding Booking.EventTitle}" Style="{StaticResource CardTitle}" />
+                        <Label Text="{Binding Booking.StartDateTime, Converter={StaticResource LocalTime}, StringFormat='Starts: {0}'}" />
+                        <Label Text="{Binding Booking.EndDateTime, Converter={StaticResource LocalTime}, StringFormat='Ends: {0}'}" />
+                        <Label Style="{StaticResource Muted}" Text="{Binding Booking.FullAddress}" />
+                        <Button Text="View event" Style="{StaticResource SecondaryButton}" Command="{Binding ViewEventCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Seats" />
+                            <Label Grid.Column="1" Text="{Binding Booking.SeatCount}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Price per seat" />
+                            <Label Grid.Column="1" Text="{Binding Booking.UnitPrice, Converter={StaticResource Money}}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Total" FontFamily="OpenSansSemibold" />
+                            <Label Grid.Column="1" Text="{Binding Booking.TotalAmount, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource ErrorBanner}" IsVisible="{Binding Booking.CancelledAt, Converter={StaticResource HasValue}}">
+                    <VerticalStackLayout>
+                        <Label Text="{Binding Booking.CancelledAt, Converter={StaticResource LocalTime}, StringFormat='Cancelled on {0}'}" />
+                        <Label Text="{Binding Booking.CancellationReason, StringFormat='Reason: {0}'}"
+                               IsVisible="{Binding Booking.CancellationReason, Converter={StaticResource HasValue}}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label Text="{Binding CancelRuleText}" Style="{StaticResource Muted}" />
+                <Button Text="Cancel booking" Style="{StaticResource DangerButton}" Command="{Binding CancelBookingCommand}"
+                        IsVisible="{Binding Booking.CanCancel}" AutomationId="CancelBooking" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

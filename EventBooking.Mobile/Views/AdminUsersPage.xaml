@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.AdminUsersPage"
+             x:DataType="vm:AdminUsersViewModel"
+             Shell.TabBarIsVisible="False"
+             Title="Users and roles">
+    <Grid RowDefinitions="Auto,Auto,*" Padding="16,8,16,0" RowSpacing="8">
+        <SearchBar Text="{Binding SearchText}" Placeholder="Search by name or email" />
+        <VerticalStackLayout Grid.Row="1">
+            <Label Text="Tap a user to change their role or activate / deactivate the account." Style="{StaticResource Muted}" />
+            <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
+        </VerticalStackLayout>
+        <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Users}">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.EmptyView>
+                    <Label Text="No users match." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="24" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="m:AdminUser">
+                        <Border Style="{StaticResource Card}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ManageCommand, Source={RelativeSource AncestorType={x:Type vm:AdminUsersViewModel}}, x:DataType=vm:AdminUsersViewModel}"
+                                                      CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding FullName}" FontFamily="OpenSansSemibold" />
+                                <Border Grid.Column="1" Style="{StaticResource Chip}" BackgroundColor="{Binding Role, Converter={StaticResource StatusColor}}">
+                                    <Label Text="{Binding Role}" Style="{StaticResource ChipText}" />
+                                </Border>
+                                <Label Grid.Row="1" Text="{Binding Email}" Style="{StaticResource Muted}" />
+                                <Label Grid.Row="1" Grid.Column="1" Text="Inactive" TextColor="#C62828" FontSize="12"
+                                       IsVisible="{Binding IsActive, Converter={StaticResource Not}}" />
+                                <Label Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Muted}" FontSize="12"
+                                       Text="{Binding LastLoginAt, Converter={StaticResource LocalTime}, ConverterParameter='dd MMM yyyy, h:mm tt', StringFormat='Last sign-in: {0}', TargetNullValue='Never signed in'}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

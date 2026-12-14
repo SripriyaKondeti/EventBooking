@@ -29,7 +29,7 @@
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
 		<!-- Display name -->
-		<ApplicationTitle>EventBooking.Mobile</ApplicationTitle>
+		<ApplicationTitle>EventBooking</ApplicationTitle>
 
 		<!-- App Identifier -->
 		<ApplicationId>com.companyname.eventbooking.mobile</ApplicationId>
@@ -70,6 +70,20 @@
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- API address per platform. Embedded so it ships with the app; it holds no secrets. -->
+		<EmbeddedResource Include="appsettings.json" LogicalName="EventBooking.Mobile.appsettings.json" />
+		<None Remove="appsettings.json" />
+		<Content Remove="appsettings.json" />
+	</ItemGroup>
+
+	<ItemGroup Condition="$(TargetFramework.Contains('-android'))">
+		<AndroidResource Include="Platforms\Android\Resources\xml\network_security_config.xml" />
 	</ItemGroup>
 
 </Project>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Loading, failure and success states of a page. Binds to the page's BaseViewModel. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             x:Class="EventBooking.Mobile.Controls.StatusBanner"
+             x:DataType="vm:BaseViewModel">
+    <VerticalStackLayout Spacing="8">
+        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HorizontalOptions="Center" />
+
+        <Border Style="{StaticResource ErrorBanner}" IsVisible="{Binding HasError}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label Text="{Binding ErrorMessage}" TextColor="#8E1B1B" VerticalOptions="Center" />
+                <Button x:Name="RetryButton" Grid.Column="1" Text="Retry" Padding="12,4" HeightRequest="36"
+                        Clicked="OnRetryClicked" IsVisible="False" />
+            </Grid>
+        </Border>
+
+        <Border Style="{StaticResource SuccessBanner}" IsVisible="{Binding HasSuccess}">
+            <Label Text="{Binding SuccessMessage}" TextColor="#1B5E20" />
+        </Border>
+    </VerticalStackLayout>
+</ContentView>

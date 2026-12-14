@@ -42,7 +42,7 @@ Every endpoint requires a valid token unless it is listed as public.
 | `GET /lookups/*`, `GET /events`, `GET /events/{id}` | ✅ | ✅ | ✅ | ✅ |
 | `/bookings/*` | ❌ 401 | ✅ own bookings | ✅ own bookings; can view bookings for own events | ✅ all |
 | `/organizer/*` | ❌ 401 | ❌ 403 | ✅ own events only (403 otherwise) | ✅ all events |
-| `/admin/*` | ❌ 401 | ❌ 403 | ❌ 403 | ✅ |
+| `/admin/*` (users, categories, locations, events, dashboard) | ❌ 401 | ❌ 403 | ❌ 403 | ✅ |
 
 New accounts always get the **User** role. An admin promotes organizers with `PUT /admin/users/{id}/role`.
 
@@ -68,7 +68,7 @@ New accounts always get the **User** role. An admin promotes organizers with `PU
 | GET | `/bookings` | 200 `BookingSummaryDto[]` | The caller's bookings |
 | GET | `/bookings/{id}` | 200 `BookingDetailsDto` | Owner, event organizer or admin |
 | POST | `/bookings/{id}/cancel` | 200 `BookingDetailsDto` | Body optional. Owner or admin, before the event starts. 409 if already cancelled |
-| GET | `/organizer/dashboard` | 200 `OrganizerDashboardDto` | |
+| GET | `/organizer/dashboard` | 200 `OrganizerDashboardDto` | Totals, `totalAvailableSeats` (upcoming published events) and `categoryStats` (events, confirmed bookings, seats, revenue per category) |
 | GET | `/organizer/events` | 200 `EventSummaryDto[]` | |
 | POST | `/organizer/events` | 201 `EventDetailsDto` + `Location` | `publish: false` saves a draft |
 | PUT | `/organizer/events/{id}` | 200 `EventDetailsDto` | Send `rowVersion` from the details; 409 if someone saved first |
@@ -79,6 +79,17 @@ New accounts always get the **User** role. An admin promotes organizers with `PU
 | GET | `/admin/users` | 200 `AdminUserDto[]` | |
 | PUT | `/admin/users/{id}/role` | 200 `AdminUserDto` | `{ "role": "Organizer" }`. Not your own account |
 | PUT | `/admin/users/{id}/status` | 200 `AdminUserDto` | `{ "isActive": false }`. Not your own account |
+| GET | `/admin/dashboard` | 200 `AdminDashboardDto` | System totals (users, events, confirmed bookings, seats, revenue) and `categoryStats` |
+| GET | `/admin/categories` | 200 `AdminCategoryDto[]` | Inactive ones too, with `eventCount` |
+| POST | `/admin/categories` | 201 `AdminCategoryDto` | `{ "name", "description", "iconName" }`. 409 if the name exists |
+| PUT | `/admin/categories/{id}` | 200 `AdminCategoryDto` | Same body. 404 unknown, 409 duplicate name |
+| PUT | `/admin/categories/{id}/status` | 200 `AdminCategoryDto` | `{ "isActive": false }` hides it from `/lookups` and new events; existing events keep it |
+| GET | `/admin/locations` | 200 `AdminLocationDto[]` | Inactive ones too, with `eventCount` |
+| POST | `/admin/locations` | 201 `AdminLocationDto` | `{ "city", "venueName", "address", "state" }`. 409 if the venue exists in that city |
+| PUT | `/admin/locations/{id}` | 200 `AdminLocationDto` | Same body. 404 unknown, 409 duplicate |
+| PUT | `/admin/locations/{id}/status` | 200 `AdminLocationDto` | Same rules as categories |
+| GET | `/admin/events?keyword=&status=&page=&pageSize=` | 200 `PagedResult<EventSummaryDto>` | Every event (drafts, cancelled, past), newest start first. `pageSize` 1–50. Edit or cancel them through `/organizer/events/*` |
+| PUT | `/admin/events/{id}/featured` | 200 `EventDetailsDto` | `{ "isFeatured": true }`. Only published events that haven't ended (409 otherwise); un-featuring always works |
 
 ## Notifications
 

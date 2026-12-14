@@ -1,0 +1,21 @@
+using EventBooking.Mobile.ViewModels;
+
+namespace EventBooking.Mobile.Views;
+
+public partial class MyBookingsPage : ContentPage
+{
+    private readonly MyBookingsViewModel _viewModel;
+
+    public MyBookingsPage(MyBookingsViewModel viewModel)
+    {
+        InitializeComponent();
+        BindingContext = _viewModel = viewModel;
+    }
+
+    // Reload every time: data changes on other screens (bookings, cancellations, notifications).
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _viewModel.LoadCommand.Execute(null);
+    }
+}

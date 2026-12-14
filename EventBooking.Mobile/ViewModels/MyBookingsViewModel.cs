@@ -31,7 +31,31 @@ public partial class MyBookingsViewModel : BaseViewModel
     [ObservableProperty]
     public partial bool IsRefreshing { get; set; }
 
-    partial void OnSelectedFilterChanged(BookingDisplayStatus value) => ApplyFilter();
+    [ObservableProperty]
+    public partial int UpcomingCount { get; set; }
+
+    [ObservableProperty]
+    public partial int CompletedCount { get; set; }
+
+    [ObservableProperty]
+    public partial int CancelledCount { get; set; }
+
+    /// <summary>Text for the empty state of the selected tab.</summary>
+    public string EmptyText => SelectedFilter switch
+    {
+        BookingDisplayStatus.Upcoming => "No upcoming bookings. Explore events to book your next one.",
+        BookingDisplayStatus.Completed => "No completed bookings yet.",
+        _ => "No cancelled bookings.",
+    };
+
+    [RelayCommand]
+    private void SelectFilter(BookingDisplayStatus filter) => SelectedFilter = filter;
+
+    partial void OnSelectedFilterChanged(BookingDisplayStatus value)
+    {
+        OnPropertyChanged(nameof(EmptyText));
+        ApplyFilter();
+    }
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -39,6 +63,9 @@ public partial class MyBookingsViewModel : BaseViewModel
         await RunBusyAsync(async () =>
         {
             _all = await _bookings.GetMyBookingsAsync();
+            UpcomingCount = _all.Count(b => b.DisplayStatus == BookingDisplayStatus.Upcoming);
+            CompletedCount = _all.Count(b => b.DisplayStatus == BookingDisplayStatus.Completed);
+            CancelledCount = _all.Count(b => b.DisplayStatus == BookingDisplayStatus.Cancelled);
             ApplyFilter();
         });
         IsRefreshing = false;
