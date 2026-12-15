@@ -7,19 +7,17 @@
              x:Class="EventBooking.Mobile.Views.OrganizerDashboardPage"
              x:DataType="vm:OrganizerDashboardViewModel"
              Title="{Binding Title}">
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="+ New event" Command="{Binding CreateEventCommand}" />
-    </ContentPage.ToolbarItems>
-
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
         <ScrollView>
-            <VerticalStackLayout Padding="16" Spacing="12">
+            <controls:CenteredStack Style="{StaticResource PageColumn}" Spacing="14">
                 <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
 
+                <Label Text="OVERVIEW" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" />
                 <!-- Summary cards -->
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10" Margin="0,-6,0,0">
                     <Border Style="{StaticResource Card}">
-                        <VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="📅" FontSize="18" Margin="0,0,0,6" />
                             <Label Text="{Binding Dashboard.TotalEvents}" Style="{StaticResource StatValue}" />
                             <Label Style="{StaticResource Muted}">
                                 <Label.FormattedText>
@@ -35,25 +33,29 @@
                         </VerticalStackLayout>
                     </Border>
                     <Border Grid.Column="1" Style="{StaticResource Card}">
-                        <VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="⏳" FontSize="18" Margin="0,0,0,6" />
                             <Label Text="{Binding Dashboard.UpcomingEvents}" Style="{StaticResource StatValue}" />
                             <Label Text="Upcoming events" Style="{StaticResource Muted}" />
                         </VerticalStackLayout>
                     </Border>
                     <Border Grid.Row="1" Style="{StaticResource Card}">
-                        <VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="🎟" FontSize="18" Margin="0,0,0,6" />
                             <Label Text="{Binding Dashboard.TotalBookings}" Style="{StaticResource StatValue}" />
                             <Label Text="{Binding Dashboard.TotalSeatsBooked, StringFormat='Bookings ({0} seats)'}" Style="{StaticResource Muted}" />
                         </VerticalStackLayout>
                     </Border>
                     <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
-                        <VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="💺" FontSize="18" Margin="0,0,0,6" />
                             <Label Text="{Binding Dashboard.TotalAvailableSeats}" Style="{StaticResource StatValue}" />
                             <Label Text="Seats still available" Style="{StaticResource Muted}" />
                         </VerticalStackLayout>
                     </Border>
                     <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Card}">
-                        <VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="💰" FontSize="18" Margin="0,0,0,6" />
                             <Label Text="{Binding Dashboard.TotalRevenue, Converter={StaticResource Money}, ConverterParameter=amount}" Style="{StaticResource StatValue}" />
                             <Label Text="Revenue from confirmed bookings" Style="{StaticResource Muted}" />
                         </VerticalStackLayout>
@@ -86,9 +88,14 @@
                 <!-- Events -->
                 <Grid ColumnDefinitions="*,Auto">
                     <Label Text="My events" Style="{StaticResource SectionTitle}" />
-                    <Button Grid.Column="1" Text="+ New event" Padding="12,2" HeightRequest="36" Command="{Binding CreateEventCommand}" />
+                    <Button Grid.Column="1" Text="＋  New event" Command="{Binding CreateEventCommand}" VerticalOptions="End" />
                 </Grid>
-                <Label Text="You haven't created any events yet." Style="{StaticResource Muted}" IsVisible="{Binding IsEmpty}" />
+                <Border Style="{StaticResource Card}" IsVisible="{Binding IsEmpty}">
+                    <VerticalStackLayout Spacing="6" Padding="0,12">
+                        <Label Text="📅" FontSize="32" HorizontalTextAlignment="Center" />
+                        <Label Text="You haven't created any events yet." Style="{StaticResource Muted}" FontSize="14" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding MyEvents}" Spacing="10">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="m:EventSummary">
@@ -106,10 +113,10 @@
                                             </FormattedString>
                                         </Label.FormattedText>
                                     </Label>
-                                    <Button Grid.Column="1" Text="Edit" Padding="10,2" HeightRequest="34" Style="{StaticResource SecondaryButton}"
+                                    <Button Grid.Column="1" Text="✏️  Edit" Style="{StaticResource OutlineButton}"
                                             Command="{Binding EditEventCommand, Source={RelativeSource AncestorType={x:Type vm:OrganizerDashboardViewModel}}, x:DataType=vm:OrganizerDashboardViewModel}"
                                             CommandParameter="{Binding .}" />
-                                    <Button Grid.Column="2" Text="Attendees" Padding="10,2" HeightRequest="34"
+                                    <Button Grid.Column="2" Text="👥  Attendees" Style="{StaticResource SecondaryButton}"
                                             Command="{Binding ViewAttendeesCommand, Source={RelativeSource AncestorType={x:Type vm:OrganizerDashboardViewModel}}, x:DataType=vm:OrganizerDashboardViewModel}"
                                             CommandParameter="{Binding .}" />
                                 </Grid>
@@ -117,7 +124,7 @@
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
-            </VerticalStackLayout>
+            </controls:CenteredStack>
         </ScrollView>
     </RefreshView>
 </ContentPage>

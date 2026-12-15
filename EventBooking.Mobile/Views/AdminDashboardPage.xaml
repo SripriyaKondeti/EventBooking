@@ -8,21 +8,50 @@
              Title="Admin">
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
         <ScrollView>
-            <VerticalStackLayout Padding="16" Spacing="12">
+            <controls:CenteredStack Style="{StaticResource PageColumn}" Spacing="14">
                 <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
 
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                    <Button Text="Users and roles" Command="{Binding OpenUsersCommand}" />
-                    <Button Grid.Column="1" Text="All events" Command="{Binding OpenEventsCommand}" />
-                </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                    <Button Text="Categories" Style="{StaticResource SecondaryButton}" Command="{Binding OpenCategoriesCommand}" />
-                    <Button Grid.Column="1" Text="Venues" Style="{StaticResource SecondaryButton}" Command="{Binding OpenLocationsCommand}" />
+                <Label Text="MANAGE" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" />
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10" Margin="0,-6,0,4">
+                    <Border Grid.Column="0" Style="{StaticResource ActionTile}">
+                        <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenUsersCommand}" /></Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Label Text="👥" Style="{StaticResource RowIconText}" FontSize="14" /></Border>
+                            <Label Grid.Column="1" Text="Users" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="TailTruncation" />
+                            <Label Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" />
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource ActionTile}">
+                        <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenEventsCommand}" /></Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Label Text="📅" Style="{StaticResource RowIconText}" FontSize="14" /></Border>
+                            <Label Grid.Column="1" Text="Events" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="TailTruncation" />
+                            <Label Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" />
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource ActionTile}">
+                        <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenCategoriesCommand}" /></Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Label Text="🏷" Style="{StaticResource RowIconText}" FontSize="14" /></Border>
+                            <Label Grid.Column="1" Text="Categories" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="TailTruncation" />
+                            <Label Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" />
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="3" Style="{StaticResource ActionTile}">
+                        <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenLocationsCommand}" /></Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Label Text="📍" Style="{StaticResource RowIconText}" FontSize="14" /></Border>
+                            <Label Grid.Column="1" Text="Venues" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="TailTruncation" />
+                            <Label Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" />
+                        </Grid>
+                    </Border>
                 </Grid>
 
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                <Label Text="OVERVIEW" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10" Margin="0,-6,0,0">
                     <Border Style="{StaticResource Card}">
-                        <VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="👥" FontSize="18" Margin="0,0,0,6" />
                             <Label Text="{Binding Dashboard.TotalUsers}" Style="{StaticResource StatValue}" />
                             <Label Style="{StaticResource Muted}">
                                 <Label.FormattedText>
@@ -38,7 +67,8 @@
                         </VerticalStackLayout>
                     </Border>
                     <Border Grid.Column="1" Style="{StaticResource Card}">
-                        <VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="📅" FontSize="18" Margin="0,0,0,6" />
                             <Label Text="{Binding Dashboard.TotalEvents}" Style="{StaticResource StatValue}" />
                             <Label Style="{StaticResource Muted}">
                                 <Label.FormattedText>
@@ -54,13 +84,15 @@
                         </VerticalStackLayout>
                     </Border>
                     <Border Grid.Row="1" Style="{StaticResource Card}">
-                        <VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="🎟" FontSize="18" Margin="0,0,0,6" />
                             <Label Text="{Binding Dashboard.TotalBookings}" Style="{StaticResource StatValue}" />
                             <Label Text="{Binding Dashboard.TotalSeatsBooked, StringFormat='Bookings ({0} seats)'}" Style="{StaticResource Muted}" />
                         </VerticalStackLayout>
                     </Border>
                     <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
-                        <VerticalStackLayout>
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="💰" FontSize="18" Margin="0,0,0,6" />
                             <Label Text="{Binding Dashboard.TotalRevenue, Converter={StaticResource Money}, ConverterParameter=amount}" Style="{StaticResource StatValue}" />
                             <Label Text="Revenue" Style="{StaticResource Muted}" />
                         </VerticalStackLayout>
@@ -87,7 +119,7 @@
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
                 </Border>
-            </VerticalStackLayout>
+            </controls:CenteredStack>
         </ScrollView>
     </RefreshView>
 </ContentPage>

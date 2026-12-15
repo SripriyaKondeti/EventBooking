@@ -8,7 +8,7 @@
              x:DataType="vm:AdminUsersViewModel"
              Shell.TabBarIsVisible="False"
              Title="Users and roles">
-    <Grid RowDefinitions="Auto,Auto,*" Padding="16,8,16,0" RowSpacing="8">
+    <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="24,20,24,0" RowSpacing="12" Style="{StaticResource PageGrid}">
         <SearchBar Text="{Binding SearchText}" Placeholder="Search by name or email" />
         <VerticalStackLayout Grid.Row="1">
             <Label Text="Tap a user to change their role or activate / deactivate the account." Style="{StaticResource Muted}" />
@@ -20,30 +20,39 @@
                     <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.EmptyView>
-                    <Label Text="No users match." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="24" />
+                    <Label Text="No users match." Style="{StaticResource Muted}" FontSize="14" HorizontalTextAlignment="Center" Margin="24,48" />
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="m:AdminUser">
-                        <Border Style="{StaticResource Card}">
+                        <Border Style="{StaticResource Card}" Padding="16">
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding ManageCommand, Source={RelativeSource AncestorType={x:Type vm:AdminUsersViewModel}}, x:DataType=vm:AdminUsersViewModel}"
                                                       CommandParameter="{Binding .}" />
                             </Border.GestureRecognizers>
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
-                                <Label Text="{Binding FullName}" FontFamily="OpenSansSemibold" />
-                                <Border Grid.Column="1" Style="{StaticResource Chip}" BackgroundColor="{Binding Role, Converter={StaticResource StatusColor}}">
-                                    <Label Text="{Binding Role}" Style="{StaticResource ChipText}" />
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+                                <Border Style="{StaticResource Avatar}" WidthRequest="42" HeightRequest="42" StrokeShape="RoundRectangle 21" VerticalOptions="Center">
+                                    <Label Text="{Binding FullName, Converter={StaticResource Initials}}" Style="{StaticResource AvatarText}" FontSize="15" />
                                 </Border>
-                                <Label Grid.Row="1" Text="{Binding Email}" Style="{StaticResource Muted}" />
-                                <Label Grid.Row="1" Grid.Column="1" Text="Inactive" TextColor="#C62828" FontSize="12"
-                                       IsVisible="{Binding IsActive, Converter={StaticResource Not}}" />
-                                <Label Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Muted}" FontSize="12"
-                                       Text="{Binding LastLoginAt, Converter={StaticResource LocalTime}, ConverterParameter='dd MMM yyyy, h:mm tt', StringFormat='Last sign-in: {0}', TargetNullValue='Never signed in'}" />
+                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{Binding FullName}" Style="{StaticResource CardTitle}" FontSize="15" />
+                                    <Label Text="{Binding Email}" Style="{StaticResource Muted}" />
+                                    <Label Style="{StaticResource Muted}" FontSize="12"
+                                           Text="{Binding LastLoginAt, Converter={StaticResource LocalTime}, ConverterParameter='dd MMM yyyy, h:mm tt', StringFormat='Last sign-in: {0}', TargetNullValue='Never signed in'}" />
+                                </VerticalStackLayout>
+                                <HorizontalStackLayout Grid.Column="2" Spacing="6" VerticalOptions="Center">
+                                    <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource DangerSoft}" IsVisible="{Binding IsActive, Converter={StaticResource Not}}">
+                                        <Label Text="Inactive" Style="{StaticResource ChipText}" TextColor="{StaticResource Danger}" FontSize="11" />
+                                    </Border>
+                                    <Border Style="{StaticResource Chip}" BackgroundColor="{Binding Role, Converter={StaticResource StatusColor}}">
+                                        <Label Text="{Binding Role}" Style="{StaticResource ChipText}" FontSize="11" />
+                                    </Border>
+                                </HorizontalStackLayout>
+                                <Label Grid.Column="3" Style="{StaticResource Chevron}" />
                             </Grid>
                         </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
-    </Grid>
+    </controls:CenteredGrid>
 </ContentPage>

@@ -8,68 +8,82 @@
              Shell.TabBarIsVisible="False"
              Title="{Binding Title}">
     <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="14">
+        <controls:CenteredStack Style="{StaticResource PageColumn}" ColumnWidth="640" Spacing="16">
+            <!-- Event -->
             <Border Style="{StaticResource Card}">
-                <VerticalStackLayout Spacing="4">
-                    <Label Text="{Binding Event.Title}" Style="{StaticResource CardTitle}" />
-                    <Label Text="{Binding Event.StartDateTime, Converter={StaticResource LocalTime}}" Style="{StaticResource Muted}" />
-                    <Label Style="{StaticResource Muted}">
-                        <Label.FormattedText>
-                            <FormattedString>
-                                <Span Text="{Binding Event.Location.VenueName}" />
-                                <Span Text=", " />
-                                <Span Text="{Binding Event.Location.City}" />
-                            </FormattedString>
-                        </Label.FormattedText>
-                    </Label>
-                </VerticalStackLayout>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <Border Style="{StaticResource RowIcon}" WidthRequest="44" HeightRequest="44" StrokeShape="RoundRectangle 12">
+                        <Label Text="🎟" Style="{StaticResource RowIconText}" FontSize="20" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="{Binding Event.Title}" Style="{StaticResource CardTitle}" />
+                        <Label Text="{Binding Event.StartDateTime, Converter={StaticResource LocalTime}}" Style="{StaticResource Muted}" />
+                        <Label Style="{StaticResource Muted}">
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="{Binding Event.Location.VenueName}" />
+                                    <Span Text=", " />
+                                    <Span Text="{Binding Event.Location.City}" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                    </VerticalStackLayout>
+                </Grid>
             </Border>
 
+            <!-- Seats -->
             <Border Style="{StaticResource Card}">
-                <VerticalStackLayout Spacing="12">
-                    <Label Text="How many seats?" Style="{StaticResource CardTitle}" />
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-                        <Button Text="−" FontSize="22" WidthRequest="56" Command="{Binding DecreaseSeatsCommand}" AutomationId="SeatsMinus" />
-                        <Label Grid.Column="1" Text="{Binding SeatCount}" FontSize="32" FontFamily="OpenSansSemibold"
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                        <Label Text="Seats" Style="{StaticResource CardTitle}" />
+                        <Label Style="{StaticResource Muted}">
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="{Binding Event.AvailableSeats}" />
+                                    <Span Text=" left · up to " />
+                                    <Span Text="{Binding MaxSeats}" />
+                                    <Span Text=" per booking" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                    </VerticalStackLayout>
+                    <HorizontalStackLayout Grid.Column="1" Spacing="14" VerticalOptions="Center">
+                        <Button Text="−" Style="{StaticResource OutlineButton}" FontSize="18" Padding="0" WidthRequest="38" HeightRequest="38" CornerRadius="19"
+                                Command="{Binding DecreaseSeatsCommand}" AutomationId="SeatsMinus" />
+                        <Label Text="{Binding SeatCount}" FontSize="22" FontFamily="OpenSansSemibold" MinimumWidthRequest="28"
                                HorizontalTextAlignment="Center" VerticalTextAlignment="Center" AutomationId="SeatCount" />
-                        <Button Grid.Column="2" Text="+" FontSize="22" WidthRequest="56" Command="{Binding IncreaseSeatsCommand}" AutomationId="SeatsPlus" />
-                    </Grid>
-                    <Label Style="{StaticResource Muted}" HorizontalTextAlignment="Center">
-                        <Label.FormattedText>
-                            <FormattedString>
-                                <Span Text="{Binding Event.AvailableSeats}" />
-                                <Span Text=" seat(s) left · up to " />
-                                <Span Text="{Binding MaxSeats}" />
-                                <Span Text=" per booking" />
-                            </FormattedString>
-                        </Label.FormattedText>
-                    </Label>
-                </VerticalStackLayout>
+                        <Button Text="+" Style="{StaticResource OutlineButton}" FontSize="18" Padding="0" WidthRequest="38" HeightRequest="38" CornerRadius="19"
+                                Command="{Binding IncreaseSeatsCommand}" AutomationId="SeatsPlus" />
+                    </HorizontalStackLayout>
+                </Grid>
             </Border>
 
+            <!-- Receipt -->
             <Border Style="{StaticResource Card}">
-                <VerticalStackLayout Spacing="6">
-                    <Label Text="Review" Style="{StaticResource CardTitle}" />
+                <VerticalStackLayout Spacing="10">
                     <Grid ColumnDefinitions="*,Auto">
-                        <Label Text="Price per seat" />
+                        <Label Text="Price per seat" Style="{StaticResource Muted}" FontSize="14" />
                         <Label Grid.Column="1" Text="{Binding Event.Fee, Converter={StaticResource Money}}" />
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto">
-                        <Label Text="Seats" />
-                        <Label Grid.Column="1" Text="{Binding SeatCount}" />
+                        <Label Text="Seats" Style="{StaticResource Muted}" FontSize="14" />
+                        <Label Grid.Column="1" Text="{Binding SeatCount, StringFormat='× {0}'}" />
                     </Grid>
-                    <BoxView HeightRequest="1" Color="{StaticResource Gray200}" />
-                    <Grid ColumnDefinitions="*,Auto">
-                        <Label Text="Total" FontFamily="OpenSansSemibold" />
-                        <Label Grid.Column="1" Text="{Binding TotalText}" FontFamily="OpenSansSemibold" TextColor="{StaticResource Primary}" />
+                    <BoxView Style="{StaticResource Divider}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout VerticalOptions="Center">
+                            <Label Text="Total" Style="{StaticResource Muted}" />
+                            <Label Text="{Binding TotalText}" FontSize="22" FontFamily="OpenSansSemibold" TextColor="{StaticResource Ink}" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1" Text="✓  Confirm booking" Command="{Binding ConfirmBookingCommand}" IsEnabled="{Binding IsNotBusy}"
+                                AutomationId="ConfirmBooking" VerticalOptions="Center" />
                     </Grid>
                 </VerticalStackLayout>
             </Border>
 
             <controls:StatusBanner RetryCommand="{Binding RefreshEventCommand}" />
 
-            <Button Text="Confirm booking" Command="{Binding ConfirmBookingCommand}" IsEnabled="{Binding IsNotBusy}" AutomationId="ConfirmBooking" />
             <Label Text="Seats are only held once you confirm. Availability is checked again when you book." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
-        </VerticalStackLayout>
+        </controls:CenteredStack>
     </ScrollView>
 </ContentPage>

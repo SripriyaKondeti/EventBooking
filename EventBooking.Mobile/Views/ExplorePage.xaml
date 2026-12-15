@@ -8,11 +8,11 @@
              x:DataType="vm:ExploreViewModel"
              Title="{Binding Title}">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="16,8,16,0" RowSpacing="8">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+    <controls:CenteredGrid RowDefinitions="Auto,Auto,Auto,*" Padding="24,20,24,0" RowSpacing="14" Style="{StaticResource PageGrid}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
             <SearchBar Text="{Binding SearchText}" Placeholder="Search events by name or keyword"
                        SearchCommand="{Binding SearchCommand}" />
-            <Button Grid.Column="1" Text="Filters" Style="{StaticResource SecondaryButton}" Command="{Binding ToggleFiltersCommand}" />
+            <Button Grid.Column="1" Text="⚙  Filters" Style="{StaticResource OutlineButton}" Command="{Binding ToggleFiltersCommand}" VerticalOptions="Center" />
         </Grid>
 
         <!-- Filters -->
@@ -60,10 +60,10 @@
                     <Label Grid.Column="1" Text="Free only" VerticalOptions="End" Margin="0,0,0,12" />
                     <Switch Grid.Column="2" IsToggled="{Binding FreeOnly}" VerticalOptions="End" />
                 </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0">
-                    <Button Text="Clear" Style="{StaticResource SecondaryButton}" Command="{Binding ClearFiltersCommand}" />
-                    <Button Grid.Column="1" Text="Apply" Command="{Binding SearchCommand}" />
-                </Grid>
+                <HorizontalStackLayout Spacing="10" HorizontalOptions="End" Margin="0,8,0,0">
+                    <Button Text="Clear" Style="{StaticResource OutlineButton}" Command="{Binding ClearFiltersCommand}" />
+                    <Button Text="Apply filters" Command="{Binding SearchCommand}" />
+                </HorizontalStackLayout>
             </VerticalStackLayout>
         </Border>
 
@@ -79,10 +79,11 @@
                     <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.EmptyView>
-                    <VerticalStackLayout Padding="24" Spacing="8" IsVisible="{Binding IsEmpty}">
+                    <VerticalStackLayout Padding="24,48" Spacing="8" IsVisible="{Binding IsEmpty}">
+                        <Label Text="🔍" FontSize="36" HorizontalTextAlignment="Center" />
                         <Label Text="No events match your search." HorizontalTextAlignment="Center" FontFamily="OpenSansSemibold" />
                         <Label Text="Try another keyword, date or city, or clear the filters." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
-                        <Button Text="Clear filters" Style="{StaticResource SecondaryButton}" Command="{Binding ClearFiltersCommand}" HorizontalOptions="Center" />
+                        <Button Text="Clear filters" Style="{StaticResource OutlineButton}" Command="{Binding ClearFiltersCommand}" HorizontalOptions="Center" Margin="0,6,0,0" />
                     </VerticalStackLayout>
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
@@ -92,10 +93,10 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
                 <CollectionView.Footer>
-                    <Button Text="Load more" Style="{StaticResource SecondaryButton}" Margin="0,8,0,16"
+                    <Button Text="Load more" Style="{StaticResource SecondaryButton}" Margin="0,8,0,16" HorizontalOptions="Center"
                             Command="{Binding LoadMoreCommand}" IsVisible="{Binding HasMore}" />
                 </CollectionView.Footer>
             </CollectionView>
         </RefreshView>
-    </Grid>
+    </controls:CenteredGrid>
 </ContentPage>

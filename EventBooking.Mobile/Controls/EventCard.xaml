@@ -8,10 +8,10 @@
         <Border.GestureRecognizers>
             <TapGestureRecognizer Tapped="OnTapped" />
         </Border.GestureRecognizers>
-        <Grid ColumnDefinitions="110,*" ColumnSpacing="12">
-            <Image Source="{Binding BannerImageUrl, Converter={StaticResource ImageUrl}}" Aspect="AspectFill" HeightRequest="118" WidthRequest="110" />
-            <VerticalStackLayout Grid.Column="1" Padding="0,10,12,10" Spacing="3">
-                <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" />
+        <Grid ColumnDefinitions="112,*" ColumnSpacing="14">
+            <Image Source="{Binding BannerImageUrl, Converter={StaticResource ImageUrl}}" Aspect="AspectFill" HeightRequest="124" WidthRequest="112" />
+            <VerticalStackLayout Grid.Column="1" Padding="0,12,14,12" Spacing="5">
+                <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" FontSize="17" />
                 <Label Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='ddd, dd MMM yyyy · h:mm tt'}" Style="{StaticResource Muted}" />
                 <Label Style="{StaticResource Muted}" LineBreakMode="TailTruncation">
                     <Label.FormattedText>
@@ -24,8 +24,8 @@
                         </FormattedString>
                     </Label.FormattedText>
                 </Label>
-                <HorizontalStackLayout Spacing="8">
-                    <Label Text="{Binding Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" TextColor="{StaticResource Primary}" />
+                <HorizontalStackLayout Spacing="8" Margin="0,3,0,0">
+                    <Label Text="{Binding Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" TextColor="{StaticResource Primary}" FontSize="14" />
                     <Label x:Name="SeatsLabel" FontSize="13" />
                     <Border x:Name="StatusChip" Style="{StaticResource Chip}" Padding="8,1" IsVisible="False">
                         <Label x:Name="StatusText" Style="{StaticResource ChipText}" FontSize="11" />

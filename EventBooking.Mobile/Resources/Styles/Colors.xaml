@@ -1,31 +1,42 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <ResourceDictionary 
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
     <!-- Note: For Android please see also Platforms\Android\Resources\values\colors.xml -->
 
-    <Color x:Key="Primary">#512BD4</Color>
-    <Color x:Key="PrimaryDark">#ac99ea</Color>
-    <Color x:Key="PrimaryDarkText">#242424</Color>
-    <Color x:Key="Secondary">#DFD8F7</Color>
-    <Color x:Key="SecondaryDarkText">#9880e5</Color>
-    <Color x:Key="Tertiary">#2B0B98</Color>
+    <Color x:Key="Primary">#3D5AFE</Color>
+    <Color x:Key="PrimaryDark">#8C9EFF</Color>
+    <Color x:Key="PrimaryDarkText">#0F172A</Color>
+    <Color x:Key="Secondary">#EEF1FF</Color>
+    <Color x:Key="SecondaryDarkText">#B9C4FF</Color>
+    <Color x:Key="Tertiary">#FF6B4A</Color>
 
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>
-    <Color x:Key="Magenta">#D600AA</Color>
-    <Color x:Key="MidnightBlue">#190649</Color>
-    <Color x:Key="OffBlack">#1f1f1f</Color>
+    <Color x:Key="Magenta">#3D5AFE</Color>
+    <Color x:Key="MidnightBlue">#0F172A</Color>
+    <Color x:Key="OffBlack">#0B1220</Color>
 
-    <Color x:Key="Gray100">#E1E1E1</Color>
-    <Color x:Key="Gray200">#C8C8C8</Color>
-    <Color x:Key="Gray300">#ACACAC</Color>
-    <Color x:Key="Gray400">#919191</Color>
-    <Color x:Key="Gray500">#6E6E6E</Color>
-    <Color x:Key="Gray600">#404040</Color>
-    <Color x:Key="Gray900">#212121</Color>
-    <Color x:Key="Gray950">#141414</Color>
+    <Color x:Key="Gray100">#F4F6FA</Color>
+    <Color x:Key="Gray200">#E6E9F0</Color>
+    <Color x:Key="Gray300">#CBD2DE</Color>
+    <Color x:Key="Gray400">#94A0B4</Color>
+    <Color x:Key="Gray500">#64708A</Color>
+    <Color x:Key="Gray600">#475569</Color>
+    <Color x:Key="Gray900">#1E293B</Color>
+    <Color x:Key="Gray950">#0F172A</Color>
+
+    <!-- Surfaces and text -->
+    <Color x:Key="PageBg">#F5F6FA</Color>
+    <Color x:Key="Surface">#FFFFFF</Color>
+    <Color x:Key="Hairline">#E6E9F0</Color>
+    <Color x:Key="Ink">#0F172A</Color>
+    <Color x:Key="InkMuted">#64708A</Color>
+    <Color x:Key="PrimarySoft">#EEF1FF</Color>
+    <Color x:Key="AccentSoft">#FFF1EC</Color>
+    <Color x:Key="Danger">#D92D20</Color>
+    <Color x:Key="DangerSoft">#FEF0EE</Color>
 
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
     <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>

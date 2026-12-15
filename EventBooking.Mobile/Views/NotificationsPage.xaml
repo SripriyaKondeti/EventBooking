@@ -11,11 +11,13 @@
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Mark all read" Command="{Binding MarkAllReadCommand}" />
     </ContentPage.ToolbarItems>
-    <Grid RowDefinitions="Auto,Auto,*" Padding="16,8,16,0" RowSpacing="8">
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-            <Label Text="{Binding UnreadCount, StringFormat='{0} unread'}" FontFamily="OpenSansSemibold" VerticalOptions="Center" />
-            <Label Grid.Column="1" Text="Unread only" VerticalOptions="Center" />
-            <Switch Grid.Column="2" IsToggled="{Binding UnreadOnly}" />
+    <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="24,20,24,0" RowSpacing="14" Style="{StaticResource PageGrid}" ColumnWidth="760">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+            <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource Primary}" VerticalOptions="Center">
+                <Label Text="{Binding UnreadCount, StringFormat='{0} unread'}" Style="{StaticResource ChipText}" />
+            </Border>
+            <Label Grid.Column="2" Text="Unread only" Style="{StaticResource Muted}" FontSize="14" VerticalOptions="Center" />
+            <Switch Grid.Column="3" IsToggled="{Binding UnreadOnly}" VerticalOptions="Center" />
         </Grid>
         <controls:StatusBanner Grid.Row="1" RetryCommand="{Binding LoadCommand}" />
         <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
@@ -24,23 +26,25 @@
                     <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.EmptyView>
-                    <Label Text="You're all caught up. Booking and event updates will appear here." Style="{StaticResource Muted}"
-                           HorizontalTextAlignment="Center" Margin="24" IsVisible="{Binding IsEmpty}" />
+                    <VerticalStackLayout Spacing="8" Padding="24,48" IsVisible="{Binding IsEmpty}">
+                        <Label Text="🔔" FontSize="36" HorizontalTextAlignment="Center" />
+                        <Label Text="You're all caught up. Booking and event updates will appear here." Style="{StaticResource Muted}" FontSize="14" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="m:AppNotification">
-                        <Border Style="{StaticResource Card}">
+                        <Border Style="{StaticResource Card}" Padding="16">
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding OpenCommand, Source={RelativeSource AncestorType={x:Type vm:NotificationsViewModel}}, x:DataType=vm:NotificationsViewModel}"
                                                       CommandParameter="{Binding .}" />
                             </Border.GestureRecognizers>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                <!-- Purple dot = unread -->
-                                <Ellipse WidthRequest="10" HeightRequest="10" Fill="{StaticResource Primary}" VerticalOptions="Start" Margin="0,6,0,0"
-                                         IsVisible="{Binding IsRead, Converter={StaticResource Not}}" />
-                                <VerticalStackLayout Grid.Column="1" Spacing="2">
-                                    <Label Text="{Binding Title}" FontFamily="OpenSansSemibold" />
-                                    <Label Text="{Binding Message}" />
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                <Border Style="{StaticResource RowIcon}" VerticalOptions="Start">
+                                    <Label Text="🔔" Style="{StaticResource RowIconText}" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" Spacing="3">
+                                    <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" FontSize="15" />
+                                    <Label Text="{Binding Message}" TextColor="{StaticResource Gray600}" />
                                     <Label Style="{StaticResource Muted}" FontSize="12">
                                         <Label.FormattedText>
                                             <FormattedString>
@@ -51,11 +55,14 @@
                                         </Label.FormattedText>
                                     </Label>
                                 </VerticalStackLayout>
+                                <!-- Dot = unread -->
+                                <Ellipse Grid.Column="2" WidthRequest="9" HeightRequest="9" Fill="{StaticResource Primary}" VerticalOptions="Start" Margin="0,6,0,0"
+                                         IsVisible="{Binding IsRead, Converter={StaticResource Not}}" />
                             </Grid>
                         </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
-    </Grid>
+    </controls:CenteredGrid>
 </ContentPage>

@@ -8,10 +8,10 @@
              x:DataType="vm:AdminEventsViewModel"
              Shell.TabBarIsVisible="False"
              Title="All events">
-    <Grid RowDefinitions="Auto,Auto,*" Padding="16,8,16,0" RowSpacing="8">
-        <Grid ColumnDefinitions="*,120" ColumnSpacing="8">
+    <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="24,20,24,0" RowSpacing="12" Style="{StaticResource PageGrid}">
+        <Grid ColumnDefinitions="*,170" ColumnSpacing="10">
             <SearchBar Text="{Binding SearchText}" Placeholder="Search all events" SearchCommand="{Binding LoadCommand}" />
-            <Picker Grid.Column="1" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}" />
+            <Picker Grid.Column="1" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}" VerticalOptions="Center" />
         </Grid>
         <VerticalStackLayout Grid.Row="1">
             <Label Text="Includes drafts, cancelled and past events. Tap an event to feature it, edit, cancel or see attendees." Style="{StaticResource Muted}" />
@@ -23,7 +23,7 @@
                     <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
                 </CollectionView.ItemsLayout>
                 <CollectionView.EmptyView>
-                    <Label Text="No events match." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="24" />
+                    <Label Text="No events match." Style="{StaticResource Muted}" FontSize="14" HorizontalTextAlignment="Center" Margin="24,48" />
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="m:EventSummary">
@@ -33,5 +33,5 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
         </RefreshView>
-    </Grid>
+    </controls:CenteredGrid>
 </ContentPage>

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                    xmlns:conv="clr-namespace:EventBooking.Mobile.Converters">
+                    xmlns:conv="clr-namespace:EventBooking.Mobile.Converters"
+                    xmlns:controls="clr-namespace:EventBooking.Mobile.Controls">
 
     <!-- Converters used across pages -->
     <conv:InvertedBoolConverter x:Key="Not" />
@@ -12,22 +13,57 @@
     <conv:EnumToTextConverter x:Key="EnumText" />
     <conv:StatusColorConverter x:Key="StatusColor" />
     <conv:ImageUrlConverter x:Key="ImageUrl" />
+    <conv:InitialsConverter x:Key="Initials" />
 
-    <!-- Cards and chips -->
+    <!-- Layout: content sits in a centered column so wide windows don't stretch it. -->
+    <Style x:Key="PageColumn" TargetType="controls:CenteredStack">
+        <Setter Property="ColumnWidth" Value="960" />
+        <Setter Property="Padding" Value="24,20,24,32" />
+        <Setter Property="Spacing" Value="16" />
+    </Style>
+
+    <Style x:Key="FormColumn" TargetType="controls:CenteredStack">
+        <Setter Property="ColumnWidth" Value="560" />
+        <Setter Property="Padding" Value="24,20,24,32" />
+        <Setter Property="Spacing" Value="10" />
+    </Style>
+
+    <Style x:Key="PageGrid" TargetType="controls:CenteredGrid">
+        <Setter Property="ColumnWidth" Value="960" />
+    </Style>
+
+    <!-- Cards -->
     <Style x:Key="Card" TargetType="Border">
-        <Setter Property="Padding" Value="14" />
-        <Setter Property="StrokeThickness" Value="0" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 14" />
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FFFFFF, Dark=#1F1F1F}" />
+        <Setter Property="Padding" Value="20" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Hairline}, Dark=#253046}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark=#141C2B}" />
         <Setter Property="Shadow">
-            <Shadow Brush="#33000000" Offset="0,2" Radius="6" Opacity="0.25" />
+            <Shadow Brush="#0F172A" Offset="0,2" Radius="10" Opacity="0.05" />
         </Setter>
     </Style>
 
-    <Style x:Key="Chip" TargetType="Border">
-        <Setter Property="Padding" Value="10,4" />
+    <Style x:Key="TintCard" TargetType="Border">
+        <Setter Property="Padding" Value="16" />
         <Setter Property="StrokeThickness" Value="0" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#1D2847}" />
+    </Style>
+
+    <Style x:Key="StatTile" TargetType="Border">
+        <Setter Property="Padding" Value="16,14" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Hairline}, Dark=#253046}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark=#1B2536}" />
+    </Style>
+
+    <!-- Chips and pills -->
+    <Style x:Key="Chip" TargetType="Border">
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 999" />
         <Setter Property="HorizontalOptions" Value="Start" />
     </Style>
 
@@ -37,66 +73,202 @@
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
     </Style>
 
+    <Style x:Key="Pill" TargetType="Border">
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="Margin" Value="0,0,8,8" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Hairline}, Dark=#253046}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 999" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark=#141C2B}" />
+    </Style>
+
+    <Style x:Key="PillText" TargetType="Label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Ink}, Dark=#E2E8F0}" />
+    </Style>
+
+    <!-- Avatar (initials in a circle) -->
+    <Style x:Key="Avatar" TargetType="Border">
+        <Setter Property="WidthRequest" Value="64" />
+        <Setter Property="HeightRequest" Value="64" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 32" />
+        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+    </Style>
+
+    <Style x:Key="AvatarText" TargetType="Label">
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="TextColor" Value="White" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
+        <Setter Property="VerticalTextAlignment" Value="Center" />
+    </Style>
+
+    <!-- Small icon tile used for dashboard shortcuts -->
+    <Style x:Key="ActionTile" TargetType="Border">
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Hairline}, Dark=#253046}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark=#141C2B}" />
+    </Style>
+
+    <!-- Segmented control (e.g. Upcoming / Completed / Cancelled) -->
+    <Style x:Key="SegmentTrack" TargetType="Border">
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E9ECF3, Dark=#1B2536}" />
+        <Setter Property="HorizontalOptions" Value="Start" />
+    </Style>
+
+    <Style x:Key="SegmentButton" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkMuted}, Dark={StaticResource Gray300}}" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Padding" Value="16,4" />
+        <Setter Property="MinimumHeightRequest" Value="32" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+
+    <!-- Settings-style list rows -->
+    <Style x:Key="ListRow" TargetType="Grid">
+        <Setter Property="Padding" Value="20,16" />
+        <Setter Property="ColumnSpacing" Value="14" />
+        <Setter Property="ColumnDefinitions" Value="Auto,*,Auto" />
+    </Style>
+
+    <Style x:Key="RowIcon" TargetType="Border">
+        <Setter Property="WidthRequest" Value="36" />
+        <Setter Property="HeightRequest" Value="36" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#1D2847}" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
+    <Style x:Key="RowIconText" TargetType="Label">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="TextColor" Value="{StaticResource Primary}" />
+        <Setter Property="HorizontalTextAlignment" Value="Center" />
+        <Setter Property="VerticalTextAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="RowTitle" TargetType="Label">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Ink}, Dark=#F1F5F9}" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
+    <Style x:Key="Chevron" TargetType="Label">
+        <Setter Property="Text" Value="›" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="TextColor" Value="{StaticResource Gray400}" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
+    <Style x:Key="Divider" TargetType="BoxView">
+        <Setter Property="HeightRequest" Value="1" />
+        <Setter Property="Color" Value="{AppThemeBinding Light={StaticResource Hairline}, Dark=#253046}" />
+    </Style>
+
+    <!-- Text -->
+    <Style x:Key="PageTitle" TargetType="Label">
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Ink}, Dark=#F8FAFC}" />
+    </Style>
+
     <Style x:Key="SectionTitle" TargetType="Label">
         <Setter Property="FontSize" Value="18" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
-        <Setter Property="Margin" Value="0,8,0,0" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Ink}, Dark=#F1F5F9}" />
+        <Setter Property="Margin" Value="0,10,0,0" />
+        <Setter Property="VerticalOptions" Value="Center" />
     </Style>
 
     <Style x:Key="CardTitle" TargetType="Label">
         <Setter Property="FontSize" Value="16" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Ink}, Dark=#F1F5F9}" />
         <Setter Property="LineBreakMode" Value="TailTruncation" />
         <Setter Property="MaxLines" Value="2" />
     </Style>
 
     <Style x:Key="Muted" TargetType="Label">
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkMuted}, Dark={StaticResource Gray300}}" />
+    </Style>
+
+    <Style x:Key="Eyebrow" TargetType="Label">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="CharacterSpacing" Value="1.4" />
+        <Setter Property="TextColor" Value="{StaticResource Primary}" />
     </Style>
 
     <Style x:Key="StatValue" TargetType="Label">
-        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontSize" Value="26" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
-        <Setter Property="TextColor" Value="{StaticResource Primary}" />
-    </Style>
-
-    <Style x:Key="ErrorBanner" TargetType="Border">
-        <Setter Property="Padding" Value="12" />
-        <Setter Property="StrokeThickness" Value="0" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
-        <Setter Property="BackgroundColor" Value="#FDECEA" />
-    </Style>
-
-    <Style x:Key="SuccessBanner" TargetType="Border">
-        <Setter Property="Padding" Value="12" />
-        <Setter Property="StrokeThickness" Value="0" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
-        <Setter Property="BackgroundColor" Value="#E8F5E9" />
-    </Style>
-
-    <Style x:Key="InfoBanner" TargetType="Border">
-        <Setter Property="Padding" Value="12" />
-        <Setter Property="StrokeThickness" Value="0" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
-        <Setter Property="BackgroundColor" Value="#EDE7FB" />
-    </Style>
-
-    <Style x:Key="SecondaryButton" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="TextColor" Value="{StaticResource Primary}" />
-        <Setter Property="BorderColor" Value="{StaticResource Primary}" />
-        <Setter Property="BorderWidth" Value="1" />
-    </Style>
-
-    <Style x:Key="DangerButton" TargetType="Button">
-        <Setter Property="BackgroundColor" Value="#C62828" />
-        <Setter Property="TextColor" Value="White" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Ink}, Dark=#F8FAFC}" />
     </Style>
 
     <Style x:Key="FieldLabel" TargetType="Label">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}" />
         <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+
+    <!-- Banners -->
+    <Style x:Key="ErrorBanner" TargetType="Border">
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        <Setter Property="BackgroundColor" Value="{StaticResource DangerSoft}" />
+    </Style>
+
+    <Style x:Key="SuccessBanner" TargetType="Border">
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        <Setter Property="BackgroundColor" Value="#ECFDF3" />
+    </Style>
+
+    <Style x:Key="InfoBanner" TargetType="Border">
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#1D2847}" />
+    </Style>
+
+    <!-- Buttons -->
+    <Style x:Key="SecondaryButton" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#1D2847}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=#D4DDFF}" />
+        <Setter Property="BorderWidth" Value="0" />
+    </Style>
+
+    <Style x:Key="OutlineButton" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark=#141C2B}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Ink}, Dark=#E2E8F0}" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource Gray300}, Dark=#334155}" />
+        <Setter Property="BorderWidth" Value="1" />
+    </Style>
+
+    <Style x:Key="TextButton" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{StaticResource Primary}" />
+        <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="MinimumHeightRequest" Value="30" />
+    </Style>
+
+    <Style x:Key="DangerButton" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{StaticResource DangerSoft}" />
+        <Setter Property="TextColor" Value="{StaticResource Danger}" />
+        <Setter Property="BorderWidth" Value="0" />
     </Style>
 </ResourceDictionary>
