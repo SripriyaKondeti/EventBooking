@@ -18,7 +18,8 @@ An event booking system with three parts:
 ## Prerequisites
 
 - .NET SDK 10.0.400 or later. `global.json` pins the version and rolls forward to the latest feature band.
-- SQL Server: LocalDB, Express or Developer, reachable as `localhost`.
+- SQL Server: LocalDB, Express or Developer. The default connection string uses `localhost`; for a named instance such as `localhost\SQLEXPRESS`, see [Using a different SQL Server instance](#using-a-different-sql-server-instance).
+- `sqlcmd`, if you create the database from the SQL script on the command line. It comes with SQL Server and SSMS.
 - MAUI workloads, needed for the mobile app only:
   ```
   dotnet workload install maui
@@ -50,6 +51,29 @@ dotnet user-secrets set "AdminAccount:Password" "<at least 12 characters>" --pro
 
 Create the database first (see Setup step 1); the migrations also seed the categories and locations. On start, the API creates the admin account if none exists yet.
 
+#### Using a different SQL Server instance
+
+The default connection string only works when SQL Server is the default instance. To check which instance you have, run this in PowerShell:
+
+```powershell
+Get-Service *SQL*
+```
+
+| Service name | Server name to use |
+|---|---|
+| `MSSQLSERVER` | `localhost` (the default works, nothing to change) |
+| `MSSQL$SQLEXPRESS` | `localhost\SQLEXPRESS` |
+| `MSSQL$<NAME>` | `localhost\<NAME>` |
+| LocalDB | `(localdb)\MSSQLLocalDB` |
+
+For anything other than `localhost`, override the connection string in user secrets instead of editing `appsettings.json`:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:EventBookingDb" "Server=localhost\SQLEXPRESS;Database=EventBookingDb;Trusted_Connection=True;TrustServerCertificate=True" --project EventBooking.API
+```
+
+If you sign in to SQL Server with a SQL login instead of Windows authentication, replace `Trusted_Connection=True` with `User Id=<login>;Password=<password>`.
+
 ### Mobile app
 
 The API address is read from [EventBooking.Mobile/appsettings.json](EventBooking.Mobile/appsettings.json), which is embedded in the app:
@@ -73,6 +97,10 @@ The API address is read from [EventBooking.Mobile/appsettings.json](EventBooking
 dotnet tool install --global dotnet-ef   # if not installed
 dotnet ef database update --project EventBooking.Data --startup-project EventBooking.API
 # or run docs/database/EventBookingDb.sql in SSMS (idempotent script)
+# or with sqlcmd (replace localhost\SQLEXPRESS with your server name):
+sqlcmd -S "localhost\SQLEXPRESS" -E -Q "CREATE DATABASE EventBookingDb"
+sqlcmd -S "localhost\SQLEXPRESS" -E -I -b -d EventBookingDb -i docs/database/EventBookingDb.sql
+#   -I is required: the script needs QUOTED_IDENTIFIER on (without it you get error 1934)
 
 # 2. API
 dotnet run --project EventBooking.API --launch-profile http
@@ -96,6 +124,20 @@ You can also open `EventBookingApp.slnx` in Visual Studio, set **EventBooking.AP
 | Admin | `admin@eventbooking.local` with the password from user secrets |
 | User | Register in the app or with `POST /auth/register` |
 | Organizer | Register, then an admin changes the role (Admin tab, Users, Make Organizer) |
+
+### Setting up on another PC
+
+Nothing machine-specific is in the repository, so each PC needs its own setup:
+
+1. Clone the repository and install the [prerequisites](#prerequisites).
+2. Find your SQL Server instance and, if it is not `localhost`, set the connection string ([Using a different SQL Server instance](#using-a-different-sql-server-instance)).
+3. Set `Jwt:SigningKey` and `AdminAccount:Password` in user secrets ([Configuration](#api)).
+4. Create the database (Setup step 1).
+5. Start the API, then the app (Setup steps 2 and 3).
+
+User secrets and the database stay on the PC where you created them. On a new PC:
+- The admin password is whatever you set in that PC's user secrets.
+- Registered users, organizers, events and bookings from another PC are not there; register them again or copy the database.
 
 ## Tests
 
