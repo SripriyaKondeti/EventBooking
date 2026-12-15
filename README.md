@@ -80,7 +80,10 @@ dotnet run --project EventBooking.API --launch-profile http
 #   Swagger: http://localhost:5087/swagger
 
 # 3. Mobile app (with the API running)
-dotnet build EventBooking.Mobile -t:Run -f net10.0-windows10.0.19041.0   # Windows
+# Windows: build first (-t:Run alone would start the previous build), then start the exe
+dotnet build EventBooking.Mobile -f net10.0-windows10.0.19041.0
+EventBooking.Mobile/bin/Debug/net10.0-windows10.0.19041.0/win-x64/EventBooking.Mobile.exe
+
 dotnet build EventBooking.Mobile -t:Run -f net10.0-android               # Android emulator
 ```
 

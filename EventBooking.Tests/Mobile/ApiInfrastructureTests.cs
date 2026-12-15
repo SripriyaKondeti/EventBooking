@@ -243,6 +243,45 @@ public class TokenRefreshTests
         Assert.True(ex.IsNetworkError);
         Assert.NotNull(_store.Current);
     }
+
+    private sealed class MovableTime(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    [Fact]
+    public async Task While_offline_parallel_requests_fail_together_after_one_connection_attempt()
+    {
+        await SignInAsync(accessMinutes: 0);
+        var time = new MovableTime(Now);
+        var auth = new FakeHttp((_, _) => throw new HttpRequestException("offline"));
+        var refresher = new TokenRefresher(_store, new HttpClient(auth) { BaseAddress = new Uri("http://api.test/api/v1/") }, time);
+
+        var attempts = Enumerable.Range(0, 5).Select(_ => Assert.ThrowsAsync<ApiException>(() => refresher.GetValidAccessTokenAsync()));
+        var errors = await Task.WhenAll(attempts);
+
+        Assert.All(errors, e => Assert.Equal(ApiException.NetworkMessage, e.Message));
+        Assert.Single(auth.Requests);
+
+        // After the back-off the network is tried again.
+        time.Now = Now + TokenRefresher.OfflineBackoff;
+        await Assert.ThrowsAsync<ApiException>(() => refresher.GetValidAccessTokenAsync());
+        Assert.Equal(2, auth.Requests.Count);
+        Assert.NotNull(_store.Current);
+    }
+
+    [Fact]
+    public async Task A_refresh_timeout_is_reported_not_swallowed()
+    {
+        await SignInAsync(accessMinutes: 0);
+        var (refresher, _) = Refresher((_, _) => throw new TaskCanceledException("timeout"));
+
+        var ex = await Assert.ThrowsAsync<ApiException>(() => refresher.GetValidAccessTokenAsync());
+
+        Assert.Equal(ApiException.TimeoutMessage, ex.Message);
+        Assert.NotNull(_store.Current);
+    }
 }
 
 public class MobileAuthServiceTests

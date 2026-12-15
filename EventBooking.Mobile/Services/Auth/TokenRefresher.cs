@@ -26,12 +26,20 @@ public interface ITokenRefresher
 /// - refresh shortly before the access token expires (no failed request needed);
 /// - if the API still answers 401, refresh once and retry (clock skew, revoked token);
 /// - only one refresh runs at a time; parallel requests wait for it and reuse the result,
-///   because the API rotates refresh tokens and treats reuse of an old one as theft.
+///   because the API rotates refresh tokens and treats reuse of an old one as theft;
+/// - when the server can't be reached, requests in the next few seconds fail at once instead of
+///   each waiting for its own failed connection (a screen often sends several requests together).
 /// </summary>
 public sealed class TokenRefresher(ITokenStore store, HttpClient refreshClient, TimeProvider? time = null) : ITokenRefresher
 {
     /// <summary>Refresh this long before expiry so a request doesn't leave with an almost-dead token.</summary>
     public static readonly TimeSpan EarlyRefresh = TimeSpan.FromSeconds(30);
+
+    /// <summary>After an unreachable server, how long to fail fast before trying the network again.</summary>
+    public static readonly TimeSpan OfflineBackoff = TimeSpan.FromSeconds(5);
+
+    private DateTime _offlineUntil = DateTime.MinValue;
+    private string _offlineMessage = ApiException.NetworkMessage;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly TimeProvider _time = time ?? TimeProvider.System;
@@ -67,6 +75,10 @@ public sealed class TokenRefresher(ITokenStore store, HttpClient refreshClient, 
                 return false;
             }
 
+            // The server was unreachable a moment ago: don't wait for another failed connection.
+            if (Now() < _offlineUntil)
+                throw new ApiException(_offlineMessage);
+
             HttpResponseMessage response;
             try
             {
@@ -76,8 +88,15 @@ public sealed class TokenRefresher(ITokenStore store, HttpClient refreshClient, 
             catch (HttpRequestException ex)
             {
                 // Offline: keep the session, the user can retry when back online.
-                throw new ApiException(ApiException.NetworkMessage, inner: ex);
+                throw Offline(ApiException.NetworkMessage, ex);
             }
+            catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
+            {
+                // HttpClient timeout, not the caller cancelling: report it instead of failing silently.
+                throw Offline(ApiException.TimeoutMessage, ex);
+            }
+
+            _offlineUntil = DateTime.MinValue;
 
             using (response)
             {
@@ -103,6 +122,13 @@ public sealed class TokenRefresher(ITokenStore store, HttpClient refreshClient, 
         {
             _gate.Release();
         }
+    }
+
+    private ApiException Offline(string message, Exception inner)
+    {
+        _offlineMessage = message;
+        _offlineUntil = Now() + OfflineBackoff;
+        return new ApiException(message, inner: inner);
     }
 
     private async Task EndSessionAsync()
