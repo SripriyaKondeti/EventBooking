@@ -7,6 +7,7 @@ using EventBooking.Data.Repositories;
 using EventBooking.Models.DTOs.Bookings;
 using EventBooking.Models.Entities;
 using EventBooking.Models.Enums;
+using Microsoft.Extensions.Logging;
 
 namespace EventBooking.Business.Services;
 
@@ -16,7 +17,8 @@ public sealed class BookingService(
     INotificationRepository notifications,
     IUnitOfWork unitOfWork,
     IBookingReferenceGenerator referenceGenerator,
-    TimeProvider time) : IBookingService
+    TimeProvider time,
+    ILogger<BookingService> logger) : IBookingService
 {
     /// Matches CK_BookingDetails_Seats.
     public const int MaxSeatsPerBooking = 10;
@@ -32,7 +34,7 @@ public sealed class BookingService(
         var now = time.GetUtcNow().UtcDateTime;
 
         // Everything below runs in one transaction: if any step fails, the seats are given back.
-        return await unitOfWork.ExecuteInTransactionAsync(async token =>
+        var created = await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
             if (await bookings.HasActiveBookingAsync(actor.UserId, request.EventId, token))
                 throw new ConflictException("You already have a booking for this event.");
@@ -84,6 +86,12 @@ public sealed class BookingService(
 
             return booking.ToDetailsDto(ev, now);
         }, ct);
+
+        // Logged after the commit, so a rolled-back booking never appears as created.
+        logger.LogInformation(
+            "Booking {BookingReference} created: user {UserId}, event {EventId}, {SeatCount} seat(s)",
+            created.BookingReference, actor.UserId, request.EventId, request.SeatCount);
+        return created;
     }
 
     public async Task<IReadOnlyList<BookingSummaryDto>> GetMyBookingsAsync(Actor actor, CancellationToken ct = default)
@@ -110,7 +118,7 @@ public sealed class BookingService(
     {
         var now = time.GetUtcNow().UtcDateTime;
 
-        return await unitOfWork.ExecuteInTransactionAsync(async token =>
+        var cancelled = await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
             var booking = await bookings.GetForUpdateAsync(bookingId, token)
                           ?? throw new NotFoundException("Booking not found.");
@@ -157,6 +165,10 @@ public sealed class BookingService(
 
             return booking.ToDetailsDto(now);
         }, ct);
+
+        logger.LogInformation("Booking {BookingReference} cancelled by user {UserId}",
+            cancelled.BookingReference, actor.UserId);
+        return cancelled;
     }
 
     /// <summary>The reservation UPDATE matched no row; load the event to tell the user why.</summary>

@@ -29,8 +29,10 @@ public class OrganizerServiceTests
         _lookups.IsActiveLocationAsync(Arg.Any<int>()).Returns(true);
     }
 
+    private readonly ListLogger<OrganizerService> _log = new();
+
     private OrganizerService CreateSut() =>
-        new(_events, _bookings, _lookups, _notifications, _uow, _images, new FixedTimeProvider(Build.Now));
+        new(_events, _bookings, _lookups, _notifications, _uow, _images, new FixedTimeProvider(Build.Now), _log);
 
     private static CreateEventRequest NewEvent(int startsInDays = 10, bool publish = true) => new()
     {
@@ -225,6 +227,7 @@ public class OrganizerServiceTests
         Assert.Equal([3, 4], sent!.Select(n => n.UserId));
         Assert.All(sent!, n => Assert.Equal(NotificationType.EventCancelled, n.Type));
         Assert.Equal(1, _uow.SaveCount);
+        Assert.Equal("Event 7 cancelled by user 2, with 2 booking(s)", Assert.Single(_log.Entries).Message);
     }
 
     [Fact]

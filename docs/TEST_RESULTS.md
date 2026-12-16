@@ -1,12 +1,12 @@
 # Test results
 
-Run on 14 Dec 2026 with .NET SDK 10.0.4xx, SQL Server (localhost) and Windows 11.
+xUnit tests run on 16 Dec 2026; Postman, mobile builds and the manual run on 14 Dec 2026. Run with .NET SDK 10.0.4xx, SQL Server (localhost) and Windows 11.
 
 ## Summary
 
 | Suite | Command | Result |
 |---|---|---|
-| Unit and integration tests (xUnit) | `dotnet test EventBooking.Tests` | **239 passed**, 0 failed, 0 skipped (about 1 min) |
+| Unit and integration tests (xUnit) | `dotnet test EventBooking.Tests` | **249 passed**, 0 failed, 0 skipped (about 1 min) |
 | API contract tests (Postman / Newman) | `newman run docs/postman/EventBooking.postman_collection.json --env-var "adminPassword=…"` | **108 requests, 184 assertions passed**, 0 failed |
 | Mobile build: Windows | `dotnet build EventBooking.Mobile -f net10.0-windows10.0.19041.0` | Succeeded |
 | Mobile build: Android | `dotnet build EventBooking.Mobile -f net10.0-android` | Succeeded |
@@ -17,13 +17,13 @@ Run on 14 Dec 2026 with .NET SDK 10.0.4xx, SQL Server (localhost) and Windows 11
 
 | Area | Test classes | Tests | Covers |
 |---|---|---|---|
-| Business | BookingServiceTests, EventServiceTests, OrganizerServiceTests | 45 | Seat availability, full events, duplicate bookings, seat limits, cancellation rules, event started or cancelled, organizer ownership, capacity not below booked seats, dashboard and category stats |
+| Business | BookingServiceTests, EventServiceTests, OrganizerServiceTests, AuthServiceLoggingTests | 53 | Seat availability, full events, duplicate bookings, seat limits, cancellation rules, event started or cancelled, organizer ownership, capacity not below booked seats, dashboard and category stats, sign-in and booking events logged without emails, passwords or tokens |
 | API | AuthApiTests, EventApiTests, BookingApiTests, RoleAccessApiTests, NotificationApiTests, ProfileApiTests, BannerApiTests, AdminCatalogApiTests | 88 | Status codes, validation errors (400), missing/expired/invalid token (401), wrong role (403), not found (404), conflicts (409), refresh-token rotation and reuse detection, notifications read/unread, profile and password change, banner upload rules, admin categories/venues/events/dashboard |
 | Data | AppDbContextModelTests | 6 | Migrations match the model, seeded lookups, only documented cascades, one active booking per user and event |
 | Integration (SQL Server) | BookingFlowIntegrationTests, RepositoryIntegrationTests | 9 | Simultaneous reservations never overbook, search filters, book/cancel/rebook, event cancellation cascading to bookings, edit concurrency check, UTC dates, on a real database |
-| Mobile | ViewModel and service tests | 91 | Below |
+| Mobile | ViewModel and service tests | 93 | Below |
 
-The tool counts each data-driven theory as one test, so the per-area numbers add up to more than 239.
+Each data row of a theory counts as one test; the areas add up to 249.
 
 ### Mobile tests
 

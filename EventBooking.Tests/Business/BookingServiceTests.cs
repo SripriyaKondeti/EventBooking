@@ -7,6 +7,7 @@ using EventBooking.Data.Repositories;
 using EventBooking.Models.DTOs.Bookings;
 using EventBooking.Models.Entities;
 using EventBooking.Models.Enums;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 
 namespace EventBooking.Tests.Business;
@@ -18,6 +19,7 @@ public class BookingServiceTests
     private readonly INotificationRepository _notifications = Substitute.For<INotificationRepository>();
     private readonly IBookingReferenceGenerator _references = Substitute.For<IBookingReferenceGenerator>();
     private readonly FakeUnitOfWork _uow = new();
+    private readonly ListLogger<BookingService> _log = new();
 
     private static readonly Actor User = new(Build.UserId, UserRole.User);
     private static readonly Actor OtherUser = new(Build.OtherUserId, UserRole.User);
@@ -29,7 +31,7 @@ public class BookingServiceTests
     }
 
     private BookingService CreateSut() =>
-        new(_events, _bookings, _notifications, _uow, _references, new FixedTimeProvider(Build.Now));
+        new(_events, _bookings, _notifications, _uow, _references, new FixedTimeProvider(Build.Now), _log);
 
     // ---------- Create ----------
 
@@ -225,6 +227,40 @@ public class BookingServiceTests
             CreateSut().CancelAsync(11, User, new CancelBookingRequest()));
 
         await _events.DidNotReceiveWithAnyArgs().ReleaseSeatsAsync(default, default, default);
+    }
+
+    // ---------- Logging ----------
+
+    [Fact]
+    public async Task Creating_and_cancelling_a_booking_are_logged()
+    {
+        _events.TryReserveSeatsAsync(7, 3, Build.Now).Returns(true);
+        _events.GetDetailsAsync(7).Returns(Build.Event());
+        _bookings.GetForUpdateAsync(11).Returns(Build.Booking(Build.Event(bookedSeats: 2)));
+        _events.ReleaseSeatsAsync(7, 2, Build.Now).Returns(true);
+
+        await CreateSut().CreateAsync(User, new CreateBookingRequest { EventId = 7, SeatCount = 3 });
+        await CreateSut().CancelAsync(11, User, new CancelBookingRequest { Reason = "private reason" });
+
+        Assert.Equal(
+            [
+                (LogLevel.Information, "Booking EB-261208-AAAAAA created: user 3, event 7, 3 seat(s)"),
+                (LogLevel.Information, "Booking EB-261208-REF011 cancelled by user 3"),
+            ],
+            _log.Entries);
+    }
+
+    [Fact]
+    public async Task A_failed_booking_is_not_logged_as_created()
+    {
+        _events.TryReserveSeatsAsync(7, 1, Build.Now).Returns(true);
+        _events.GetDetailsAsync(7).Returns(Build.Event());
+        _uow.ThrowOnSave = new DuplicateKeyException("UX_Bookings_User_Event_Active", new Exception());
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            CreateSut().CreateAsync(User, new CreateBookingRequest { EventId = 7, SeatCount = 1 }));
+
+        Assert.Empty(_log.Entries);
     }
 
     // ---------- View ----------

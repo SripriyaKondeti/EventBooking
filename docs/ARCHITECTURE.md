@@ -175,4 +175,8 @@ sequenceDiagram
 2. **Authorization**: the controller attribute checks the role. The business service checks ownership (booking owner, or organizer of the event). Admin passes both checks.
 3. **Validation**: the server always validates, using DataAnnotations or FluentValidation plus the business rules. Mobile-side validation only improves the user experience.
 4. **Errors**: one middleware catches every exception, logs it with a trace ID and returns `ProblemDetails` with a safe message. The mobile app shows that message.
-5. **Configuration**: the connection string and JWT key come from user secrets or environment variables, never from source control. The mobile app reads the API base URL from `appsettings` per platform (the Android emulator uses `10.0.2.2`).
+5. **Logging**: structured logs through `ILogger`. Emails, passwords and tokens are not written for these events; users appear by ID.
+   - Information: registration, login, logout, password change, booking created or cancelled, event cancelled (with its booking count), and rejected requests (4xx raised by the business rules, including failed logins).
+   - Warning: an already used refresh token is sent again, which can mean it was stolen.
+   - Error: unhandled exceptions, with method and path.
+6. **Configuration**: the connection string and JWT key come from user secrets or environment variables, never from source control. The mobile app reads the API base URL from `appsettings` per platform (the Android emulator uses `10.0.2.2`).

@@ -8,10 +8,12 @@ using EventBooking.Models.DTOs.Auth;
 using EventBooking.Models.Entities;
 using EventBooking.Models.Enums;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace EventBooking.Business.Services;
 
+// Logs carry user ids only: never emails, passwords or tokens.
 public sealed class AuthService(
     IUserRepository users,
     IRefreshTokenRepository refreshTokens,
@@ -19,7 +21,8 @@ public sealed class AuthService(
     IPasswordHasher<User> passwordHasher,
     IAccessTokenIssuer accessTokens,
     IOptions<AuthOptions> options,
-    TimeProvider time) : IAuthService
+    TimeProvider time,
+    ILogger<AuthService> logger) : IAuthService
 {
     private const string EmailIndex = "UX_Users_Email";
     private const string InvalidCredentials = "Invalid email or password.";
@@ -49,7 +52,7 @@ public sealed class AuthService(
         };
         user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
 
-        return await unitOfWork.ExecuteInTransactionAsync(async token =>
+        var registered = await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
             users.Add(user);
             try
@@ -65,6 +68,9 @@ public sealed class AuthService(
             await unitOfWork.SaveChangesAsync(token);
             return response;
         }, ct);
+
+        logger.LogInformation("User {UserId} registered", user.UserId);
+        return registered;
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
@@ -91,6 +97,8 @@ public sealed class AuthService(
         user.LastLoginAt = now;
         var response = IssueTokens(user, now, out _);
         await unitOfWork.SaveChangesAsync(ct);
+
+        logger.LogInformation("User {UserId} logged in", user.UserId);
         return response;
     }
 
@@ -105,7 +113,12 @@ public sealed class AuthService(
             // A token that was already exchanged is being used again: someone has a copy.
             // Sign the user out everywhere so the copy becomes useless.
             if (stored.ReplacedByTokenHash is not null)
+            {
                 await refreshTokens.RevokeAllForUserAsync(stored.UserId, now, ct);
+                logger.LogWarning(
+                    "An already used refresh token was sent again for user {UserId}; all their sessions were revoked",
+                    stored.UserId);
+            }
 
             throw new UnauthorizedException(InvalidRefreshToken);
         }
@@ -129,8 +142,9 @@ public sealed class AuthService(
     public async Task LogoutAsync(RefreshTokenRequest request, CancellationToken ct = default)
     {
         var stored = await refreshTokens.GetByHashAsync(RefreshTokenValue.Hash(request.RefreshToken), ct);
-        if (stored is { RevokedAt: null })
-            await refreshTokens.TryRevokeAsync(stored.RefreshTokenId, Now(), null, ct);
+        if (stored is { RevokedAt: null }
+            && await refreshTokens.TryRevokeAsync(stored.RefreshTokenId, Now(), null, ct))
+            logger.LogInformation("User {UserId} logged out", stored.UserId);
     }
 
     public async Task<UserDto> GetProfileAsync(Actor actor, CancellationToken ct = default)
@@ -170,7 +184,7 @@ public sealed class AuthService(
             throw new BusinessRuleException("The new password must be different from the current one.");
 
         var now = Now();
-        return await unitOfWork.ExecuteInTransactionAsync(async token =>
+        var changed = await unitOfWork.ExecuteInTransactionAsync(async token =>
         {
             user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword);
 
@@ -181,6 +195,9 @@ public sealed class AuthService(
             await unitOfWork.SaveChangesAsync(token);
             return response;
         }, ct);
+
+        logger.LogInformation("User {UserId} changed their password", user.UserId);
+        return changed;
     }
 
     internal static UserDto ToUserDto(User user) =>

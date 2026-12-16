@@ -9,6 +9,7 @@ using EventBooking.Models.DTOs.Events;
 using EventBooking.Models.DTOs.Organizer;
 using EventBooking.Models.Entities;
 using EventBooking.Models.Enums;
+using Microsoft.Extensions.Logging;
 
 namespace EventBooking.Business.Services;
 
@@ -19,7 +20,8 @@ public sealed class OrganizerService(
     INotificationRepository notifications,
     IUnitOfWork unitOfWork,
     IEventImageStore images,
-    TimeProvider time) : IOrganizerService
+    TimeProvider time,
+    ILogger<OrganizerService> logger) : IOrganizerService
 {
     private const int DashboardUpcomingCount = 5;
 
@@ -225,6 +227,9 @@ public sealed class OrganizerService(
         {
             throw new ConflictException("Bookings changed while cancelling. Refresh and try again.");
         }
+
+        logger.LogInformation("Event {EventId} cancelled by user {UserId}, with {BookingCount} booking(s)",
+            eventId, actor.UserId, confirmed.Count);
     }
 
     public async Task<EventStatsDto> GetEventStatsAsync(int eventId, Actor actor, CancellationToken ct = default)

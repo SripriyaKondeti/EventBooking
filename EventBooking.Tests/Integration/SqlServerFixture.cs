@@ -37,12 +37,14 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     public BookingService CreateBookingService(AppDbContext context) =>
         new(new EventRepository(context), new BookingRepository(context), new NotificationRepository(context),
-            new UnitOfWork(context), new BookingReferenceGenerator(), TimeProvider.System);
+            new UnitOfWork(context), new BookingReferenceGenerator(), TimeProvider.System,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<BookingService>.Instance);
 
     public OrganizerService CreateOrganizerService(AppDbContext context) =>
         new(new EventRepository(context), new BookingRepository(context), new LookupRepository(context),
             new NotificationRepository(context), new UnitOfWork(context),
-            NSubstitute.Substitute.For<EventBooking.Business.Images.IEventImageStore>(), TimeProvider.System);
+            NSubstitute.Substitute.For<EventBooking.Business.Images.IEventImageStore>(), TimeProvider.System,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<OrganizerService>.Instance);
 
     /// <summary>Inserts an event directly. Times are relative to now (UTC).</summary>
     public async Task<Event> AddEventAsync(
