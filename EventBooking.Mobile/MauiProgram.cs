@@ -31,6 +31,7 @@ public static class MauiProgram
         }
 
         MenuButton.ConfigureHandler();
+        InputHandlers.Configure();
 
         builder.Services
             .AddApi(builder.Configuration)

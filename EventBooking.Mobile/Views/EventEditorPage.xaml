@@ -65,20 +65,23 @@
                                     SelectedItem="{Binding SelectedLocation}" Title="{OnPlatform Default='Choose a venue', WinUI=''}" IsEnabled="{Binding CanEdit}" />
                         </VerticalStackLayout>
                     </Grid>
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <!-- One box per column: a date and a time side by side do not fit in half the card on Windows. -->
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
                         <VerticalStackLayout Spacing="8">
-                            <Label Text="Starts" Style="{StaticResource FieldLabel}" />
-                            <HorizontalStackLayout Spacing="8">
-                                <DatePicker Date="{Binding StartDate}" IsEnabled="{Binding CanEdit}" />
-                                <TimePicker Time="{Binding StartTime}" IsEnabled="{Binding CanEdit}" />
-                            </HorizontalStackLayout>
+                            <Label Text="Start date" Style="{StaticResource FieldLabel}" />
+                            <DatePicker Date="{Binding StartDate}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="Start date" />
                         </VerticalStackLayout>
                         <VerticalStackLayout Grid.Column="1" Spacing="8">
-                            <Label Text="Ends" Style="{StaticResource FieldLabel}" />
-                            <HorizontalStackLayout Spacing="8">
-                                <DatePicker Date="{Binding EndDate}" IsEnabled="{Binding CanEdit}" />
-                                <TimePicker Time="{Binding EndTime}" IsEnabled="{Binding CanEdit}" />
-                            </HorizontalStackLayout>
+                            <Label Text="Start time" Style="{StaticResource FieldLabel}" />
+                            <TimePicker Time="{Binding StartTime}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="Start time" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="1" Spacing="8">
+                            <Label Text="End date" Style="{StaticResource FieldLabel}" />
+                            <DatePicker Date="{Binding EndDate}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="End date" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="8">
+                            <Label Text="End time" Style="{StaticResource FieldLabel}" />
+                            <TimePicker Time="{Binding EndTime}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="End time" />
                         </VerticalStackLayout>
                     </Grid>
                 </VerticalStackLayout>

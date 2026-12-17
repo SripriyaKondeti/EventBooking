@@ -19,6 +19,16 @@
             <!-- Even, light input borders instead of the dark Windows underline (translucent: fits light and dark). -->
             <SolidColorBrush x:Key="TextControlBorderBrush" Color="#8094A0B4" />
             <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#94A0B4" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#8094A0B4" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#94A0B4" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="#8094A0B4" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPointerOver" Color="#94A0B4" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrush" Color="#8094A0B4" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPointerOver" Color="#94A0B4" />
+            <!-- Time boxes as tall as the date boxes beside them. -->
+            <Thickness x:Key="TimePickerHostPadding">0,10,0,12</Thickness>
+            <!-- No empty space after a switch, so it lines up with the right edge. -->
+            <x:Double x:Key="ToggleSwitchThemeMinWidth">0</x:Double>
         </ResourceDictionary>
     </maui:MauiWinUIApplication.Resources>
 
