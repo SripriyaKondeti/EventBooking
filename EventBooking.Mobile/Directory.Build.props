@@ -1,0 +1,13 @@
+<Project>
+
+	<!-- OneDrive marks synced folders read-only, so the iOS, Mac and Android builds fail with "access denied"
+	     (MSB3231, XARDF7024) when they clean up obj. When the project is inside OneDrive, keep obj outside it.
+	     This must be set here, not in the .csproj, because the SDK reads it before the .csproj. -->
+	<PropertyGroup Condition="$([MSBuild]::IsOSPlatform('windows')) And $(MSBuildProjectDirectory.Contains('OneDrive')) And '$(LOCALAPPDATA)' != ''">
+		<!-- The hash keeps separate copies of the project from sharing one obj folder. -->
+		<BaseIntermediateOutputPath>$(LOCALAPPDATA)\EventBookingBuild\$([MSBuild]::StableStringHash('$(MSBuildProjectDirectory)').ToString('x'))\obj\</BaseIntermediateOutputPath>
+		<!-- An old obj folder may still be in the project: do not compile the generated files in it. -->
+		<DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
+	</PropertyGroup>
+
+</Project>
