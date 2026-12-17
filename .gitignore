@@ -483,3 +483,4 @@ $RECYCLE.BIN/
 
 # Uploaded event banners (EventBooking.API, see Uploads:Path)
 EventBooking.API/uploads/
+EventBooking.API/uploads-postman/

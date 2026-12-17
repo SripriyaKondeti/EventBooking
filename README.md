@@ -148,7 +148,20 @@ dotnet test EventBooking.Tests --filter "FullyQualifiedName~Tests.Mobile"   # mo
 
 The integration and API tests need SQL Server: each run creates a throwaway `EventBookingTests_<guid>` database on `localhost` and drops it afterwards. To use another server, set `EVENTBOOKING_TEST_SQL` to a connection string without a database name. To skip those tests, run `dotnet test --filter "Category!=Integration"`.
 
-To run the Postman collection, start the API, set the collection variable `adminPassword` (it is empty in the repository), then:
+The Postman collection creates users, events, categories and venues, so it runs against its own database, `EventBookingDb_Postman`. The `postman` launch profile starts the API on port 5097 with that database, and the collection points to that port by default. Your `EventBookingDb` data is not touched.
+
+```bash
+# Once (and again after pulling new migrations): create the Postman database
+sqlcmd -S "localhost" -E -Q "CREATE DATABASE EventBookingDb_Postman"   # first time only
+sqlcmd -S "localhost" -E -I -b -d EventBookingDb_Postman -i docs/database/EventBookingDb.sql
+
+# Start the API for Postman (it can run next to the normal API on port 5087)
+dotnet run --project EventBooking.API --launch-profile postman
+```
+
+If SQL Server is not on `localhost`, change the server name in these commands and in the `postman` profile in `EventBooking.API/Properties/launchSettings.json` (the profile overrides user secrets). If the normal API is already running and the build reports locked files, add `--no-build`.
+
+Set the collection variable `adminPassword` to `AdminAccount:Password` from user secrets (it is empty in the repository), or pass it to Newman:
 
 ```bash
 newman run docs/postman/EventBooking.postman_collection.json --env-var "adminPassword=<password>"

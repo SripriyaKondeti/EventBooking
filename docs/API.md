@@ -124,5 +124,5 @@ JSON uses camelCase, enums are strings (`"Confirmed"`), and dates are UTC ISO 86
 ## Testing
 
 - **Automated**: `dotnet test` runs the API tests in `EventBooking.Tests/Api` against a temporary SQL Server database (contracts, status codes, validation, roles, token refresh and expiry, full capacity, cancellation). Skip the database tests with `--filter "Category!=Integration"`.
-- **Postman**: import `docs/postman/EventBooking.postman_collection.json`, set the `adminPassword` collection variable, start the API and run the collection in order (62 requests with assertions). Each run creates new users and events with unique emails.
+- **Postman**: import `docs/postman/EventBooking.postman_collection.json`, set the `adminPassword` collection variable, create the `EventBookingDb_Postman` database and start the API with `--launch-profile postman` (port 5097, see [README](../README.md#tests)), then run the collection in order (62 requests with assertions). Each run creates new users and events with unique emails, in that separate database only.
 - **Swagger**: open `/swagger`, call `POST /auth/login`, click **Authorize** and paste the `accessToken`.
