@@ -12,18 +12,16 @@
         <Grid Padding="24,30" VerticalOptions="Center">
             <controls:CenteredStack Spacing="20" ColumnWidth="440">
                 <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
-                    <Border WidthRequest="48" HeightRequest="48" BackgroundColor="{StaticResource Primary}" StrokeThickness="0" StrokeShape="RoundRectangle 16" HorizontalOptions="Center">
-                        <Label Text="✦" FontSize="25" TextColor="White" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
-                    </Border>
-                    <Label Text="EventBooking" Style="{StaticResource PageTitle}" HorizontalTextAlignment="Center" />
+                    <Image Source="logo.png" WidthRequest="64" HeightRequest="64" HorizontalOptions="Center" SemanticProperties.Description="EventNest logo" />
+                    <Label Text="{StaticResource AppName}" Style="{StaticResource PageTitle}" HorizontalTextAlignment="Center" />
                     <Label Text="Find your next favorite experience." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
 
                 <Border Style="{StaticResource Card}" Padding="28">
                     <VerticalStackLayout Spacing="12">
                         <VerticalStackLayout Spacing="3" Margin="0,0,0,4">
-                            <Label Text="Welcome back" FontSize="21" FontFamily="OpenSansSemibold" TextColor="{StaticResource MidnightBlue}" />
-                            <Label Text="Sign in to continue." Style="{StaticResource Muted}" />
+                            <Label Text="Great to see you!" FontSize="21" FontFamily="OpenSansSemibold" TextColor="{StaticResource MidnightBlue}" />
+                            <Label Text="Sign in to book your next event." Style="{StaticResource Muted}" />
                         </VerticalStackLayout>
                         <Border Style="{StaticResource InfoBanner}" IsVisible="{Binding InfoMessage, Converter={StaticResource HasValue}}">
                             <Label Text="{Binding InfoMessage}" />

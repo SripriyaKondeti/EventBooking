@@ -10,9 +10,7 @@
     <ScrollView>
         <controls:CenteredStack ColumnWidth="480" Padding="24,32" Spacing="20">
             <VerticalStackLayout Spacing="6">
-                <Border WidthRequest="48" HeightRequest="48" BackgroundColor="{StaticResource Primary}" StrokeThickness="0" StrokeShape="RoundRectangle 14" HorizontalOptions="Center">
-                    <Label Text="✦" FontSize="22" TextColor="White" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
-                </Border>
+                <Image Source="logo.png" WidthRequest="64" HeightRequest="64" HorizontalOptions="Center" SemanticProperties.Description="EventNest logo" />
                 <Label Text="Create your account" Style="{StaticResource PageTitle}" FontSize="26" HorizontalTextAlignment="Center" />
                 <Label Text="Book seats at events near you in seconds." Style="{StaticResource Muted}" FontSize="14" HorizontalTextAlignment="Center" />
             </VerticalStackLayout>

@@ -4,6 +4,9 @@
                     xmlns:conv="clr-namespace:EventBooking.Mobile.Converters"
                     xmlns:controls="clr-namespace:EventBooking.Mobile.Controls">
 
+    <!-- The name people see. Keep Title in AppShell.xaml (created before these styles load) and ApplicationTitle in the .csproj the same. -->
+    <x:String x:Key="AppName">EventNest</x:String>
+
     <!-- Converters used across pages -->
     <conv:InvertedBoolConverter x:Key="Not" />
     <conv:HasValueConverter x:Key="HasValue" />

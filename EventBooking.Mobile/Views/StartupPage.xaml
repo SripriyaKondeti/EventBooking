@@ -6,7 +6,7 @@
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False">
     <VerticalStackLayout VerticalOptions="Center" Spacing="16">
-        <Label Text="EventBooking" Style="{StaticResource Headline}" />
+        <Label Text="{StaticResource AppName}" Style="{StaticResource Headline}" />
         <ActivityIndicator IsRunning="True" />
     </VerticalStackLayout>
 </ContentPage>
