@@ -17,7 +17,7 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="8">
                     <HorizontalStackLayout Spacing="10" Margin="0,0,0,4">
-                        <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Label Text="📝" Style="{StaticResource RowIconText}" FontSize="14" /></Border>
+                        <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_note.png" WidthRequest="16" HeightRequest="16" /></Border>
                         <Label Text="Details" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
                     </HorizontalStackLayout>
                     <Label Text="Title" Style="{StaticResource FieldLabel}" Margin="0" />
@@ -31,7 +31,7 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="8">
                     <HorizontalStackLayout Spacing="10" Margin="0,0,0,4">
-                        <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Label Text="🖼" Style="{StaticResource RowIconText}" FontSize="14" /></Border>
+                        <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_image.png" WidthRequest="16" HeightRequest="16" /></Border>
                         <Label Text="Banner image" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
                     </HorizontalStackLayout>
                     <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Gray100}" HeightRequest="160">
@@ -41,7 +41,7 @@
                            IsVisible="{Binding PendingBannerName, Converter={StaticResource HasValue}}" />
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                         <Entry Text="{Binding BannerImageUrl}" Placeholder="Paste an image link (https://…)" Keyboard="Url" MaxLength="500" IsEnabled="{Binding CanEdit}" />
-                        <Button Grid.Column="1" Text="⬆  Upload" Style="{StaticResource OutlineButton}" Command="{Binding PickBannerCommand}" VerticalOptions="Center" />
+                        <Button Grid.Column="1" Text="Upload" Style="{StaticResource OutlineButton}" Command="{Binding PickBannerCommand}" VerticalOptions="Center" />
                         <Button Grid.Column="2" Text="Remove" Style="{StaticResource DangerButton}" Command="{Binding RemoveBannerCommand}" IsEnabled="{Binding CanEdit}" IsVisible="{Binding HasBanner}" VerticalOptions="Center" />
                     </Grid>
                 </VerticalStackLayout>
@@ -50,7 +50,7 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="8">
                     <HorizontalStackLayout Spacing="10" Margin="0,0,0,4">
-                        <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Label Text="📅" Style="{StaticResource RowIconText}" FontSize="14" /></Border>
+                        <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_calendar.png" WidthRequest="16" HeightRequest="16" /></Border>
                         <Label Text="When and where" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
                     </HorizontalStackLayout>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
@@ -87,7 +87,7 @@
             <Border Style="{StaticResource Card}">
                 <VerticalStackLayout Spacing="8">
                     <HorizontalStackLayout Spacing="10" Margin="0,0,0,4">
-                        <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Label Text="🎟" Style="{StaticResource RowIconText}" FontSize="14" /></Border>
+                        <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_ticket.png" WidthRequest="16" HeightRequest="16" /></Border>
                         <Label Text="Seats and price" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
                     </HorizontalStackLayout>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
@@ -107,7 +107,7 @@
 
             <Border Style="{StaticResource Card}">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                    <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Label Text="👁" Style="{StaticResource RowIconText}" FontSize="14" /></Border>
+                    <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_eye.png" WidthRequest="16" HeightRequest="16" /></Border>
                     <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                         <Label Text="Publish" Style="{StaticResource CardTitle}" />
                         <Label Text="Off saves a draft that users can't see." Style="{StaticResource Muted}" />
@@ -119,8 +119,8 @@
             <controls:StatusBanner />
 
             <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
-                <Button Text="✕  Cancel event" Style="{StaticResource DangerButton}" Command="{Binding CancelEventCommand}" IsVisible="{Binding IsEditMode}" />
-                <Button Grid.Column="2" Text="✓  Save event" Command="{Binding SaveCommand}" AutomationId="SaveEvent" />
+                <Button Text="Cancel event" Style="{StaticResource DangerButton}" Command="{Binding CancelEventCommand}" IsVisible="{Binding IsEditMode}" />
+                <Button Grid.Column="2" Text="Save event" Command="{Binding SaveCommand}" AutomationId="SaveEvent" />
             </Grid>
         </controls:CenteredStack>
     </ScrollView>

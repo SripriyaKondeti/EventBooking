@@ -27,8 +27,8 @@
                     </VerticalStackLayout>
                     <BoxView Style="{StaticResource Divider}" />
                     <Label Text="{Binding Booking.EventTitle}" Style="{StaticResource CardTitle}" />
-                    <Label Text="{Binding Booking.StartDateTime, Converter={StaticResource LocalTime}, StringFormat='📅  {0}'}" Style="{StaticResource Muted}" FontSize="14" />
-                    <Label Text="{Binding Booking.FullAddress, StringFormat='📍  {0}'}" Style="{StaticResource Muted}" FontSize="14" />
+                    <Label Text="{Binding Booking.StartDateTime, Converter={StaticResource LocalTime}}" Style="{StaticResource Muted}" FontSize="14" />
+                    <Label Text="{Binding Booking.FullAddress}" Style="{StaticResource Muted}" FontSize="14" />
                     <BoxView Style="{StaticResource Divider}" />
                     <Grid ColumnDefinitions="*,Auto">
                         <Label Text="Seats" Style="{StaticResource Muted}" FontSize="14" />
@@ -47,7 +47,7 @@
 
             <HorizontalStackLayout Spacing="10" HorizontalOptions="Center">
                 <Button Text="Back to home" Style="{StaticResource OutlineButton}" Command="{Binding DoneCommand}" />
-                <Button Text="🎟  View my bookings" Command="{Binding ViewMyBookingsCommand}" />
+                <Button Text="View my bookings" Command="{Binding ViewMyBookingsCommand}" />
             </HorizontalStackLayout>
         </controls:CenteredStack>
     </ScrollView>

@@ -31,6 +31,8 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(AppRoutes.BookingDetails, typeof(BookingDetailsPage));
         Routing.RegisterRoute(AppRoutes.EventEditor, typeof(EventEditorPage));
         Routing.RegisterRoute(AppRoutes.Attendees, typeof(AttendeesPage));
+        Routing.RegisterRoute(AppRoutes.Profile, typeof(ProfilePage));
+        Routing.RegisterRoute(AppRoutes.Settings, typeof(SettingsPage));
         Routing.RegisterRoute(AppRoutes.Notifications, typeof(NotificationsPage));
         Routing.RegisterRoute(AppRoutes.ChangePassword, typeof(ChangePasswordPage));
         Routing.RegisterRoute(AppRoutes.AdminUsers, typeof(AdminUsersPage));

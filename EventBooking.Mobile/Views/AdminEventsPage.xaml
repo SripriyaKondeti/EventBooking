@@ -8,12 +8,16 @@
              x:DataType="vm:AdminEventsViewModel"
              Shell.TabBarIsVisible="False"
              Title="All events">
+    <ContentPage.ToolbarItems>
+        <controls:NotificationsToolbarItem />
+        <controls:AccountToolbarItem />
+    </ContentPage.ToolbarItems>
     <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="24,20,24,0" RowSpacing="12" Style="{StaticResource PageGrid}">
         <Grid ColumnDefinitions="*,170" ColumnSpacing="10">
             <SearchBar Text="{Binding SearchText}" Placeholder="Search all events" SearchCommand="{Binding LoadCommand}" />
             <Picker Grid.Column="1" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}" VerticalOptions="Center" />
         </Grid>
-        <VerticalStackLayout Grid.Row="1">
+        <VerticalStackLayout Grid.Row="1" Spacing="10">
             <Label Text="Includes drafts, cancelled and past events. Tap an event to feature it, edit, cancel or see attendees." Style="{StaticResource Muted}" />
             <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
         </VerticalStackLayout>

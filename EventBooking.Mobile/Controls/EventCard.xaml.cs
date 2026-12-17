@@ -49,7 +49,8 @@ public partial class EventCard : ContentView
         };
         StatusChip.IsVisible = text is not null;
         StatusText.Text = text;
-        StatusChip.BackgroundColor = color;
+        StatusChip.BackgroundColor = StatusColorConverter.Soft(color);
+        StatusText.TextColor = StatusColorConverter.OnSoft(color);
     }
 
     private void OnTapped(object? sender, TappedEventArgs e)

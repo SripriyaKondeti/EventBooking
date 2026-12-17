@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- A list of choices over the current page (IDialogService.ChooseAsync). -->
+<controls:OverlayPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                      xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+                      x:Class="EventBooking.Mobile.Views.ActionSheetPage">
+    <Border Style="{StaticResource PopupCard}" WidthRequest="340" HorizontalOptions="Center" VerticalOptions="Center">
+        <VerticalStackLayout Spacing="2">
+            <Label x:Name="TitleLabel" Style="{StaticResource CardTitle}" FontSize="17" Margin="14,12,14,10" />
+            <BoxView Style="{StaticResource Divider}" Margin="0,0,0,6" />
+            <VerticalStackLayout x:Name="Options" Spacing="2" />
+            <BoxView Style="{StaticResource Divider}" Margin="0,6" />
+            <Button x:Name="CancelButton" Style="{StaticResource PopupClose}" Clicked="OnCancelClicked" />
+        </VerticalStackLayout>
+    </Border>
+</controls:OverlayPage>

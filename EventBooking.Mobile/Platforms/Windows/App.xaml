@@ -5,4 +5,21 @@
     xmlns:maui="using:Microsoft.Maui"
     xmlns:local="using:EventBooking.Mobile.WinUI">
 
+    <!-- Rounded inputs and dialogs, to match the cards in AppStyles.xaml. -->
+    <maui:MauiWinUIApplication.Resources>
+        <ResourceDictionary>
+            <CornerRadius x:Key="ControlCornerRadius">10</CornerRadius>
+            <CornerRadius x:Key="OverlayCornerRadius">14</CornerRadius>
+            <!-- Toolbar icons (profile, notifications) -->
+            <x:Double x:Key="AppBarButtonContentHeight">26</x:Double>
+            <!-- Icons only; the label stays as the name for screen readers. -->
+            <Style TargetType="AppBarButton">
+                <Setter Property="LabelPosition" Value="Collapsed" />
+            </Style>
+            <!-- Even, light input borders instead of the dark Windows underline (translucent: fits light and dark). -->
+            <SolidColorBrush x:Key="TextControlBorderBrush" Color="#8094A0B4" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#94A0B4" />
+        </ResourceDictionary>
+    </maui:MauiWinUIApplication.Resources>
+
 </maui:MauiWinUIApplication>

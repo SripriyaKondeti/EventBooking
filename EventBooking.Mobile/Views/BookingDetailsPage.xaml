@@ -7,6 +7,10 @@
              x:DataType="vm:BookingDetailsViewModel"
              Shell.TabBarIsVisible="False"
              Title="{Binding Title}">
+    <ContentPage.ToolbarItems>
+        <controls:NotificationsToolbarItem />
+        <controls:AccountToolbarItem />
+    </ContentPage.ToolbarItems>
     <ScrollView>
         <controls:CenteredStack Style="{StaticResource PageColumn}" ColumnWidth="720" Spacing="16">
             <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
@@ -19,8 +23,8 @@
                             <Label Text="{Binding Booking.BookingReference}" FontSize="22" FontFamily="OpenSansSemibold" TextColor="{StaticResource Ink}" CharacterSpacing="1" />
                             <Label Text="{Binding Booking.BookedAt, Converter={StaticResource LocalTime}, StringFormat='Booked on {0}'}" Style="{StaticResource Muted}" />
                         </VerticalStackLayout>
-                        <Border Grid.Column="1" Style="{StaticResource Chip}" VerticalOptions="Start" BackgroundColor="{Binding Booking.DisplayStatus, Converter={StaticResource StatusColor}}">
-                            <Label Text="{Binding Booking.DisplayStatus}" Style="{StaticResource ChipText}" />
+                        <Border Grid.Column="1" Style="{StaticResource Chip}" VerticalOptions="Start" BackgroundColor="{Binding Booking.DisplayStatus, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
+                            <Label Text="{Binding Booking.DisplayStatus}" Style="{StaticResource ChipText}" TextColor="{Binding Booking.DisplayStatus, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
                         </Border>
                     </Grid>
                 </Border>
@@ -32,7 +36,7 @@
                             <Grid.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding ViewEventCommand}" />
                             </Grid.GestureRecognizers>
-                            <Border Style="{StaticResource RowIcon}"><Label Text="🎫" Style="{StaticResource RowIconText}" /></Border>
+                            <Border Style="{StaticResource RowIcon}"><Image Source="ic_ticket.png" WidthRequest="18" HeightRequest="18" /></Border>
                             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                 <Label Text="{Binding Booking.EventTitle}" Style="{StaticResource RowTitle}" />
                                 <Label Text="View event" Style="{StaticResource Muted}" TextColor="{StaticResource Primary}" />
@@ -41,7 +45,7 @@
                         </Grid>
                         <BoxView Style="{StaticResource Divider}" Margin="70,0,0,0" />
                         <Grid Style="{StaticResource ListRow}">
-                            <Border Style="{StaticResource RowIcon}"><Label Text="📅" Style="{StaticResource RowIconText}" /></Border>
+                            <Border Style="{StaticResource RowIcon}"><Image Source="ic_calendar.png" WidthRequest="18" HeightRequest="18" /></Border>
                             <VerticalStackLayout Grid.Column="1" Grid.ColumnSpan="2" Spacing="2" VerticalOptions="Center">
                                 <Label Text="{Binding Booking.StartDateTime, Converter={StaticResource LocalTime}}" Style="{StaticResource RowTitle}" />
                                 <Label Text="{Binding Booking.EndDateTime, Converter={StaticResource LocalTime}, StringFormat='Ends {0}'}" Style="{StaticResource Muted}" />
@@ -49,7 +53,7 @@
                         </Grid>
                         <BoxView Style="{StaticResource Divider}" Margin="70,0,0,0" />
                         <Grid Style="{StaticResource ListRow}">
-                            <Border Style="{StaticResource RowIcon}"><Label Text="📍" Style="{StaticResource RowIconText}" /></Border>
+                            <Border Style="{StaticResource RowIcon}"><Image Source="ic_pin.png" WidthRequest="18" HeightRequest="18" /></Border>
                             <Label Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Booking.FullAddress}" Style="{StaticResource RowTitle}" FontFamily="OpenSansRegular" />
                         </Grid>
                     </VerticalStackLayout>
@@ -84,7 +88,7 @@
 
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <Label Text="{Binding CancelRuleText}" Style="{StaticResource Muted}" VerticalOptions="Center" />
-                    <Button Grid.Column="1" Text="✕  Cancel booking" Style="{StaticResource DangerButton}" Command="{Binding CancelBookingCommand}"
+                    <Button Grid.Column="1" Text="Cancel booking" Style="{StaticResource DangerButton}" Command="{Binding CancelBookingCommand}"
                             IsVisible="{Binding Booking.CanCancel}" AutomationId="CancelBooking" VerticalOptions="Center" />
                 </Grid>
             </VerticalStackLayout>

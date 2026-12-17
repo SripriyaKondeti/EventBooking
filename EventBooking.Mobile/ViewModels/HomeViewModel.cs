@@ -7,7 +7,7 @@ using EventBooking.Mobile.Services;
 namespace EventBooking.Mobile.ViewModels;
 
 /// <summary>
-/// Home dashboard: greeting, the user's booking summary and next booking, unread notifications,
+/// Home dashboard: greeting, the user's booking summary and next booking,
 /// category shortcuts, featured events and upcoming events.
 /// </summary>
 public partial class HomeViewModel : BaseViewModel
@@ -17,16 +17,14 @@ public partial class HomeViewModel : BaseViewModel
 
     private readonly IEventService _events;
     private readonly IBookingService _bookings;
-    private readonly INotificationService _notifications;
     private readonly IAuthService _auth;
     private readonly INavigationService _navigation;
 
-    public HomeViewModel(IEventService events, IBookingService bookings, INotificationService notifications,
+    public HomeViewModel(IEventService events, IBookingService bookings,
         IAuthService auth, INavigationService navigation)
     {
         _events = events;
         _bookings = bookings;
-        _notifications = notifications;
         _auth = auth;
         _navigation = navigation;
         Title = "Home";
@@ -53,9 +51,6 @@ public partial class HomeViewModel : BaseViewModel
     public partial BookingSummary? NextBooking { get; set; }
 
     [ObservableProperty]
-    public partial int UnreadNotifications { get; set; }
-
-    [ObservableProperty]
     public partial bool HasFeatured { get; set; }
 
     [ObservableProperty]
@@ -72,8 +67,7 @@ public partial class HomeViewModel : BaseViewModel
             var upcomingTask = _events.GetEventsAsync(new EventQuery { PageSize = UpcomingCount });
             var categoriesTask = _events.GetCategoriesAsync();
             var bookingsTask = _auth.IsSignedIn ? _bookings.GetMyBookingsAsync() : Task.FromResult<IReadOnlyList<BookingSummary>>([]);
-            var unreadTask = _auth.IsSignedIn ? _notifications.GetUnreadCountAsync() : Task.FromResult(0);
-            await Task.WhenAll(featuredTask, upcomingTask, categoriesTask, bookingsTask, unreadTask);
+            await Task.WhenAll(featuredTask, upcomingTask, categoriesTask, bookingsTask);
 
             Replace(FeaturedEvents, featuredTask.Result.Items);
             Replace(UpcomingEvents, upcomingTask.Result.Items);
@@ -88,7 +82,6 @@ public partial class HomeViewModel : BaseViewModel
                 .Where(b => b.DisplayStatus == BookingDisplayStatus.Upcoming)
                 .OrderBy(b => b.StartDateTime)
                 .FirstOrDefault();
-            UnreadNotifications = unreadTask.Result;
 
             IsEmpty = UpcomingEvents.Count == 0 && FeaturedEvents.Count == 0;
         });
@@ -112,9 +105,6 @@ public partial class HomeViewModel : BaseViewModel
 
     [RelayCommand]
     private Task OpenMyBookingsAsync() => _navigation.GoToAsync($"//{AppRoutes.MyBookings}");
-
-    [RelayCommand]
-    private Task OpenNotificationsAsync() => _navigation.GoToAsync(AppRoutes.Notifications);
 
     [RelayCommand]
     private Task ExploreAllAsync() => _navigation.GoToAsync($"//{AppRoutes.Explore}");

@@ -10,7 +10,7 @@ namespace EventBooking.Tests.Mobile;
 public class HomeViewModelTests
 {
     [Fact]
-    public async Task Shows_booking_summary_next_booking_and_unread_count()
+    public async Task Shows_booking_summary_and_next_booking()
     {
         var events = Substitute.For<IEventService>();
         events.GetEventsAsync(Arg.Any<EventQuery>()).Returns(new PagedResult<EventSummary>([], 1, 10, 0, 0, false));
@@ -23,19 +23,16 @@ public class HomeViewModelTests
             TestData.Summary(3, BookingDisplayStatus.Completed, -5),
             TestData.Summary(4, BookingDisplayStatus.Cancelled, 9),
         ]);
-        var notifications = Substitute.For<INotificationService>();
-        notifications.GetUnreadCountAsync().Returns(4);
         var auth = Substitute.For<IAuthService>();
         auth.IsSignedIn.Returns(true);
         auth.CurrentUser.Returns(new UserInfo(1, "Priya Sharma", "p@example.com", null, UserRole.User));
 
-        var sut = new HomeViewModel(events, bookings, notifications, auth, Substitute.For<INavigationService>());
+        var sut = new HomeViewModel(events, bookings, auth, Substitute.For<INavigationService>());
         await sut.LoadCommand.ExecuteAsync(null);
 
         Assert.Equal("Hi, Priya", sut.Greeting);
         Assert.Equal((2, 1, 1), (sut.UpcomingBookings, sut.CompletedBookings, sut.CancelledBookings));
         Assert.Equal(2, sut.NextBooking!.BookingId); // the soonest upcoming one
-        Assert.Equal(4, sut.UnreadNotifications);
         Assert.Single(sut.Categories);
         await events.Received().GetEventsAsync(Arg.Is<EventQuery>(q => q.IsFeatured == true));
     }
@@ -45,7 +42,7 @@ public class HomeViewModelTests
     {
         var navigation = Substitute.For<INavigationService>();
         var sut = new HomeViewModel(Substitute.For<IEventService>(), Substitute.For<IBookingService>(),
-            Substitute.For<INotificationService>(), Substitute.For<IAuthService>(), navigation);
+            Substitute.For<IAuthService>(), navigation);
 
         await sut.OpenCategoryCommand.ExecuteAsync(new EventCategory(3, "Music", null, null));
 
@@ -311,7 +308,7 @@ public class ProfileViewModelTests
     [InlineData("Priya", "+91 98765 43210", null)]
     public void Validates_name_and_phone(string name, string? phone, string? expected)
     {
-        var sut = new ProfileViewModel(_auth, Substitute.For<INavigationService>(), Substitute.For<IDialogService>(), Substitute.For<INotificationService>())
+        var sut = new ProfileViewModel(_auth)
         {
             FullName = name,
             PhoneNumber = phone,
@@ -323,7 +320,7 @@ public class ProfileViewModelTests
     public async Task Save_sends_trimmed_values_and_leaves_edit_mode()
     {
         _auth.UpdateProfileAsync(Arg.Any<UpdateProfileRequest>()).Returns(User with { FullName = "Priya S" });
-        var sut = new ProfileViewModel(_auth, Substitute.For<INavigationService>(), Substitute.For<IDialogService>(), Substitute.For<INotificationService>())
+        var sut = new ProfileViewModel(_auth)
         {
             IsEditing = true,
             FullName = "  Priya S ",
@@ -336,19 +333,104 @@ public class ProfileViewModelTests
         Assert.False(sut.IsEditing);
         Assert.Equal("Profile saved.", sut.SuccessMessage);
     }
+}
+
+public class NotificationBellViewModelTests
+{
+    private readonly IAuthService _auth = Substitute.For<IAuthService>();
+    private readonly INotificationService _notifications = Substitute.For<INotificationService>();
+    private readonly INavigationService _navigation = Substitute.For<INavigationService>();
 
     [Fact]
-    public async Task Logout_asks_first_then_opens_login()
+    public async Task Shows_the_unread_count_and_keeps_it_when_offline()
     {
-        var dialogs = Substitute.For<IDialogService>();
-        dialogs.ConfirmAsync(default!, default!, default!, default!).ReturnsForAnyArgs(true);
-        var navigation = Substitute.For<INavigationService>();
-        var sut = new ProfileViewModel(_auth, navigation, dialogs, Substitute.For<INotificationService>());
+        _auth.IsSignedIn.Returns(true);
+        _notifications.GetUnreadCountAsync().Returns(_ => 4, _ => throw new ApiException("Offline"));
+        var sut = new NotificationBellViewModel(_auth, _notifications, _navigation);
+
+        await sut.RefreshCommand.ExecuteAsync(null);
+        await sut.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal(4, sut.UnreadCount);
+    }
+
+    [Fact]
+    public async Task Signed_out_shows_no_unread_and_does_not_call_the_api()
+    {
+        var sut = new NotificationBellViewModel(_auth, _notifications, _navigation) { UnreadCount = 4 };
+
+        await sut.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, sut.UnreadCount);
+        await _notifications.DidNotReceiveWithAnyArgs().GetUnreadCountAsync();
+    }
+
+    [Fact]
+    public async Task Opens_notifications()
+    {
+        await new NotificationBellViewModel(_auth, _notifications, _navigation).OpenCommand.ExecuteAsync(null);
+
+        await _navigation.Received(1).GoToAsync("notifications");
+    }
+}
+
+public class AccountMenuViewModelTests
+{
+    private static readonly UserInfo User = new(1, "Priya Sharma", "p@example.com", null, UserRole.User);
+    private readonly IAuthService _auth = Substitute.For<IAuthService>();
+    private readonly INavigationService _navigation = Substitute.For<INavigationService>();
+    private readonly IDialogService _dialogs = Substitute.For<IDialogService>();
+
+    private AccountMenuViewModel Create(AccountMenuChoice? choice)
+    {
+        _auth.CurrentUser.Returns(User);
+        _dialogs.ShowAccountMenuAsync(default!).ReturnsForAnyArgs(choice);
+        return new AccountMenuViewModel(_auth, _navigation, _dialogs);
+    }
+
+    [Theory]
+    [InlineData(AccountMenuChoice.Profile, "profile")]
+    [InlineData(AccountMenuChoice.Settings, "settings")]
+    public async Task Opens_the_chosen_page(AccountMenuChoice choice, string route)
+    {
+        await Create(choice).OpenCommand.ExecuteAsync(null);
+
+        await _navigation.Received(1).GoToAsync(route);
+        await _auth.DidNotReceive().LogoutAsync();
+    }
+
+    [Fact]
+    public async Task Closing_the_menu_does_nothing()
+    {
+        await Create(null).OpenCommand.ExecuteAsync(null);
+
+        await _navigation.DidNotReceiveWithAnyArgs().GoToAsync(default!);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Sign_out_asks_first(bool confirmed)
+    {
+        var sut = Create(AccountMenuChoice.SignOut);
+        _dialogs.ConfirmAsync(default!, default!, default!, default!).ReturnsForAnyArgs(confirmed);
+
+        await sut.OpenCommand.ExecuteAsync(null);
+
+        await _auth.Received(confirmed ? 1 : 0).LogoutAsync();
+        await _navigation.Received(confirmed ? 1 : 0).GoToAsync("//login");
+    }
+
+    [Fact]
+    public async Task Settings_can_sign_out_too()
+    {
+        _dialogs.ConfirmAsync(default!, default!, default!, default!).ReturnsForAnyArgs(true);
+        var sut = new SettingsViewModel(new AppDetails("1.0 (1)", "PC", "Windows"), _auth, _navigation, _dialogs);
 
         await sut.LogoutCommand.ExecuteAsync(null);
 
         await _auth.Received(1).LogoutAsync();
-        await navigation.Received(1).GoToAsync("//login");
+        await _navigation.Received(1).GoToAsync("//login");
     }
 }
 

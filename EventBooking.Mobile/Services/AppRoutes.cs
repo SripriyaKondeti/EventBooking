@@ -8,7 +8,6 @@ public static class AppRoutes
     public const string Explore = "explore";
     public const string MyBookings = "mybookings";
     public const string OrganizerDashboard = "organizer";
-    public const string Profile = "profile";
     public const string AdminDashboard = "admin";
 
     // Auth
@@ -16,6 +15,8 @@ public static class AppRoutes
     public const string Register = "register";
 
     // Pushed pages
+    public const string Profile = "profile";
+    public const string Settings = "settings";
     public const string EventDetails = "eventdetails";
     public const string Booking = "booking";
     public const string BookingConfirmation = "bookingconfirmation";

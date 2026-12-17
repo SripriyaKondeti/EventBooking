@@ -8,6 +8,10 @@
              x:DataType="vm:AttendeesViewModel"
              Shell.TabBarIsVisible="False"
              Title="{Binding Title}">
+    <ContentPage.ToolbarItems>
+        <controls:NotificationsToolbarItem />
+        <controls:AccountToolbarItem />
+    </ContentPage.ToolbarItems>
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
         <controls:CenteredGrid Padding="24,0">
             <CollectionView ItemsSource="{Binding Attendees}">
@@ -87,8 +91,8 @@
                                         </Label.FormattedText>
                                     </Label>
                                 </VerticalStackLayout>
-                                <Border Grid.Column="2" Style="{StaticResource Chip}" VerticalOptions="Center" BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}}">
-                                    <Label Text="{Binding Status}" Style="{StaticResource ChipText}" FontSize="11" />
+                                <Border Grid.Column="2" Style="{StaticResource Chip}" VerticalOptions="Center" BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
+                                    <Label Text="{Binding Status}" Style="{StaticResource ChipText}" TextColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=text}" FontSize="11" />
                                 </Border>
                             </Grid>
                         </Border>

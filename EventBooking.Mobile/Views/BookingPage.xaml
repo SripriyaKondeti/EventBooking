@@ -13,7 +13,7 @@
             <Border Style="{StaticResource Card}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
                     <Border Style="{StaticResource RowIcon}" WidthRequest="44" HeightRequest="44" StrokeShape="RoundRectangle 12">
-                        <Label Text="🎟" Style="{StaticResource RowIconText}" FontSize="20" />
+                        <Image Source="ic_ticket.png" WidthRequest="22" HeightRequest="22" />
                     </Border>
                     <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                         <Label Text="{Binding Event.Title}" Style="{StaticResource CardTitle}" />
@@ -75,7 +75,7 @@
                             <Label Text="Total" Style="{StaticResource Muted}" />
                             <Label Text="{Binding TotalText}" FontSize="22" FontFamily="OpenSansSemibold" TextColor="{StaticResource Ink}" />
                         </VerticalStackLayout>
-                        <Button Grid.Column="1" Text="✓  Confirm booking" Command="{Binding ConfirmBookingCommand}" IsEnabled="{Binding IsNotBusy}"
+                        <Button Grid.Column="1" Text="Confirm booking" Command="{Binding ConfirmBookingCommand}" IsEnabled="{Binding IsNotBusy}"
                                 AutomationId="ConfirmBooking" VerticalOptions="Center" />
                     </Grid>
                 </VerticalStackLayout>

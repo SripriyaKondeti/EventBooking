@@ -7,12 +7,16 @@
              x:Class="EventBooking.Mobile.Views.ExplorePage"
              x:DataType="vm:ExploreViewModel"
              Title="{Binding Title}">
+    <ContentPage.ToolbarItems>
+        <controls:NotificationsToolbarItem />
+        <controls:AccountToolbarItem />
+    </ContentPage.ToolbarItems>
 
     <controls:CenteredGrid RowDefinitions="Auto,Auto,Auto,*" Padding="24,20,24,0" RowSpacing="14" Style="{StaticResource PageGrid}">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
             <SearchBar Text="{Binding SearchText}" Placeholder="Search events by name or keyword"
                        SearchCommand="{Binding SearchCommand}" />
-            <Button Grid.Column="1" Text="⚙  Filters" Style="{StaticResource OutlineButton}" Command="{Binding ToggleFiltersCommand}" VerticalOptions="Center" />
+            <Button Grid.Column="1" Text="Filters" Style="{StaticResource OutlineButton}" Command="{Binding ToggleFiltersCommand}" VerticalOptions="Center" />
         </Grid>
 
         <!-- Filters -->
@@ -80,7 +84,7 @@
                 </CollectionView.ItemsLayout>
                 <CollectionView.EmptyView>
                     <VerticalStackLayout Padding="24,48" Spacing="8" IsVisible="{Binding IsEmpty}">
-                        <Label Text="🔍" FontSize="36" HorizontalTextAlignment="Center" />
+                        <Image Source="ic_search.png" WidthRequest="36" HeightRequest="36" />
                         <Label Text="No events match your search." HorizontalTextAlignment="Center" FontFamily="OpenSansSemibold" />
                         <Label Text="Try another keyword, date or city, or clear the filters." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
                         <Button Text="Clear filters" Style="{StaticResource OutlineButton}" Command="{Binding ClearFiltersCommand}" HorizontalOptions="Center" Margin="0,6,0,0" />

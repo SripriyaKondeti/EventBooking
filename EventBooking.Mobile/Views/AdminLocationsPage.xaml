@@ -8,6 +8,10 @@
              x:DataType="vm:AdminLocationsViewModel"
              Shell.TabBarIsVisible="False"
              Title="Venues">
+    <ContentPage.ToolbarItems>
+        <controls:NotificationsToolbarItem />
+        <controls:AccountToolbarItem />
+    </ContentPage.ToolbarItems>
     <controls:CenteredGrid Padding="24,0">
         <CollectionView ItemsSource="{Binding Locations}">
             <CollectionView.Header>
@@ -25,7 +29,7 @@
                             </Grid>
                             <HorizontalStackLayout Spacing="10" HorizontalOptions="End" Margin="0,4,0,0">
                                 <Button Text="＋  New" Style="{StaticResource OutlineButton}" Command="{Binding NewCommand}" />
-                                <Button Text="✓  Save" Command="{Binding SaveCommand}" />
+                                <Button Text="Save" Command="{Binding SaveCommand}" />
                             </HorizontalStackLayout>
                         </VerticalStackLayout>
                     </Border>
@@ -37,7 +41,7 @@
                 <DataTemplate x:DataType="m:AdminLocation">
                     <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,8">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                            <Border Style="{StaticResource RowIcon}"><Label Text="📍" Style="{StaticResource RowIconText}" /></Border>
+                            <Border Style="{StaticResource RowIcon}"><Image Source="ic_pin.png" WidthRequest="18" HeightRequest="18" /></Border>
                             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
                                 <Label Text="{Binding DisplayName}" Style="{StaticResource CardTitle}" FontSize="15" />
                                 <Label Style="{StaticResource Muted}">
@@ -50,7 +54,7 @@
                                     </Label.FormattedText>
                                 </Label>
                             </VerticalStackLayout>
-                            <Button Grid.Column="2" Text="✏️  Edit" Style="{StaticResource OutlineButton}" VerticalOptions="Center"
+                            <Button Grid.Column="2" Text="Edit" Style="{StaticResource OutlineButton}" VerticalOptions="Center"
                                     Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:AdminLocationsViewModel}}, x:DataType=vm:AdminLocationsViewModel}"
                                     CommandParameter="{Binding .}" />
                             <Button Grid.Column="3" Style="{StaticResource SecondaryButton}" VerticalOptions="Center"

@@ -24,6 +24,5 @@
         <Tab Title="Admin" IsVisible="{Binding IsAdmin}">
             <ShellContent Route="admin" ContentTemplate="{DataTemplate views:AdminDashboardPage}" />
         </Tab>
-        <ShellContent Title="Profile" Route="profile" ContentTemplate="{DataTemplate views:ProfilePage}" />
     </TabBar>
 </Shell>

@@ -1,3 +1,4 @@
+using EventBooking.Mobile.Controls;
 using EventBooking.Mobile.ViewModels;
 
 namespace EventBooking.Mobile.Views;
@@ -16,6 +17,6 @@ public partial class OrganizerDashboardPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        _viewModel.LoadCommand.Execute(null);
+        if (!OverlayPage.IsClosing) _viewModel.LoadCommand.Execute(null);
     }
 }

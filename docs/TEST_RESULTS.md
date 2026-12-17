@@ -33,6 +33,7 @@ Each data row of a theory counts as one test; the areas add up to 249.
 | TokenRefreshTests | Refresh 30 s before expiry, one refresh shared by parallel requests, refresh after a 401 then retry, session ends when the refresh token is rejected, kept on network errors |
 | MobileAuthServiceTests | Login saves the session, restoring at startup (expired refresh token, offline, role changed by an admin, deactivated account), logout works even if the API is down, password change stores new tokens |
 | LoginViewModelTests, ChangePasswordViewModelTests, ProfileViewModelTests | Input validation messages, success and failure states |
+| AccountMenuViewModelTests | Profile icon menu opens details or settings; sign out asks first |
 | HomeViewModelTests | Booking summary, next booking, unread count, category shortcut opens Explore filtered |
 | ExploreViewModelTests | "Any" filters, venue overrides city, local date ranges converted to UTC (today, weekend, custom), invalid custom range, sorting, paging |
 | EventDetailsViewModelTests | Booking status text explains why booking is closed (sold out, started, cancelled), Book now disabled when already booked, only the owner or an admin can manage |

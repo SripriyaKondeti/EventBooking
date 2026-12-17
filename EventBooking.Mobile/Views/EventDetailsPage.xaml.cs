@@ -1,3 +1,4 @@
+using EventBooking.Mobile.Controls;
 using EventBooking.Mobile.ViewModels;
 
 namespace EventBooking.Mobile.Views;
@@ -17,7 +18,7 @@ public partial class EventDetailsPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        if (_appeared) _viewModel.LoadCommand.Execute(null);
+        if (_appeared && !OverlayPage.IsClosing) _viewModel.LoadCommand.Execute(null);
         _appeared = true;
     }
 }

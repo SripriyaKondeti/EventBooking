@@ -9,7 +9,8 @@
              Title="{Binding Title}">
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="{Binding UnreadNotifications, StringFormat='Alerts ({0})'}" Command="{Binding OpenNotificationsCommand}" />
+        <controls:NotificationsToolbarItem />
+        <controls:AccountToolbarItem />
     </ContentPage.ToolbarItems>
 
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
@@ -91,7 +92,7 @@
                 <CollectionView ItemsSource="{Binding FeaturedEvents}" ItemsLayout="HorizontalList" HeightRequest="244" IsVisible="{Binding HasFeatured}">
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="m:EventSummary">
-                            <Border Style="{StaticResource Card}" Padding="0" WidthRequest="280" Margin="0,4,14,8">
+                            <Border Style="{StaticResource TapCard}" Padding="0" WidthRequest="280" Margin="0,4,14,8">
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Command="{Binding OpenEventCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, x:DataType=vm:HomeViewModel}"
                                                           CommandParameter="{Binding .}" />

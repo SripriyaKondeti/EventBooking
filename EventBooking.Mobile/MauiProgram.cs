@@ -1,4 +1,5 @@
 using System.Reflection;
+using EventBooking.Mobile.Controls;
 using EventBooking.Mobile.Converters;
 using EventBooking.Mobile.Services;
 using EventBooking.Mobile.Services.Api;
@@ -28,6 +29,8 @@ public static class MauiProgram
         {
             if (settings is not null) builder.Configuration.AddJsonStream(settings);
         }
+
+        MenuButton.ConfigureHandler();
 
         builder.Services
             .AddApi(builder.Configuration)
@@ -87,7 +90,17 @@ public static class MauiProgram
         services.AddSingleton<INotificationService, NotificationService>();
         services.AddSingleton<IAdminService, AdminService>();
 
+        services.AddSingleton(_ => new AppDetails(
+            $"{AppInfo.VersionString} ({AppInfo.BuildString})",
+            // Many models already start with the maker's name ("HP ProDesk").
+            DeviceInfo.Model.StartsWith(DeviceInfo.Manufacturer, StringComparison.OrdinalIgnoreCase)
+                ? DeviceInfo.Model
+                : $"{DeviceInfo.Manufacturer} {DeviceInfo.Model}".Trim(),
+            $"{(DeviceInfo.Platform == DevicePlatform.WinUI ? "Windows" : DeviceInfo.Platform)} {DeviceInfo.VersionString}"));
+
         services.AddSingleton<AppShellViewModel>();
+        services.AddSingleton<AccountMenuViewModel>();
+        services.AddSingleton<NotificationBellViewModel>();
         services.AddSingleton<AppShell>();
         return services;
     }
@@ -107,6 +120,7 @@ public static class MauiProgram
         services.AddTransient<EventEditorViewModel>();
         services.AddTransient<AttendeesViewModel>();
         services.AddTransient<ProfileViewModel>();
+        services.AddTransient<SettingsViewModel>();
         services.AddTransient<ChangePasswordViewModel>();
         services.AddTransient<NotificationsViewModel>();
         services.AddTransient<AdminDashboardViewModel>();
@@ -133,6 +147,7 @@ public static class MauiProgram
         services.AddTransient<EventEditorPage>();
         services.AddTransient<AttendeesPage>();
         services.AddTransient<ProfilePage>();
+        services.AddTransient<SettingsPage>();
         services.AddTransient<ChangePasswordPage>();
         services.AddTransient<NotificationsPage>();
         services.AddTransient<AdminDashboardPage>();

@@ -12,6 +12,7 @@
     <conv:MoneyConverter x:Key="Money" />
     <conv:EnumToTextConverter x:Key="EnumText" />
     <conv:StatusColorConverter x:Key="StatusColor" />
+    <conv:BellIconConverter x:Key="BellIcon" />
     <conv:ImageUrlConverter x:Key="ImageUrl" />
     <conv:InitialsConverter x:Key="Initials" />
 
@@ -41,6 +42,67 @@
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark=#141C2B}" />
         <Setter Property="Shadow">
             <Shadow Brush="#0F172A" Offset="0,2" Radius="10" Opacity="0.05" />
+        </Setter>
+    </Style>
+
+    <!-- Pop-ups (action sheet, account menu) -->
+    <Style x:Key="PopupCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="Shadow">
+            <Shadow Brush="#0F172A" Offset="0,8" Radius="28" Opacity="0.18" />
+        </Setter>
+    </Style>
+
+    <Style x:Key="MenuRow" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Ink}, Dark=#F1F5F9}" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+        <Setter Property="HorizontalOptions" Value="Fill" />
+        <Setter Property="ContentLayout" Value="Left,12" />
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#1D2847}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#D9E0FF, Dark=#2A3A66}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+    </Style>
+
+    <!-- The Close button at the bottom of a pop-up -->
+    <Style x:Key="PopupClose" TargetType="Button" BasedOn="{StaticResource MenuRow}">
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkMuted}, Dark={StaticResource Gray300}}" />
+    </Style>
+
+    <!-- A card that can be tapped: highlighted while the pointer is over it -->
+    <Style x:Key="TapCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F8F9FF, Dark=#1B2536}" />
+                            <Setter Property="Stroke" Value="{AppThemeBinding Light=#A9B6FF, Dark=#4A5FB0}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
         </Setter>
     </Style>
 
@@ -112,6 +174,19 @@
         <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Hairline}, Dark=#253046}" />
         <Setter Property="StrokeShape" Value="RoundRectangle 14" />
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark=#141C2B}" />
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F8F9FF, Dark=#1B2536}" />
+                            <Setter Property="Stroke" Value="{AppThemeBinding Light=#A9B6FF, Dark=#4A5FB0}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
     </Style>
 
     <!-- Segmented control (e.g. Upcoming / Completed / Cancelled) -->

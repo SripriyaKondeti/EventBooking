@@ -5,29 +5,44 @@
              xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
              x:Class="EventBooking.Mobile.Views.ProfilePage"
              x:DataType="vm:ProfileViewModel"
+             Shell.TabBarIsVisible="False"
              Title="{Binding Title}">
     <ScrollView>
         <controls:CenteredStack Style="{StaticResource PageColumn}" ColumnWidth="720">
             <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
 
-            <!-- Identity -->
-            <Border Style="{StaticResource Card}" IsVisible="{Binding IsEditing, Converter={StaticResource Not}}">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18">
-                    <Border Style="{StaticResource Avatar}" VerticalOptions="Center">
-                        <Label Text="{Binding User.FullName, Converter={StaticResource Initials}}" Style="{StaticResource AvatarText}" />
-                    </Border>
-                    <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
-                        <HorizontalStackLayout Spacing="10">
-                            <Label Text="{Binding User.FullName}" FontSize="21" FontFamily="OpenSansSemibold" TextColor="{StaticResource Ink}" VerticalOptions="Center" />
-                            <Border Style="{StaticResource Chip}" BackgroundColor="{Binding User.Role, Converter={StaticResource StatusColor}}" VerticalOptions="Center">
-                                <Label Text="{Binding User.Role}" Style="{StaticResource ChipText}" FontSize="11" />
+            <!-- Details -->
+            <Border Style="{StaticResource Card}" Padding="0" IsVisible="{Binding IsEditing, Converter={StaticResource Not}}">
+                <VerticalStackLayout>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18" Padding="20">
+                        <Border Style="{StaticResource Avatar}" VerticalOptions="Center">
+                            <Label Text="{Binding User.FullName, Converter={StaticResource Initials}}" Style="{StaticResource AvatarText}" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                            <Label Text="{Binding User.FullName}" Style="{StaticResource CardTitle}" FontSize="20" />
+                            <Border Style="{StaticResource Chip}" BackgroundColor="{Binding User.Role, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
+                                <Label Text="{Binding User.Role}" Style="{StaticResource ChipText}" TextColor="{Binding User.Role, Converter={StaticResource StatusColor}, ConverterParameter=text}" FontSize="11" />
                             </Border>
-                        </HorizontalStackLayout>
-                        <Label Text="{Binding User.Email}" Style="{StaticResource Muted}" FontSize="14" />
-                        <Label Text="{Binding User.PhoneNumber, TargetNullValue='No phone number added'}" Style="{StaticResource Muted}" FontSize="14" />
-                    </VerticalStackLayout>
-                    <Button Grid.Column="2" Text="✏️  Edit" Style="{StaticResource OutlineButton}" Command="{Binding EditCommand}" VerticalOptions="Center" />
-                </Grid>
+                        </VerticalStackLayout>
+                        <Button Grid.Column="2" Text="Edit" Style="{StaticResource OutlineButton}" Command="{Binding EditCommand}" VerticalOptions="Center" />
+                    </Grid>
+                    <BoxView Style="{StaticResource Divider}" />
+                    <Grid Style="{StaticResource ListRow}">
+                        <Border Style="{StaticResource RowIcon}"><Image Source="ic_mail.png" WidthRequest="18" HeightRequest="18" /></Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                            <Label Text="Email" Style="{StaticResource Muted}" FontSize="12" />
+                            <Label Text="{Binding User.Email}" Style="{StaticResource RowTitle}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                    <BoxView Style="{StaticResource Divider}" />
+                    <Grid Style="{StaticResource ListRow}">
+                        <Border Style="{StaticResource RowIcon}"><Image Source="ic_phone.png" WidthRequest="18" HeightRequest="18" /></Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                            <Label Text="Phone" Style="{StaticResource Muted}" FontSize="12" />
+                            <Label Text="{Binding User.PhoneNumber, TargetNullValue='Not added'}" Style="{StaticResource RowTitle}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </VerticalStackLayout>
             </Border>
 
             <!-- Edit -->
@@ -45,42 +60,6 @@
                     </HorizontalStackLayout>
                 </VerticalStackLayout>
             </Border>
-
-            <!-- Account -->
-            <Label Text="ACCOUNT" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" Margin="4,8,0,0" />
-            <Border Style="{StaticResource Card}" Padding="0">
-                <VerticalStackLayout>
-                    <Grid Style="{StaticResource ListRow}">
-                        <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding OpenNotificationsCommand}" />
-                        </Grid.GestureRecognizers>
-                        <Border Style="{StaticResource RowIcon}">
-                            <Label Text="🔔" Style="{StaticResource RowIconText}" />
-                        </Border>
-                        <Label Grid.Column="1" Text="Notifications" Style="{StaticResource RowTitle}" />
-                        <HorizontalStackLayout Grid.Column="2" Spacing="10">
-                            <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource Primary}" VerticalOptions="Center">
-                                <Label Text="{Binding UnreadNotifications, StringFormat='{0} unread'}" Style="{StaticResource ChipText}" FontSize="11" />
-                            </Border>
-                            <Label Style="{StaticResource Chevron}" />
-                        </HorizontalStackLayout>
-                    </Grid>
-                    <BoxView Style="{StaticResource Divider}" Margin="70,0,0,0" />
-                    <Grid Style="{StaticResource ListRow}">
-                        <Grid.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding ChangePasswordCommand}" />
-                        </Grid.GestureRecognizers>
-                        <Border Style="{StaticResource RowIcon}">
-                            <Label Text="🔒" Style="{StaticResource RowIconText}" />
-                        </Border>
-                        <Label Grid.Column="1" Text="Change password" Style="{StaticResource RowTitle}" />
-                        <Label Grid.Column="2" Style="{StaticResource Chevron}" />
-                    </Grid>
-                </VerticalStackLayout>
-            </Border>
-
-            <Button Text="↪  Sign out" Style="{StaticResource DangerButton}" Command="{Binding LogoutCommand}" AutomationId="SignOut"
-                    HorizontalOptions="Start" Margin="0,8,0,0" />
         </controls:CenteredStack>
     </ScrollView>
 </ContentPage>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The menu under the profile icon: who is signed in, and links to details, settings and sign out. -->
+<controls:OverlayPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                      xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                      xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+                      xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+                      x:Class="EventBooking.Mobile.Views.AccountMenuPage"
+                      x:DataType="m:UserInfo">
+    <Border Style="{StaticResource PopupCard}" WidthRequest="300" HorizontalOptions="End" VerticalOptions="Start" Margin="16,56,16,16">
+        <VerticalStackLayout Spacing="2">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="12,12,12,14">
+                <Border Style="{StaticResource Avatar}" WidthRequest="44" HeightRequest="44" StrokeShape="RoundRectangle 22" VerticalOptions="Center">
+                    <Label Text="{Binding FullName, Converter={StaticResource Initials}}" Style="{StaticResource AvatarText}" FontSize="16" />
+                </Border>
+                <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                    <Label Text="{Binding FullName}" Style="{StaticResource CardTitle}" FontSize="15" MaxLines="1" />
+                    <Label Text="{Binding Email}" Style="{StaticResource Muted}" FontSize="12" LineBreakMode="TailTruncation" />
+                    <Label Text="{Binding Role}" Style="{StaticResource Muted}" FontSize="12" />
+                </VerticalStackLayout>
+            </Grid>
+            <BoxView Style="{StaticResource Divider}" Margin="0,0,0,6" />
+            <controls:MenuButton Text="View details" ImageSource="ic_user.png" Style="{StaticResource MenuRow}" AutomationId="MenuProfile" Clicked="OnProfileClicked" />
+            <controls:MenuButton Text="Settings" ImageSource="ic_settings.png" Style="{StaticResource MenuRow}" AutomationId="MenuSettings" Clicked="OnSettingsClicked" />
+            <BoxView Style="{StaticResource Divider}" Margin="0,6" />
+            <controls:MenuButton Text="Sign out" ImageSource="ic_logout.png" Style="{StaticResource MenuRow}" TextColor="{StaticResource Danger}" AutomationId="SignOut" Clicked="OnSignOutClicked" />
+        </VerticalStackLayout>
+    </Border>
+</controls:OverlayPage>

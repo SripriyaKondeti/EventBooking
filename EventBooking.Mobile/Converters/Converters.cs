@@ -99,7 +99,10 @@ public sealed partial class EnumToTextConverter : IValueConverter
     private static partial Regex SplitWords();
 }
 
-/// <summary>Colour for a status chip (booking, event, user active, unread).</summary>
+/// <summary>
+/// Colour for a status (booking, event, role, active). Chips use parameter "soft" for the background
+/// and "text" for the label: a light tint with coloured text, or a solid chip with white text in dark mode.
+/// </summary>
 public sealed class StatusColorConverter : IValueConverter
 {
     public static readonly Color Green = Color.FromArgb("#1B873F");
@@ -108,7 +111,21 @@ public sealed class StatusColorConverter : IValueConverter
     public static readonly Color Amber = Color.FromArgb("#B26A00");
     public static readonly Color Purple = Color.FromArgb("#512BD4");
 
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    public static readonly Color Blue = Color.FromArgb("#2F46D8");
+
+    public static Color Soft(Color color) => IsDark ? color : color.WithAlpha(0.11f);
+    public static Color OnSoft(Color color) => IsDark ? Colors.White : color;
+
+    private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => parameter switch
+    {
+        "soft" => Soft(ColorOf(value)),
+        "text" => OnSoft(ColorOf(value)),
+        _ => ColorOf(value),
+    };
+
+    private static Color ColorOf(object? value) => value switch
     {
         BookingDisplayStatus.Upcoming => Green,
         BookingDisplayStatus.Completed => Grey,
@@ -118,7 +135,7 @@ public sealed class StatusColorConverter : IValueConverter
         EventStatus.Published => Green,
         EventStatus.Draft => Amber,
         EventStatus.Cancelled => Red,
-        UserRole.Admin => Red,
+        UserRole.Admin => Blue,
         UserRole.Organizer => Purple,
         UserRole.User => Grey,
         true => Green,
@@ -178,6 +195,16 @@ public sealed class InitialsConverter : IValueConverter
             _ => (parts[0][..1] + parts[^1][..1]).ToUpperInvariant()
         };
     }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Toolbar bell: with a dot when there are unread notifications.</summary>
+public sealed class BellIconConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        ImageSource.FromFile(value is > 0 ? "ic_bell_bar_dot.png" : "ic_bell_bar.png");
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
