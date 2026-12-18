@@ -13,16 +13,29 @@
     <ShellContent Route="startup" ContentTemplate="{DataTemplate views:StartupPage}" />
     <ShellContent Route="login" ContentTemplate="{DataTemplate views:LoginPage}" />
 
-    <!-- Main app. Organizer and Admin tabs only for those roles (the API enforces the same rules). -->
+    <!--
+        Main app. Each role has its own Home (the API enforces the same rules):
+          User:      Home, Explore, My bookings
+          Organizer: Home (organizer dashboard), My events, Explore
+          Admin:     Home (admin dashboard), My events, Explore
+        Login and start-up open the right Home with AppRoutes.HomeFor(role).
+    -->
     <TabBar>
-        <ShellContent Title="Home" Route="home" ContentTemplate="{DataTemplate views:HomePage}" />
-        <ShellContent Title="Explore" Route="explore" ContentTemplate="{DataTemplate views:ExplorePage}" />
-        <ShellContent Title="My bookings" Route="mybookings" ContentTemplate="{DataTemplate views:MyBookingsPage}" />
-        <Tab Title="Organizer" IsVisible="{Binding IsOrganizer}">
+        <Tab Title="Home" IsVisible="{Binding IsAdmin}">
+            <ShellContent Route="admin" ContentTemplate="{DataTemplate views:AdminDashboardPage}" />
+        </Tab>
+        <Tab Title="Home" IsVisible="{Binding IsOrganizerRole}">
             <ShellContent Route="organizer" ContentTemplate="{DataTemplate views:OrganizerDashboardPage}" />
         </Tab>
-        <Tab Title="Admin" IsVisible="{Binding IsAdmin}">
-            <ShellContent Route="admin" ContentTemplate="{DataTemplate views:AdminDashboardPage}" />
+        <Tab Title="My events" IsVisible="{Binding IsOrganizer}">
+            <ShellContent Route="myevents" ContentTemplate="{DataTemplate views:MyEventsPage}" />
+        </Tab>
+        <Tab Title="Home" IsVisible="{Binding IsAttendee}">
+            <ShellContent Route="home" ContentTemplate="{DataTemplate views:HomePage}" />
+        </Tab>
+        <ShellContent Title="Explore" Route="explore" ContentTemplate="{DataTemplate views:ExplorePage}" />
+        <Tab Title="My bookings" IsVisible="{Binding IsAttendee}">
+            <ShellContent Route="mybookings" ContentTemplate="{DataTemplate views:MyBookingsPage}" />
         </Tab>
     </TabBar>
 </Shell>

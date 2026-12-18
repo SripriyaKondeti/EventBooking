@@ -50,4 +50,8 @@ internal static class TestData
     public static BookingSummary Summary(int id, BookingDisplayStatus status, int daysFromNow) => new(
         id, $"EB-REF-{id}", 7, "Tech Summit", null, "Hyderabad", "HITEX", DateTime.UtcNow.AddDays(daysFromNow),
         1, 250m, status == BookingDisplayStatus.Cancelled ? BookingStatus.Cancelled : BookingStatus.Confirmed, status);
+
+    public static EventSummary EventSummary(int id, DateTime startUtc) => new(
+        id, $"Event {id}", null, "Music", "Hyderabad", "HITEX", startUtc, startUtc.AddHours(3),
+        250m, 100, 60, EventStatus.Published, IsFeatured: false, IsCompleted: false);
 }

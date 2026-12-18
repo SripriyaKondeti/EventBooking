@@ -42,5 +42,14 @@ public enum NotificationType
     BookingConfirmed,
     BookingCancelled,
     EventUpdated,
-    EventCancelled
+    EventCancelled,
+    PasswordResetRequested,
+    PasswordReset
+}
+
+public enum PasswordResetStatus
+{
+    Pending = 1,
+    Completed = 2,
+    Rejected = 3
 }

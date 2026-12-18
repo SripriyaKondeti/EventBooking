@@ -72,7 +72,9 @@ public partial class NotificationsViewModel : BaseViewModel
             if (!ok) return;
         }
 
-        if (item.BookingId is int bookingId)
+        if (item.Type == NotificationType.PasswordResetRequested)
+            await _navigation.GoToAsync(AppRoutes.AdminPasswordResets);
+        else if (item.BookingId is int bookingId)
             await _navigation.GoToAsync(AppRoutes.BookingDetails, new Dictionary<string, object> { [NavParams.BookingId] = bookingId });
         else if (item.EventId is int eventId)
             await _navigation.GoToAsync(AppRoutes.EventDetails, new Dictionary<string, object> { [NavParams.EventId] = eventId });

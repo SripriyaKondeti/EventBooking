@@ -55,6 +55,16 @@ public record ChangePasswordRequest
     public string NewPassword { get; init; } = string.Empty;
 }
 
+/// <summary>
+/// Body for POST /auth/forgot-password. Sends a reset request to the administrators;
+/// the answer is the same whether or not the email is registered.
+/// </summary>
+public record ForgotPasswordRequest
+{
+    [Required, EmailAddress, StringLength(256)]
+    public string Email { get; init; } = string.Empty;
+}
+
 /// Returned by register, login and refresh.
 public record AuthResponse(
     string AccessToken,

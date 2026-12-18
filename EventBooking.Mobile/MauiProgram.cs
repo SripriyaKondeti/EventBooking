@@ -80,7 +80,8 @@ public static class MauiProgram
 
     private static IServiceCollection AddAppServices(this IServiceCollection services)
     {
-        services.AddSingleton<INavigationService, ShellNavigationService>();
+        services.AddSingleton<ShellNavigationService>(); // AppShell reads where a tab switch came from
+        services.AddSingleton<INavigationService>(sp => sp.GetRequiredService<ShellNavigationService>());
         services.AddSingleton<IDialogService, ShellDialogService>();
         services.AddSingleton<IFilePickerService, MauiFilePickerService>();
 
@@ -90,14 +91,6 @@ public static class MauiProgram
         services.AddSingleton<IOrganizerService, OrganizerService>();
         services.AddSingleton<INotificationService, NotificationService>();
         services.AddSingleton<IAdminService, AdminService>();
-
-        services.AddSingleton(_ => new AppDetails(
-            $"{AppInfo.VersionString} ({AppInfo.BuildString})",
-            // Many models already start with the maker's name ("HP ProDesk").
-            DeviceInfo.Model.StartsWith(DeviceInfo.Manufacturer, StringComparison.OrdinalIgnoreCase)
-                ? DeviceInfo.Model
-                : $"{DeviceInfo.Manufacturer} {DeviceInfo.Model}".Trim(),
-            $"{(DeviceInfo.Platform == DevicePlatform.WinUI ? "Windows" : DeviceInfo.Platform)} {DeviceInfo.VersionString}"));
 
         services.AddSingleton<AppShellViewModel>();
         services.AddSingleton<AccountMenuViewModel>();
@@ -111,6 +104,7 @@ public static class MauiProgram
         services.AddTransient<HomeViewModel>();
         services.AddTransient<LoginViewModel>();
         services.AddTransient<RegisterViewModel>();
+        services.AddTransient<ForgotPasswordViewModel>();
         services.AddTransient<ExploreViewModel>();
         services.AddTransient<EventDetailsViewModel>();
         services.AddTransient<BookingViewModel>();
@@ -118,10 +112,10 @@ public static class MauiProgram
         services.AddTransient<MyBookingsViewModel>();
         services.AddTransient<BookingDetailsViewModel>();
         services.AddTransient<OrganizerDashboardViewModel>();
+        services.AddTransient<MyEventsViewModel>();
         services.AddTransient<EventEditorViewModel>();
         services.AddTransient<AttendeesViewModel>();
         services.AddTransient<ProfileViewModel>();
-        services.AddTransient<SettingsViewModel>();
         services.AddTransient<ChangePasswordViewModel>();
         services.AddTransient<NotificationsViewModel>();
         services.AddTransient<AdminDashboardViewModel>();
@@ -129,6 +123,7 @@ public static class MauiProgram
         services.AddTransient<AdminCategoriesViewModel>();
         services.AddTransient<AdminLocationsViewModel>();
         services.AddTransient<AdminEventsViewModel>();
+        services.AddTransient<AdminPasswordResetsViewModel>();
         return services;
     }
 
@@ -137,6 +132,7 @@ public static class MauiProgram
         services.AddTransient<StartupPage>();
         services.AddTransient<LoginPage>();
         services.AddTransient<RegisterPage>();
+        services.AddTransient<ForgotPasswordPage>();
         services.AddTransient<HomePage>();
         services.AddTransient<ExplorePage>();
         services.AddTransient<EventDetailsPage>();
@@ -145,10 +141,10 @@ public static class MauiProgram
         services.AddTransient<MyBookingsPage>();
         services.AddTransient<BookingDetailsPage>();
         services.AddTransient<OrganizerDashboardPage>();
+        services.AddTransient<MyEventsPage>();
         services.AddTransient<EventEditorPage>();
         services.AddTransient<AttendeesPage>();
         services.AddTransient<ProfilePage>();
-        services.AddTransient<SettingsPage>();
         services.AddTransient<ChangePasswordPage>();
         services.AddTransient<NotificationsPage>();
         services.AddTransient<AdminDashboardPage>();
@@ -156,6 +152,7 @@ public static class MauiProgram
         services.AddTransient<AdminCategoriesPage>();
         services.AddTransient<AdminLocationsPage>();
         services.AddTransient<AdminEventsPage>();
+        services.AddTransient<AdminPasswordResetsPage>();
         return services;
     }
 }

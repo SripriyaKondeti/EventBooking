@@ -44,4 +44,5 @@ public record Attendee(
     int SeatCount,
     decimal TotalAmount,
     BookingStatus Status,
-    DateTime BookedAt);
+    DateTime BookedAt,
+    bool CanCancel);

@@ -11,6 +11,8 @@ erDiagram
     Users ||--o{ Events : "organizes"
     Users ||--o{ Bookings : "makes"
     Users ||--o{ Notifications : "receives"
+    Users ||--o{ PasswordResetRequests : "asks for"
+    Users |o--o{ PasswordResetRequests : "resolves"
     Categories ||--o{ Events : "classifies"
     Locations ||--o{ Events : "hosts"
     Events ||--o{ Bookings : "receives"
@@ -118,6 +120,15 @@ erDiagram
         datetime2 ReadAt
         datetime2 CreatedAt
     }
+    PasswordResetRequests {
+        int PasswordResetRequestId PK
+        int UserId FK
+        tinyint Status "PasswordResetStatus"
+        datetime2 RequestedAt
+        datetime2 ResolvedAt "nullable"
+        int ResolvedByUserId FK "nullable"
+        rowversion RowVersion
+    }
 ```
 
 ## 2. Relationships
@@ -136,6 +147,8 @@ erDiagram
 | Bookings | BookingDetails | 1 : 1 | `BookingDetails.BookingId` (unique) | CASCADE | The detail is part of the booking |
 | Events | Notifications | 0..1 : N | `Notifications.EventId` | NO ACTION | Optional link |
 | Bookings | Notifications | 0..1 : N | `Notifications.BookingId` | NO ACTION | Optional link |
+| Users | PasswordResetRequests | 1 : N | `PasswordResetRequests.UserId` | NO ACTION | The user who forgot their password |
+| Users | PasswordResetRequests | 0..1 : N | `PasswordResetRequests.ResolvedByUserId` | NO ACTION | The admin who completed or rejected it |
 
 Users, categories and locations are deactivated with `IsActive = 0`, never hard-deleted. Only two paths cascade. SQL Server rejects tables that can be reached by more than one cascade path (for example `Users → Bookings → Notifications` together with `Users → Notifications`), so every other relationship uses NO ACTION.
 
@@ -297,13 +310,30 @@ Checks: `CK_BookingDetails_Seats` `SeatCount BETWEEN 1 AND 10`, `CK_BookingDetai
 Check: `CK_Notifications_Read` `(IsRead = 0 AND ReadAt IS NULL) OR (IsRead = 1 AND ReadAt IS NOT NULL)`.
 Index: `IX_Notifications_User_Read (UserId, IsRead, CreatedAt DESC)` for the notification list and unread badge.
 
+### PasswordResetRequests
+Forgot-password requests. There is no email service, so an admin sets a temporary password and gives it to the user. The password itself is never stored here; only the user's `PasswordHash` changes.
+
+| Column | Type | Null | Key / Default | Notes |
+|---|---|---|---|---|
+| PasswordResetRequestId | int | No | **PK**, identity | |
+| UserId | int | No | **FK** → Users | Who forgot their password |
+| Status | tinyint | No | | `PasswordResetStatus` |
+| RequestedAt | datetime2 | No | default now | |
+| ResolvedAt | datetime2 | Yes | | When an admin completed or rejected it |
+| ResolvedByUserId | int | Yes | **FK** → Users | The admin |
+| RowVersion | rowversion | No | | Two admins can't handle the same request at once |
+
+Checks: `CK_PasswordResetRequests_Status` `Status IN (1, 2, 3)`; `CK_PasswordResetRequests_Resolved` pending rows have no `ResolvedAt`/`ResolvedByUserId`, completed and rejected rows have both.
+Indexes: `UX_PasswordResetRequests_User_Pending (UserId) WHERE Status = 1`, one open request per user; `IX_PasswordResetRequests_Status_Requested (Status, RequestedAt DESC)` for the admin list.
+
 ## 4. Enums (stored as tinyint)
 
 | Enum | Values |
 |---|---|
 | `EventStatus` | 0 Draft, 1 Published, 2 Cancelled. "Completed" is derived when `EndDateTime < now` |
 | `BookingStatus` | 1 Confirmed, 2 Cancelled |
-| `NotificationType` | 1 BookingConfirmed, 2 BookingCancelled, 3 EventUpdated, 4 EventCancelled |
+| `NotificationType` | 1 BookingConfirmed, 2 BookingCancelled, 3 EventUpdated, 4 EventCancelled, 5 PasswordResetRequested, 6 PasswordReset |
+| `PasswordResetStatus` | 1 Pending, 2 Completed, 3 Rejected |
 | `UserRole` | 1 Admin, 2 Organizer, 3 User (matches the seeded `Roles.RoleId`) |
 
 ## 5. How the constraints enforce the business rules

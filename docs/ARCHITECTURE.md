@@ -51,7 +51,7 @@ flowchart TB
 
 | Folder | Contents |
 |---|---|
-| `Views/` | `StartupPage`, `LoginPage`, `RegisterPage`, `HomePage`, `ExplorePage`, `EventDetailsPage`, `BookingPage`, `BookingConfirmationPage`, `MyBookingsPage`, `BookingDetailsPage`, `OrganizerDashboardPage`, `EventEditorPage`, `AttendeesPage`, `ProfilePage`, `SettingsPage`, `AccountMenuPage` and `ActionSheetPage` (pop-ups), `ChangePasswordPage`, `NotificationsPage`, `AdminDashboardPage`, `AdminUsersPage`, `AdminCategoriesPage`, `AdminLocationsPage`, `AdminEventsPage`. Code-behind only asks the ViewModel to load when the page appears. |
+| `Views/` | `StartupPage`, `LoginPage`, `RegisterPage`, `HomePage`, `ExplorePage`, `EventDetailsPage`, `BookingPage`, `BookingConfirmationPage`, `MyBookingsPage`, `BookingDetailsPage`, `OrganizerDashboardPage`, `EventEditorPage`, `AttendeesPage`, `ProfilePage`, `AccountMenuPage` and `ActionSheetPage` (pop-ups), `ChangePasswordPage`, `NotificationsPage`, `AdminDashboardPage`, `AdminUsersPage`, `AdminCategoriesPage`, `AdminLocationsPage`, `AdminEventsPage`. Code-behind only asks the ViewModel to load when the page appears. |
 | `Controls/` | `StatusBanner` (loading spinner, error with Retry, success) and `EventCard` |
 | `ViewModels/` | One ViewModel per page, plus `BaseViewModel` (`IsBusy`, `ErrorMessage`, `SuccessMessage`, `IsEmpty`) and `AppShellViewModel` (session start, role-based tabs, session-expired redirect) |
 | `Models/` | Request and response records that match the API contract |

@@ -1,10 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using EventBooking.Mobile.Models;
 using EventBooking.Mobile.Services;
 
 namespace EventBooking.Mobile.ViewModels;
 
 /// <summary>
-/// Decides which tabs the signed-in user sees (Organizer and Admin tabs by role) and sends the
+/// Decides which tabs the signed-in user sees and sends the
 /// user to the login page at start-up when there is no session, or when the session expires.
 /// The API enforces the same roles; hiding tabs is only for convenience.
 /// </summary>
@@ -33,6 +34,14 @@ public partial class AppShellViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsAdmin { get; set; }
 
+    /// <summary>A User (attendee) account: Home, Explore and My bookings. Organizers and admins don't book.</summary>
+    [ObservableProperty]
+    public partial bool IsAttendee { get; set; }
+
+    /// <summary>An Organizer account (not admin): the organizer dashboard is their Home.</summary>
+    [ObservableProperty]
+    public partial bool IsOrganizerRole { get; set; }
+
     /// <summary>Restores the saved session and opens Home, or Login when there is none.</summary>
     public async Task StartAsync()
     {
@@ -47,7 +56,7 @@ public partial class AppShellViewModel : ObservableObject
         }
 
         Refresh();
-        await _navigation.GoToAsync(signedIn ? $"//{AppRoutes.Home}" : $"//{AppRoutes.Login}");
+        await _navigation.GoToAsync(signedIn ? AppRoutes.HomeFor(_auth.CurrentUser?.Role) : $"//{AppRoutes.Login}");
     }
 
     private void Refresh()
@@ -56,5 +65,7 @@ public partial class AppShellViewModel : ObservableObject
         IsSignedIn = user is not null;
         IsOrganizer = user?.IsOrganizer == true;
         IsAdmin = user?.IsAdmin == true;
+        IsAttendee = user is null or { Role: UserRole.User };
+        IsOrganizerRole = user?.Role == UserRole.Organizer;
     }
 }

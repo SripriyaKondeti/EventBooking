@@ -114,7 +114,7 @@ internal static class DtoMappings
         b.CancellationReason,
         b.CanCancel(ev, now));
 
-    public static AttendeeDto ToAttendeeDto(this Booking b) => new(
+    public static AttendeeDto ToAttendeeDto(this Booking b, Event ev, DateTime now) => new(
         b.BookingId,
         b.BookingReference,
         b.User.FullName,
@@ -123,5 +123,6 @@ internal static class DtoMappings
         b.BookingDetail.SeatCount,
         b.BookingDetail.TotalAmount,
         b.Status,
-        b.BookedAt);
+        b.BookedAt,
+        b.CanCancel(ev, now));
 }

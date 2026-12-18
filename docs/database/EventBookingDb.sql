@@ -469,3 +469,61 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218061257_AddPasswordResetRequests'
+)
+BEGIN
+    CREATE TABLE [PasswordResetRequests] (
+        [PasswordResetRequestId] int NOT NULL IDENTITY,
+        [UserId] int NOT NULL,
+        [Status] tinyint NOT NULL,
+        [RequestedAt] datetime2 NOT NULL DEFAULT (SYSUTCDATETIME()),
+        [ResolvedAt] datetime2 NULL,
+        [ResolvedByUserId] int NULL,
+        [RowVersion] rowversion NOT NULL,
+        CONSTRAINT [PK_PasswordResetRequests] PRIMARY KEY ([PasswordResetRequestId]),
+        CONSTRAINT [CK_PasswordResetRequests_Resolved] CHECK (([Status] = 1 AND [ResolvedAt] IS NULL AND [ResolvedByUserId] IS NULL) OR ([Status] IN (2, 3) AND [ResolvedAt] IS NOT NULL AND [ResolvedByUserId] IS NOT NULL)),
+        CONSTRAINT [CK_PasswordResetRequests_Status] CHECK ([Status] IN (1, 2, 3)),
+        CONSTRAINT [FK_PasswordResetRequests_Users_ResolvedByUserId] FOREIGN KEY ([ResolvedByUserId]) REFERENCES [Users] ([UserId]),
+        CONSTRAINT [FK_PasswordResetRequests_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([UserId])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218061257_AddPasswordResetRequests'
+)
+BEGIN
+    CREATE INDEX [IX_PasswordResetRequests_ResolvedByUserId] ON [PasswordResetRequests] ([ResolvedByUserId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218061257_AddPasswordResetRequests'
+)
+BEGIN
+    CREATE INDEX [IX_PasswordResetRequests_Status_Requested] ON [PasswordResetRequests] ([Status], [RequestedAt] DESC);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218061257_AddPasswordResetRequests'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [UX_PasswordResetRequests_User_Pending] ON [PasswordResetRequests] ([UserId]) WHERE [Status] = 1');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261218061257_AddPasswordResetRequests'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261218061257_AddPasswordResetRequests', N'10.0.11');
+END;
+
+COMMIT;
+GO
+

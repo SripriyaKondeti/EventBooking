@@ -16,7 +16,7 @@
                 <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
 
                 <Label Text="MANAGE" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" />
-                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10" Margin="0,-6,0,4">
+                <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Default='*,*,*,*,*'}" RowDefinitions="{OnIdiom Phone='Auto,Auto,Auto', Default='Auto'}" ColumnSpacing="10" RowSpacing="10" Margin="0,-6,0,4">
                     <Border Grid.Column="0" Style="{StaticResource ActionTile}">
                         <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenUsersCommand}" /></Border.GestureRecognizers>
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
@@ -33,7 +33,7 @@
                             <Label Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" />
                         </Grid>
                     </Border>
-                    <Border Grid.Column="2" Style="{StaticResource ActionTile}">
+                    <Border Grid.Column="{OnIdiom Phone=0, Default=2}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource ActionTile}">
                         <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenCategoriesCommand}" /></Border.GestureRecognizers>
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                             <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_tag.png" WidthRequest="16" HeightRequest="16" /></Border>
@@ -41,7 +41,7 @@
                             <Label Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" />
                         </Grid>
                     </Border>
-                    <Border Grid.Column="3" Style="{StaticResource ActionTile}">
+                    <Border Grid.Column="{OnIdiom Phone=1, Default=3}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource ActionTile}">
                         <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenLocationsCommand}" /></Border.GestureRecognizers>
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                             <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_pin.png" WidthRequest="16" HeightRequest="16" /></Border>
@@ -49,10 +49,25 @@
                             <Label Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" />
                         </Grid>
                     </Border>
+                    <Border Grid.Column="{OnIdiom Phone=0, Default=4}" Grid.Row="{OnIdiom Phone=2, Default=0}" Style="{StaticResource ActionTile}">
+                        <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenPasswordResetsCommand}" /></Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_lock.png" WidthRequest="16" HeightRequest="16" /></Border>
+                            <Label Grid.Column="1" Text="Passwords" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="TailTruncation" />
+                            <Label Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" />
+                        </Grid>
+                    </Border>
                 </Grid>
 
-                <Label Text="OVERVIEW" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" />
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10" Margin="0,-6,0,0">
+                <!-- Platform-wide totals. The admin's own events have their own summary on the My events tab. -->
+                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,-6">
+                    <VerticalStackLayout Spacing="0" VerticalOptions="Center">
+                        <Label Text="WHOLE PLATFORM" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" />
+                        <Label Text="All users, organizers and events." Style="{StaticResource Muted}" FontSize="12" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1" Text="My events  ›" Style="{StaticResource OutlineButton}" VerticalOptions="Center" Command="{Binding OpenMyEventsCommand}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="2">
                             <Image Source="ic_users.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" Margin="0,0,0,6" />
@@ -103,7 +118,7 @@
                     </Border>
                 </Grid>
 
-                <Label Text="Seats booked by category" Style="{StaticResource SectionTitle}" />
+                <Label Text="Seats booked by category (all events)" Style="{StaticResource SectionTitle}" />
                 <Border Style="{StaticResource Card}">
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding CategoryBars}" Spacing="10">
                         <BindableLayout.EmptyView>

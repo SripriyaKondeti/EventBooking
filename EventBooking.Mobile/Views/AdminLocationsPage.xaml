@@ -12,59 +12,95 @@
         <controls:NotificationsToolbarItem />
         <controls:AccountToolbarItem />
     </ContentPage.ToolbarItems>
-    <controls:CenteredGrid Padding="24,0">
-        <CollectionView ItemsSource="{Binding Locations}">
-            <CollectionView.Header>
-                <VerticalStackLayout Spacing="12" Padding="0,20,0,12">
-                    <Border Style="{StaticResource Card}">
-                        <VerticalStackLayout Spacing="10">
-                            <Label Text="{Binding FormTitle}" Style="{StaticResource CardTitle}" />
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                                <Entry Text="{Binding VenueName}" Placeholder="Venue name" MaxLength="150" />
-                                <Entry Grid.Column="1" Text="{Binding City}" Placeholder="City (e.g. Hyderabad)" MaxLength="100" />
-                            </Grid>
-                            <Grid ColumnDefinitions="2*,*" ColumnSpacing="10">
-                                <Entry Text="{Binding Address}" Placeholder="Address" MaxLength="300" />
-                                <Entry Grid.Column="1" Text="{Binding State}" Placeholder="State (optional)" MaxLength="100" />
-                            </Grid>
-                            <HorizontalStackLayout Spacing="10" HorizontalOptions="End" Margin="0,4,0,0">
-                                <Button Text="＋  New" Style="{StaticResource OutlineButton}" Command="{Binding NewCommand}" />
-                                <Button Text="Save" Command="{Binding SaveCommand}" />
-                            </HorizontalStackLayout>
-                        </VerticalStackLayout>
-                    </Border>
-                    <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
-                    <Label Text="Inactive venues are hidden from filters and new events; existing events keep them." Style="{StaticResource Muted}" />
+    <Grid>
+        <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="24,20,24,16" RowSpacing="12" Style="{StaticResource PageGrid}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <Label Text="Inactive venues are hidden from filters and new events; existing events keep them." Style="{StaticResource Muted}" VerticalOptions="Center" />
+                <Button Grid.Column="1" Text="＋  Add venue" Command="{Binding NewCommand}" />
+            </Grid>
+            <controls:StatusBanner Grid.Row="1" RetryCommand="{Binding LoadCommand}" />
+
+            <!-- Venues table. On phones, City, State and Events fold into the Venue column. -->
+            <Border Grid.Row="2" Style="{StaticResource TableFrame}">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid Style="{StaticResource TableHead}" ColumnDefinitions="{OnIdiom Phone='*,0,0,0,80,Auto', Default='2*,*,*,70,90,170'}">
+                        <Label Text="Venue" Style="{StaticResource TableHeadText}" />
+                        <Label Grid.Column="1" Text="City" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                        <Label Grid.Column="2" Text="State" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                        <Label Grid.Column="3" Text="Events" Style="{StaticResource TableHeadText}" HorizontalTextAlignment="Center" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                        <Label Grid.Column="4" Text="Status" Style="{StaticResource TableHeadText}" />
+                        <Label Grid.Column="5" Text="Actions" Style="{StaticResource TableHeadText}" HorizontalTextAlignment="End" />
+                    </Grid>
+                    <CollectionView Grid.Row="1" ItemsSource="{Binding Locations}">
+                        <CollectionView.EmptyView>
+                            <Label Text="No venues yet. Use Add venue." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="24,32" />
+                        </CollectionView.EmptyView>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="m:AdminLocation">
+                                <VerticalStackLayout>
+                                    <Grid Style="{StaticResource TableRow}" ColumnDefinitions="{OnIdiom Phone='*,0,0,0,80,Auto', Default='2*,*,*,70,90,170'}">
+                                        <VerticalStackLayout VerticalOptions="Center" Spacing="1">
+                                            <Label Text="{Binding VenueName}" Style="{StaticResource TableCellStrong}" />
+                                            <Label Text="{Binding Address}" Style="{StaticResource TableCellMuted}" />
+                                            <Label Style="{StaticResource TableCellMuted}" IsVisible="{OnIdiom Phone=True, Default=False}">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding City}" />
+                                                        <Span Text=" · " />
+                                                        <Span Text="{Binding EventCount}" />
+                                                        <Span Text=" event(s)" />
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                        </VerticalStackLayout>
+                                        <Label Grid.Column="1" Text="{Binding City}" Style="{StaticResource TableCell}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                                        <Label Grid.Column="2" Text="{Binding State, TargetNullValue='—'}" Style="{StaticResource TableCell}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                                        <Label Grid.Column="3" Text="{Binding EventCount}" Style="{StaticResource TableCell}" HorizontalTextAlignment="Center" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                                        <Border Grid.Column="4" Style="{StaticResource Chip}" VerticalOptions="Center" BackgroundColor="{Binding IsActive, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
+                                            <Label Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Active|Inactive'}" Style="{StaticResource ChipText}" FontSize="11"
+                                                   TextColor="{Binding IsActive, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
+                                        </Border>
+                                        <HorizontalStackLayout Grid.Column="5" Spacing="6" HorizontalOptions="End" VerticalOptions="Center">
+                                            <Button Text="Edit" Style="{StaticResource TableButton}"
+                                                    Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:AdminLocationsViewModel}}, x:DataType=vm:AdminLocationsViewModel}"
+                                                    CommandParameter="{Binding .}" />
+                                            <Button Style="{StaticResource TableButton}"
+                                                    Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Deactivate|Activate'}"
+                                                    Command="{Binding ToggleActiveCommand, Source={RelativeSource AncestorType={x:Type vm:AdminLocationsViewModel}}, x:DataType=vm:AdminLocationsViewModel}"
+                                                    CommandParameter="{Binding .}" />
+                                        </HorizontalStackLayout>
+                                    </Grid>
+                                    <BoxView Style="{StaticResource TableDivider}" />
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Grid>
+            </Border>
+        </controls:CenteredGrid>
+
+        <!-- Add / edit pop-up over the table -->
+        <Grid IsVisible="{Binding IsFormOpen}">
+            <BoxView Color="#520F172A">
+                <BoxView.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CloseFormCommand}" />
+                </BoxView.GestureRecognizers>
+            </BoxView>
+            <Border Style="{StaticResource PopupCard}" Padding="20" WidthRequest="{OnIdiom Phone=330, Default=520}"
+                    HorizontalOptions="Center" VerticalOptions="Center">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{Binding FormTitle}" Style="{StaticResource CardTitle}" FontSize="17" />
+                    <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource Danger}" FontSize="13" IsVisible="{Binding HasError}" />
+                    <Entry Text="{Binding VenueName}" Placeholder="Venue name" MaxLength="150" />
+                    <Entry Text="{Binding City}" Placeholder="City (e.g. Hyderabad)" MaxLength="100" />
+                    <Entry Text="{Binding Address}" Placeholder="Address" MaxLength="300" />
+                    <Entry Text="{Binding State}" Placeholder="State (optional)" MaxLength="100" />
+                    <HorizontalStackLayout Spacing="10" HorizontalOptions="End" Margin="0,6,0,0">
+                        <Button Text="Cancel" Style="{StaticResource OutlineButton}" Command="{Binding CloseFormCommand}" />
+                        <Button Text="Save" Command="{Binding SaveCommand}" />
+                    </HorizontalStackLayout>
                 </VerticalStackLayout>
-            </CollectionView.Header>
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="m:AdminLocation">
-                    <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,8">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-                            <Border Style="{StaticResource RowIcon}"><Image Source="ic_pin.png" WidthRequest="18" HeightRequest="18" /></Border>
-                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                                <Label Text="{Binding DisplayName}" Style="{StaticResource CardTitle}" FontSize="15" />
-                                <Label Style="{StaticResource Muted}">
-                                    <Label.FormattedText>
-                                        <FormattedString>
-                                            <Span Text="{Binding EventCount}" />
-                                            <Span Text=" event(s) · " />
-                                            <Span Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Active|Inactive'}" />
-                                        </FormattedString>
-                                    </Label.FormattedText>
-                                </Label>
-                            </VerticalStackLayout>
-                            <Button Grid.Column="2" Text="Edit" Style="{StaticResource OutlineButton}" VerticalOptions="Center"
-                                    Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:AdminLocationsViewModel}}, x:DataType=vm:AdminLocationsViewModel}"
-                                    CommandParameter="{Binding .}" />
-                            <Button Grid.Column="3" Style="{StaticResource SecondaryButton}" VerticalOptions="Center"
-                                    Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Deactivate|Activate'}"
-                                    Command="{Binding ToggleActiveCommand, Source={RelativeSource AncestorType={x:Type vm:AdminLocationsViewModel}}, x:DataType=vm:AdminLocationsViewModel}"
-                                    CommandParameter="{Binding .}" />
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-</controls:CenteredGrid>
+            </Border>
+        </Grid>
+    </Grid>
 </ContentPage>

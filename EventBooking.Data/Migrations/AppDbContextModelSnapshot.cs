@@ -568,6 +568,58 @@ namespace EventBooking.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EventBooking.Models.Entities.PasswordResetRequest", b =>
+                {
+                    b.Property<int>("PasswordResetRequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PasswordResetRequestId"));
+
+                    b.Property<DateTime>("RequestedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ResolvedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("PasswordResetRequestId");
+
+                    b.HasIndex("ResolvedByUserId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PasswordResetRequests_User_Pending")
+                        .HasFilter("[Status] = 1");
+
+                    b.HasIndex("Status", "RequestedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_PasswordResetRequests_Status_Requested");
+
+                    b.ToTable("PasswordResetRequests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PasswordResetRequests_Resolved", "([Status] = 1 AND [ResolvedAt] IS NULL AND [ResolvedByUserId] IS NULL) OR ([Status] IN (2, 3) AND [ResolvedAt] IS NOT NULL AND [ResolvedByUserId] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PasswordResetRequests_Status", "[Status] IN (1, 2, 3)");
+                        });
+                });
+
             modelBuilder.Entity("EventBooking.Models.Entities.RefreshToken", b =>
                 {
                     b.Property<int>("RefreshTokenId")
@@ -810,6 +862,24 @@ namespace EventBooking.Data.Migrations
                     b.Navigation("Booking");
 
                     b.Navigation("Event");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EventBooking.Models.Entities.PasswordResetRequest", b =>
+                {
+                    b.HasOne("EventBooking.Models.Entities.User", "ResolvedBy")
+                        .WithMany()
+                        .HasForeignKey("ResolvedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("EventBooking.Models.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("ResolvedBy");
 
                     b.Navigation("User");
                 });

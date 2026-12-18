@@ -6,6 +6,8 @@
 |---|---|---|---|
 | 1 | Auth | An access token stays valid until it expires (up to 15 min) after a password change or account deactivation. The refresh token is then rejected, so the session cannot be renewed. | Short window of access. Fix: a token-version claim checked per request, or a deny-list. |
 | 2 | Auth | The JWT signing key and admin password come from user secrets or environment variables. | A new machine needs `dotnet user-secrets set ...` before the API starts (see README). |
+| 2a | Auth | Forgot password goes through an admin, who gives the user a temporary password outside the app (for example by phone). The user is asked, but not forced, to change it. | Add email delivery and a "must change password" flag. |
+| 2b | Auth | An admin can't complete their own reset request. If the only admin forgets their password, another admin is needed. | Keep a second admin account, or set a new `AdminAccount:Password` and recreate the admin. |
 | 3 | Uploads | Banners are saved on the API server's local disk (`Uploads:Path`). | This does not work with several API instances. Fix: blob storage. |
 | 4 | Uploads | The stored banner URL contains the host name the uploader used. | The mobile app rewrites `/uploads/...` URLs to its own API host, so this works for the app; other clients may see a host they can't reach. |
 | 5 | Mobile networking | Cleartext HTTP is allowed only for `localhost`, `127.0.0.1` and `10.0.2.2`. | A physical device needs an HTTPS API URL in `appsettings.json`. |
@@ -36,7 +38,7 @@ Other improvements:
 
 - Payment gateway and refunds.
 - Waitlist when an event is full.
-- Email verification and forgotten-password reset.
+- Email verification, and forgot password by email link instead of through an admin.
 - Rate limiting on login and register.
 - Cloud image storage and a CDN.
 - CI pipeline (build, test, Newman) and containerised deployment.

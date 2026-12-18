@@ -128,4 +128,13 @@ public sealed class AdminService(IApiClient api) : IAdminService
 
     public Task<EventDetails> SetFeaturedAsync(int eventId, bool isFeatured, CancellationToken ct = default) =>
         api.PutAsync<EventDetails>($"admin/events/{eventId}/featured", new SetFeaturedRequest(isFeatured), ct);
+
+    public Task<IReadOnlyList<PasswordResetRequestItem>> GetPasswordResetsAsync(PasswordResetStatus? status, CancellationToken ct = default) =>
+        api.GetAsync<IReadOnlyList<PasswordResetRequestItem>>("admin/password-resets" + new QueryString().Add("status", status), ct);
+
+    public Task<PasswordResetCompleted> CompletePasswordResetAsync(int requestId, CancellationToken ct = default) =>
+        api.PostAsync<PasswordResetCompleted>($"admin/password-resets/{requestId}/complete", null, ct);
+
+    public Task<PasswordResetRequestItem> RejectPasswordResetAsync(int requestId, CancellationToken ct = default) =>
+        api.PostAsync<PasswordResetRequestItem>($"admin/password-resets/{requestId}/reject", null, ct);
 }

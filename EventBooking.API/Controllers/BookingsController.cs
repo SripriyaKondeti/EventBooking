@@ -1,3 +1,4 @@
+using EventBooking.API.Auth;
 using EventBooking.Business.Interfaces;
 using EventBooking.Models.DTOs.Bookings;
 using Microsoft.AspNetCore.Authorization;
@@ -6,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace EventBooking.API.Controllers;
 
 /// <summary>
-/// Booking seats, My Bookings and cancellation. Any signed-in user can book.
+/// Booking seats, My Bookings and cancellation. Only User (attendee) accounts can book.
 /// Ownership is checked by the service: users see and cancel only their own bookings,
 /// organizers can view bookings for their events, admins can do everything.
 /// </summary>
@@ -15,8 +16,13 @@ namespace EventBooking.API.Controllers;
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 public sealed class BookingsController(IBookingService bookings) : ApiControllerBase
 {
-    /// <summary>Books seats. 409 if sold out, not enough seats, already booked, started or cancelled.</summary>
+    /// <summary>
+    /// Books seats. User accounts only (403 for organizers and admins).
+    /// 409 if sold out, not enough seats, already booked, started or cancelled.
+    /// </summary>
     [HttpPost]
+    [Authorize(Roles = Roles.User)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<BookingDetailsDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -40,7 +46,10 @@ public sealed class BookingsController(IBookingService bookings) : ApiController
     public Task<BookingDetailsDto> GetById(int bookingId, CancellationToken ct) =>
         bookings.GetByIdAsync(bookingId, CurrentActor, ct);
 
-    /// <summary>Cancels the booking and frees its seats. Only before the event starts.</summary>
+    /// <summary>
+    /// Cancels the booking and frees its seats. Only before the event starts.
+    /// The booking's owner or an admin may cancel; when an admin cancels, the owner is notified.
+    /// </summary>
     [HttpPost("{bookingId:int}/cancel")]
     [ProducesResponseType<BookingDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

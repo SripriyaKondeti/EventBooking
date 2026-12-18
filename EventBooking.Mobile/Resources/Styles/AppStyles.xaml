@@ -210,6 +210,64 @@
         <Setter Property="FontSize" Value="13" />
     </Style>
 
+    <!-- Page header with a Back button (Controls/BackTitleView) -->
+    <Style x:Key="PageHeaderTitle" TargetType="Label">
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Ink}, Dark=#F1F5F9}" />
+    </Style>
+
+    <!-- Tables (admin lists): a bordered frame, a shaded heading row and rows split by hairlines -->
+    <Style x:Key="TableFrame" TargetType="Border">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Hairline}, Dark=#253046}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Surface}, Dark=#141C2B}" />
+    </Style>
+
+    <Style x:Key="TableHead" TargetType="Grid">
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="ColumnSpacing" Value="12" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Gray100}, Dark=#1B2436}" />
+    </Style>
+
+    <Style x:Key="TableHeadText" TargetType="Label">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkMuted}, Dark={StaticResource Gray300}}" />
+        <Setter Property="VerticalOptions" Value="Center" />
+    </Style>
+
+    <Style x:Key="TableRow" TargetType="Grid">
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="ColumnSpacing" Value="12" />
+        <Setter Property="MinimumHeightRequest" Value="52" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+    </Style>
+
+    <Style x:Key="TableCell" TargetType="Label">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Ink}, Dark=#E2E8F0}" />
+        <Setter Property="VerticalOptions" Value="Center" />
+        <Setter Property="LineBreakMode" Value="TailTruncation" />
+    </Style>
+
+    <Style x:Key="TableCellStrong" TargetType="Label" BasedOn="{StaticResource TableCell}">
+        <Setter Property="FontFamily" Value="OpenSansSemibold" />
+    </Style>
+
+    <Style x:Key="TableCellMuted" TargetType="Label" BasedOn="{StaticResource TableCell}">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource InkMuted}, Dark={StaticResource Gray300}}" />
+    </Style>
+
+    <Style x:Key="TableDivider" TargetType="BoxView">
+        <Setter Property="HeightRequest" Value="1" />
+        <Setter Property="Color" Value="{AppThemeBinding Light={StaticResource Hairline}, Dark=#253046}" />
+        <Setter Property="VerticalOptions" Value="End" />
+    </Style>
+
     <!-- Settings-style list rows -->
     <Style x:Key="ListRow" TargetType="Grid">
         <Setter Property="Padding" Value="20,16" />
@@ -348,5 +406,13 @@
         <Setter Property="BackgroundColor" Value="{StaticResource DangerSoft}" />
         <Setter Property="TextColor" Value="{StaticResource Danger}" />
         <Setter Property="BorderWidth" Value="0" />
+    </Style>
+
+    <Style x:Key="TableButton" TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="MinimumHeightRequest" Value="30" />
+        <Setter Property="MinimumWidthRequest" Value="0" />
+        <Setter Property="VerticalOptions" Value="Center" />
     </Style>
 </ResourceDictionary>

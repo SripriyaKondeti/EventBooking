@@ -91,9 +91,18 @@
                                         </Label.FormattedText>
                                     </Label>
                                 </VerticalStackLayout>
-                                <Border Grid.Column="2" Style="{StaticResource Chip}" VerticalOptions="Center" BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
-                                    <Label Text="{Binding Status}" Style="{StaticResource ChipText}" TextColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=text}" FontSize="11" />
-                                </Border>
+                                <VerticalStackLayout Grid.Column="2" Spacing="8" VerticalOptions="Center" HorizontalOptions="End">
+                                    <Border Style="{StaticResource Chip}" HorizontalOptions="End" BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
+                                        <Label Text="{Binding Status}" Style="{StaticResource ChipText}" TextColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=text}" FontSize="11" />
+                                    </Border>
+                                    <!-- Admins only: the outer layout hides the button for everyone else. -->
+                                    <ContentView IsVisible="{Binding IsAdmin, Source={RelativeSource AncestorType={x:Type vm:AttendeesViewModel}}, x:DataType=vm:AttendeesViewModel}">
+                                        <Button Text="Cancel booking" Style="{StaticResource DangerButton}" FontSize="12" Padding="10,4" MinimumHeightRequest="30"
+                                                IsVisible="{Binding CanCancel}" AutomationId="AdminCancelBooking"
+                                                Command="{Binding CancelBookingCommand, Source={RelativeSource AncestorType={x:Type vm:AttendeesViewModel}}, x:DataType=vm:AttendeesViewModel}"
+                                                CommandParameter="{Binding .}" />
+                                    </ContentView>
+                                </VerticalStackLayout>
                             </Grid>
                         </Border>
                     </DataTemplate>

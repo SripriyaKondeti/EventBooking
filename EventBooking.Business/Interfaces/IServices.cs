@@ -105,6 +105,23 @@ public interface IAdminService
     Task<bool> EnsureAdminAccountAsync(AdminAccountOptions options, CancellationToken ct = default);
 }
 
+/// <summary>
+/// Forgot password. Anyone can send a request; an administrator completes it with a temporary password
+/// (there is no email service) or rejects it.
+/// </summary>
+public interface IPasswordResetService
+{
+    /// <summary>Records a request for an active account and notifies the admins. Does nothing, silently, for unknown emails.</summary>
+    Task RequestAsync(ForgotPasswordRequest request, CancellationToken ct = default);
+
+    Task<IReadOnlyList<PasswordResetRequestDto>> GetRequestsAsync(Actor actor, PasswordResetQueryParameters query, CancellationToken ct = default);
+
+    /// <summary>Sets a new temporary password, signs the user out everywhere and returns the password once.</summary>
+    Task<PasswordResetCompletedDto> CompleteAsync(int requestId, Actor actor, CancellationToken ct = default);
+
+    Task<PasswordResetRequestDto> RejectAsync(int requestId, Actor actor, CancellationToken ct = default);
+}
+
 /// <summary>Admin maintenance of categories, locations and events, and the system dashboard. Admins only.</summary>
 public interface IAdminCatalogService
 {

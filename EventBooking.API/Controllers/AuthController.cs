@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace EventBooking.API.Controllers;
 
-/// <summary>Sign up, log in, refresh and log out.</summary>
+/// <summary>Sign up, log in, refresh, log out and forgot password.</summary>
 [Route(RoutePrefix + "auth")]
-public sealed class AuthController(IAuthService auth) : ApiControllerBase
+public sealed class AuthController(IAuthService auth, IPasswordResetService passwordResets) : ApiControllerBase
 {
     /// <summary>Creates a User account and returns tokens.</summary>
     [HttpPost("register")]
@@ -74,4 +74,18 @@ public sealed class AuthController(IAuthService auth) : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public Task<AuthResponse> ChangePassword(ChangePasswordRequest request, CancellationToken ct) =>
         auth.ChangePasswordAsync(CurrentActor, request, ct);
+
+    /// <summary>
+    /// Forgot password: sends a reset request to the administrators, who set a temporary password
+    /// and give it to the user. Always 202, whether or not the email is registered.
+    /// </summary>
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request, CancellationToken ct)
+    {
+        await passwordResets.RequestAsync(request, ct);
+        return Accepted();
+    }
 }

@@ -37,7 +37,11 @@ public record EventStatsDto(
     int CancelledBookings,
     decimal Revenue);
 
-/// Row in the Attendees screen.
+/// <summary>Row in the Attendees screen.</summary>
+/// <param name="CanCancel">
+/// The booking is confirmed and the event has not started, so it can still be cancelled.
+/// Only the booking's owner or an admin may actually cancel it.
+/// </param>
 public record AttendeeDto(
     int BookingId,
     string BookingReference,
@@ -47,4 +51,5 @@ public record AttendeeDto(
     int SeatCount,
     decimal TotalAmount,
     BookingStatus Status,
-    DateTime BookedAt);
+    DateTime BookedAt,
+    bool CanCancel);

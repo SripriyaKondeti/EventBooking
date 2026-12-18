@@ -10,6 +10,8 @@ public record UpdateProfileRequest(string FullName, string? PhoneNumber);
 
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
+public record ForgotPasswordRequest(string Email);
+
 public record AuthResponse(
     string AccessToken,
     DateTime AccessTokenExpiresAt,

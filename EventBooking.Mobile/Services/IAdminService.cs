@@ -23,4 +23,12 @@ public interface IAdminService
 
     Task<PagedResult<EventSummary>> GetEventsAsync(AdminEventQuery query, CancellationToken ct = default);
     Task<EventDetails> SetFeaturedAsync(int eventId, bool isFeatured, CancellationToken ct = default);
+
+    /// <summary>Forgot-password requests, pending first. Null status means all.</summary>
+    Task<IReadOnlyList<PasswordResetRequestItem>> GetPasswordResetsAsync(PasswordResetStatus? status, CancellationToken ct = default);
+
+    /// <summary>Sets a temporary password; the result holds it, only this once.</summary>
+    Task<PasswordResetCompleted> CompletePasswordResetAsync(int requestId, CancellationToken ct = default);
+
+    Task<PasswordResetRequestItem> RejectPasswordResetAsync(int requestId, CancellationToken ct = default);
 }

@@ -145,6 +145,18 @@ public class BookingServiceTests
         Assert.Contains("already have a booking", ex.Message);
     }
 
+    [Theory]
+    [InlineData(UserRole.Organizer)]
+    [InlineData(UserRole.Admin)]
+    public async Task Organizers_and_admins_cannot_book(UserRole role)
+    {
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() =>
+            CreateSut().CreateAsync(new Actor(Build.OtherUserId, role), new CreateBookingRequest { EventId = 7, SeatCount = 1 }));
+
+        Assert.Contains("attendee", ex.Message);
+        await _events.DidNotReceiveWithAnyArgs().TryReserveSeatsAsync(default, default, default);
+    }
+
     // ---------- Cancel ----------
 
     [Fact]

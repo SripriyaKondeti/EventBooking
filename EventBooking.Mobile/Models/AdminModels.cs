@@ -51,3 +51,21 @@ public record AdminDashboard(
     int TotalSeatsBooked,
     decimal TotalRevenue,
     IReadOnlyList<CategoryBookingStats> CategoryStats);
+
+/// Row in Admin > Password resets. Dates are UTC.
+public record PasswordResetRequestItem(
+    int PasswordResetRequestId,
+    int UserId,
+    string FullName,
+    string Email,
+    bool IsUserActive,
+    PasswordResetStatus Status,
+    DateTime RequestedAt,
+    DateTime? ResolvedAt,
+    string? ResolvedByName)
+{
+    public bool IsPending => Status == PasswordResetStatus.Pending;
+}
+
+/// The temporary password is returned only this once.
+public record PasswordResetCompleted(PasswordResetRequestItem Request, string TemporaryPassword);

@@ -3,7 +3,7 @@ using EventBooking.Mobile.Views;
 
 namespace EventBooking.Mobile.Services;
 
-public enum AccountMenuChoice { Profile, Settings, SignOut }
+public enum AccountMenuChoice { Profile, ChangePassword, SignOut }
 
 /// <summary>Lets ViewModels show alerts and prompts without referencing pages.</summary>
 public interface IDialogService

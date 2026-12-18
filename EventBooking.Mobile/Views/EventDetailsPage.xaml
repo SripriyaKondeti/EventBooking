@@ -105,7 +105,8 @@
                     <Label Text="{Binding Event.Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" FontSize="17" TextColor="{StaticResource Ink}" />
                     <Label Text="{Binding SeatsText}" Style="{StaticResource Muted}" />
                 </VerticalStackLayout>
-                <Button Grid.Column="1" Text="Book now" Command="{Binding BookNowCommand}" AutomationId="BookNow" VerticalOptions="Center" />
+                <Button Grid.Column="1" Text="Book now" Command="{Binding BookNowCommand}" AutomationId="BookNow" VerticalOptions="Center"
+                        IsVisible="{Binding IsAttendee}" />
             </controls:CenteredGrid>
         </Border>
     </Grid>

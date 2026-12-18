@@ -31,4 +31,7 @@ public interface IAuthService
 
     /// <summary>Other devices are signed out; this device keeps working with the new tokens.</summary>
     Task ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct = default);
+
+    /// <summary>Forgot password: sends a reset request to the administrators. Works without signing in.</summary>
+    Task RequestPasswordResetAsync(string email, CancellationToken ct = default);
 }

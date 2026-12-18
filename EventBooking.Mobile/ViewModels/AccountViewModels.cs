@@ -19,8 +19,8 @@ public partial class AccountMenuViewModel(
             case AccountMenuChoice.Profile:
                 await navigation.GoToAsync(AppRoutes.Profile);
                 break;
-            case AccountMenuChoice.Settings:
-                await navigation.GoToAsync(AppRoutes.Settings);
+            case AccountMenuChoice.ChangePassword:
+                await navigation.GoToAsync(AppRoutes.ChangePassword);
                 break;
             case AccountMenuChoice.SignOut:
                 await SignOut.ConfirmAsync(auth, navigation, dialogs);
@@ -51,25 +51,6 @@ public partial class NotificationBellViewModel(
 
     [RelayCommand]
     private Task OpenAsync() => navigation.GoToAsync(AppRoutes.Notifications);
-}
-
-/// <summary>App version and device, shown in Settings.</summary>
-public record AppDetails(string AppVersion, string Device, string OperatingSystem);
-
-/// <summary>Settings: password, notifications, app and device details, sign out.</summary>
-public partial class SettingsViewModel(
-    AppDetails details, IAuthService auth, INavigationService navigation, IDialogService dialogs) : BaseViewModel
-{
-    public AppDetails Details { get; } = details;
-
-    [RelayCommand]
-    private Task ChangePasswordAsync() => navigation.GoToAsync(AppRoutes.ChangePassword);
-
-    [RelayCommand]
-    private Task OpenNotificationsAsync() => navigation.GoToAsync(AppRoutes.Notifications);
-
-    [RelayCommand]
-    private Task LogoutAsync() => SignOut.ConfirmAsync(auth, navigation, dialogs);
 }
 
 internal static class SignOut

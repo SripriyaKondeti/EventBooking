@@ -45,6 +45,12 @@ public partial class EventDetailsViewModel : BaseViewModel, IQueryAttributable
     public bool CanManage => Event is not null && _auth.CurrentUser is { } u &&
                              (u.IsAdmin || (u.Role == UserRole.Organizer && u.UserId == Event.OrganizerId));
 
+    /// <summary>
+    /// Only attendee (User) accounts book seats; organizers and admins don't see Book now.
+    /// Signed-out visitors count as attendees, so Book now sends them to Login.
+    /// </summary>
+    public bool IsAttendee => _auth.CurrentUser is null or { Role: UserRole.User };
+
     public string SeatsText => Event is null ? string.Empty : $"{Event.AvailableSeats} of {Event.Capacity} seats available";
 
     /// <summary>Why the event can or can't be booked, in the order the API checks it.</summary>
@@ -77,7 +83,7 @@ public partial class EventDetailsViewModel : BaseViewModel, IQueryAttributable
     private Task LoadAsync() => RunBusyAsync(async () =>
     {
         var eventTask = _events.GetEventAsync(EventId);
-        var mineTask = _auth.IsSignedIn ? _bookings.GetMyBookingsAsync() : Task.FromResult<IReadOnlyList<BookingSummary>>([]);
+        var mineTask = _auth.IsSignedIn && IsAttendee ? _bookings.GetMyBookingsAsync() : Task.FromResult<IReadOnlyList<BookingSummary>>([]);
         await Task.WhenAll(eventTask, mineTask);
 
         Event = eventTask.Result;
@@ -86,7 +92,7 @@ public partial class EventDetailsViewModel : BaseViewModel, IQueryAttributable
     });
 
     // The backend still decides; this only disables the button for events that can't be booked.
-    private bool CanBook() => Event?.IsBookable == true && MyBooking is null;
+    private bool CanBook() => IsAttendee && Event?.IsBookable == true && MyBooking is null;
 
     [RelayCommand(CanExecute = nameof(CanBook))]
     private Task BookNowAsync()

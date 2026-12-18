@@ -12,51 +12,63 @@
         <controls:NotificationsToolbarItem />
         <controls:AccountToolbarItem />
     </ContentPage.ToolbarItems>
-    <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="24,20,24,0" RowSpacing="12" Style="{StaticResource PageGrid}">
+    <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="24,20,24,16" RowSpacing="12" Style="{StaticResource PageGrid}">
         <SearchBar Text="{Binding SearchText}" Placeholder="Search by name or email" />
-        <VerticalStackLayout Grid.Row="1" Spacing="10">
-            <Label Text="Tap a user to change their role or activate / deactivate the account." Style="{StaticResource Muted}" />
+        <VerticalStackLayout Grid.Row="1" Spacing="8">
+            <Label Text="Use Manage to change a user's role or activate / deactivate the account." Style="{StaticResource Muted}" />
             <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
         </VerticalStackLayout>
-        <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
-            <CollectionView ItemsSource="{Binding Users}">
-                <CollectionView.ItemsLayout>
-                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
-                </CollectionView.ItemsLayout>
-                <CollectionView.EmptyView>
-                    <Label Text="No users match." Style="{StaticResource Muted}" FontSize="14" HorizontalTextAlignment="Center" Margin="24,48" />
-                </CollectionView.EmptyView>
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="m:AdminUser">
-                        <Border Style="{StaticResource TapCard}" Padding="16">
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding ManageCommand, Source={RelativeSource AncestorType={x:Type vm:AdminUsersViewModel}}, x:DataType=vm:AdminUsersViewModel}"
-                                                      CommandParameter="{Binding .}" />
-                            </Border.GestureRecognizers>
-                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
-                                <Border Style="{StaticResource Avatar}" WidthRequest="42" HeightRequest="42" StrokeShape="RoundRectangle 21" VerticalOptions="Center">
-                                    <Label Text="{Binding FullName, Converter={StaticResource Initials}}" Style="{StaticResource AvatarText}" FontSize="15" />
-                                </Border>
-                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                    <Label Text="{Binding FullName}" Style="{StaticResource CardTitle}" FontSize="15" />
-                                    <Label Text="{Binding Email}" Style="{StaticResource Muted}" />
-                                    <Label Style="{StaticResource Muted}" FontSize="12"
-                                           Text="{Binding LastLoginAt, Converter={StaticResource LocalTime}, ConverterParameter='dd MMM yyyy, h:mm tt', StringFormat='Last sign-in: {0}', TargetNullValue='Never signed in'}" />
+
+        <!-- Users table. On phones, Email and Last sign-in fold into the Name column. -->
+        <Border Grid.Row="2" Style="{StaticResource TableFrame}">
+            <Grid RowDefinitions="Auto,*">
+                <Grid Style="{StaticResource TableHead}" ColumnDefinitions="{OnIdiom Phone='*,0,0,90,0,Auto', Default='2*,2*,*,110,90,Auto'}">
+                    <Label Text="Name" Style="{StaticResource TableHeadText}" />
+                    <Label Grid.Column="1" Text="Email" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <Label Grid.Column="2" Text="Last sign-in" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <Label Grid.Column="3" Text="Role" Style="{StaticResource TableHeadText}" />
+                    <Label Grid.Column="4" Text="Status" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <Label Grid.Column="5" Text="Actions" Style="{StaticResource TableHeadText}" HorizontalTextAlignment="End" />
+                </Grid>
+                <RefreshView Grid.Row="1" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+                    <CollectionView ItemsSource="{Binding Users}">
+                        <CollectionView.EmptyView>
+                            <Label Text="No users match." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="24,32" />
+                        </CollectionView.EmptyView>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="m:AdminUser">
+                                <VerticalStackLayout>
+                                    <Grid Style="{StaticResource TableRow}" ColumnDefinitions="{OnIdiom Phone='*,0,0,90,0,Auto', Default='2*,2*,*,110,90,Auto'}">
+                                        <VerticalStackLayout VerticalOptions="Center" Spacing="1">
+                                            <Label Text="{Binding FullName}" Style="{StaticResource TableCellStrong}" />
+                                            <Label Text="{Binding Email}" Style="{StaticResource TableCellMuted}" IsVisible="{OnIdiom Phone=True, Default=False}" />
+                                            <ContentView IsVisible="{OnIdiom Phone=True, Default=False}">
+                                                <Label Text="Inactive" Style="{StaticResource TableCellMuted}" TextColor="{StaticResource Danger}"
+                                                       IsVisible="{Binding IsActive, Converter={StaticResource Not}}" />
+                                            </ContentView>
+                                        </VerticalStackLayout>
+                                        <Label Grid.Column="1" Text="{Binding Email}" Style="{StaticResource TableCell}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                                        <Label Grid.Column="2" Style="{StaticResource TableCellMuted}" IsVisible="{OnIdiom Phone=False, Default=True}"
+                                               Text="{Binding LastLoginAt, Converter={StaticResource LocalTime}, ConverterParameter='dd MMM yyyy', TargetNullValue='Never'}" />
+                                        <Border Grid.Column="3" Style="{StaticResource Chip}" VerticalOptions="Center" BackgroundColor="{Binding Role, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
+                                            <Label Text="{Binding Role}" Style="{StaticResource ChipText}" FontSize="11" TextColor="{Binding Role, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
+                                        </Border>
+                                        <Border Grid.Column="4" Style="{StaticResource Chip}" VerticalOptions="Center" IsVisible="{OnIdiom Phone=False, Default=True}"
+                                                BackgroundColor="{Binding IsActive, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
+                                            <Label Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Active|Inactive'}" Style="{StaticResource ChipText}" FontSize="11"
+                                                   TextColor="{Binding IsActive, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
+                                        </Border>
+                                        <Button Grid.Column="5" Text="Manage" Style="{StaticResource TableButton}" HorizontalOptions="End"
+                                                Command="{Binding ManageCommand, Source={RelativeSource AncestorType={x:Type vm:AdminUsersViewModel}}, x:DataType=vm:AdminUsersViewModel}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                    <BoxView Style="{StaticResource TableDivider}" />
                                 </VerticalStackLayout>
-                                <HorizontalStackLayout Grid.Column="2" Spacing="6" VerticalOptions="Center">
-                                    <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource DangerSoft}" IsVisible="{Binding IsActive, Converter={StaticResource Not}}">
-                                        <Label Text="Inactive" Style="{StaticResource ChipText}" TextColor="{StaticResource Danger}" FontSize="11" />
-                                    </Border>
-                                    <Border Style="{StaticResource Chip}" BackgroundColor="{Binding Role, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
-                                        <Label Text="{Binding Role}" Style="{StaticResource ChipText}" TextColor="{Binding Role, Converter={StaticResource StatusColor}, ConverterParameter=text}" FontSize="11" />
-                                    </Border>
-                                </HorizontalStackLayout>
-                                <Label Grid.Column="3" Style="{StaticResource Chevron}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
-        </RefreshView>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </RefreshView>
+            </Grid>
+        </Border>
     </controls:CenteredGrid>
 </ContentPage>

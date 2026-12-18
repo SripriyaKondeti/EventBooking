@@ -36,13 +36,16 @@ Every endpoint requires a valid token unless it is listed as public.
 
 | Endpoint group | Anonymous | User | Organizer | Admin |
 |---|---|---|---|---|
-| `POST /auth/register, /login, /refresh, /logout` | ✅ | ✅ | ✅ | ✅ |
+| `POST /auth/register, /login, /refresh, /logout, /forgot-password` | ✅ | ✅ | ✅ | ✅ |
 | `/auth/me`, `POST /auth/change-password` | ❌ 401 | ✅ | ✅ | ✅ |
 | `/notifications/*` | ❌ 401 | ✅ own | ✅ own | ✅ own |
 | `GET /lookups/*`, `GET /events`, `GET /events/{id}` | ✅ | ✅ | ✅ | ✅ |
-| `/bookings/*` | ❌ 401 | ✅ own bookings | ✅ own bookings; can view bookings for own events | ✅ all |
+| `POST /bookings` (book seats) | ❌ 401 | ✅ | ❌ 403 | ❌ 403 |
+| `GET /bookings/*`, `POST /bookings/{id}/cancel` | ❌ 401 | ✅ own bookings | view bookings for own events | ✅ view and cancel any booking |
 | `/organizer/*` | ❌ 401 | ❌ 403 | ✅ own events only (403 otherwise) | ✅ all events |
-| `/admin/*` (users, categories, locations, events, dashboard) | ❌ 401 | ❌ 403 | ❌ 403 | ✅ |
+| `/admin/*` (users, password resets, categories, locations, events, dashboard) | ❌ 401 | ❌ 403 | ❌ 403 | ✅ |
+
+Only **User** (attendee) accounts book seats. Organizers and admins run events, so `POST /bookings` returns 403 for them.
 
 New accounts always get the **User** role. An admin promotes organizers with `PUT /admin/users/{id}/role`.
 
@@ -56,6 +59,7 @@ New accounts always get the **User** role. An admin promotes organizers with `PU
 | POST | `/auth/logout` | 204 | Revokes the refresh token |
 | GET | `/auth/me` | 200 `UserDto` | |
 | PUT | `/auth/me` | 200 `UserDto` | `{ "fullName", "phoneNumber" }`. Email can't be changed |
+| POST | `/auth/forgot-password` | 202 | Public. `{ "email" }`. Sends a reset request to the admins. Same 202 for unknown emails, so it doesn't reveal which accounts exist; a second request while one is pending is ignored |
 | POST | `/auth/change-password` | 200 `AuthResponse` | `{ "currentPassword", "newPassword" }`. 400 if the current password is wrong. Signs out every other device; use the returned tokens |
 | GET | `/notifications?unreadOnly=&page=&pageSize=` | 200 `NotificationPage` | Newest first, plus `unreadCount` for the badge |
 | POST | `/notifications/{id}/read` | 200 `NotificationDto` | 404 if not yours. Safe to repeat |
@@ -64,10 +68,10 @@ New accounts always get the **User** role. An admin promotes organizers with `PU
 | GET | `/lookups/locations` | 200 `LocationDto[]` | |
 | GET | `/events?keyword=&categoryId=&city=&locationId=&from=&to=&isFeatured=&freeOnly=&sortBy=&descending=&page=&pageSize=` | 200 `PagedResult<EventSummaryDto>` | Published, not ended. `pageSize` 1–50 |
 | GET | `/events/{id}` | 200 `EventDetailsDto` | Drafts: 404 unless you are the organizer or an admin |
-| POST | `/bookings` | 201 `BookingDetailsDto` + `Location` | 409 sold out / not enough seats / already booked / started / cancelled |
+| POST | `/bookings` | 201 `BookingDetailsDto` + `Location` | User accounts only (403 for organizers and admins). 409 sold out / not enough seats / already booked / started / cancelled |
 | GET | `/bookings` | 200 `BookingSummaryDto[]` | The caller's bookings |
 | GET | `/bookings/{id}` | 200 `BookingDetailsDto` | Owner, event organizer or admin |
-| POST | `/bookings/{id}/cancel` | 200 `BookingDetailsDto` | Body optional. Owner or admin, before the event starts. 409 if already cancelled |
+| POST | `/bookings/{id}/cancel` | 200 `BookingDetailsDto` | Body optional. Owner or admin, before the event starts. When an admin cancels, the owner gets a `BookingCancelled` notification. 403 for anyone else (including the event's organizer). 409 if already cancelled |
 | GET | `/organizer/dashboard` | 200 `OrganizerDashboardDto` | Totals, `totalAvailableSeats` (upcoming published events) and `categoryStats` (events, confirmed bookings, seats, revenue per category) |
 | GET | `/organizer/events` | 200 `EventSummaryDto[]` | |
 | POST | `/organizer/events` | 201 `EventDetailsDto` + `Location` | `publish: false` saves a draft |
@@ -75,10 +79,13 @@ New accounts always get the **User** role. An admin promotes organizers with `PU
 | POST | `/organizer/events/{id}/banner` | 200 `EventDetailsDto` | `multipart/form-data`, field `file`: JPEG, PNG or WebP, max 2 MB (type checked from the file's bytes). Replaces the old upload |
 | POST | `/organizer/events/{id}/cancel` | 204 | Cancels all bookings and notifies attendees |
 | GET | `/organizer/events/{id}/stats` | 200 `EventStatsDto` | |
-| GET | `/organizer/events/{id}/attendees` | 200 `AttendeeDto[]` | |
+| GET | `/organizer/events/{id}/attendees` | 200 `AttendeeDto[]` | `canCancel` is true while the booking is confirmed and the event has not started. Admins cancel a single booking with `POST /bookings/{id}/cancel` |
 | GET | `/admin/users` | 200 `AdminUserDto[]` | |
 | PUT | `/admin/users/{id}/role` | 200 `AdminUserDto` | `{ "role": "Organizer" }`. Not your own account |
 | PUT | `/admin/users/{id}/status` | 200 `AdminUserDto` | `{ "isActive": false }`. Not your own account |
+| GET | `/admin/password-resets?status=` | 200 `PasswordResetRequestDto[]` | Forgot-password requests, pending first. `status` = Pending, Completed or Rejected; omit for all |
+| POST | `/admin/password-resets/{id}/complete` | 200 `PasswordResetCompletedDto` | Sets a generated temporary password (e.g. `Kq7m-Xp4r-Tz9w`), returned only in this response, and signs the user out everywhere. The admin gives it to the user. 409 if already handled or the account is deactivated; 400 for your own request |
+| POST | `/admin/password-resets/{id}/reject` | 200 `PasswordResetRequestDto` | The password stays the same. 409 if already handled |
 | GET | `/admin/dashboard` | 200 `AdminDashboardDto` | System totals (users, events, confirmed bookings, seats, revenue) and `categoryStats` |
 | GET | `/admin/categories` | 200 `AdminCategoryDto[]` | Inactive ones too, with `eventCount` |
 | POST | `/admin/categories` | 201 `AdminCategoryDto` | `{ "name", "description", "iconName" }`. 409 if the name exists |
@@ -101,6 +108,8 @@ Created automatically; there is no endpoint to create one.
 | `BookingCancelled` | The user | They (or an admin) cancel the booking |
 | `EventUpdated` | Everyone with a confirmed booking | The organizer changes the date, time or venue |
 | `EventCancelled` | Everyone with a confirmed booking | The organizer cancels the event |
+| `PasswordResetRequested` | Every active admin | A user asks for a password reset |
+| `PasswordReset` | The user | An admin sets a temporary password |
 
 ## Event banners
 

@@ -7,7 +7,10 @@ using EventBooking.Mobile.Services;
 
 namespace EventBooking.Mobile.ViewModels;
 
-/// <summary>Admin home: system totals, bookings per category and links to the admin screens.</summary>
+/// <summary>
+/// Admin home: platform-wide totals, bookings per category and links to the admin screens.
+/// The admin's own events, with their own totals, are on the My events tab.
+/// </summary>
 public partial class AdminDashboardViewModel(IAdminService admin, INavigationService navigation) : BaseViewModel
 {
     [ObservableProperty]
@@ -36,6 +39,97 @@ public partial class AdminDashboardViewModel(IAdminService admin, INavigationSer
     [RelayCommand] private Task OpenCategoriesAsync() => navigation.GoToAsync(AppRoutes.AdminCategories);
     [RelayCommand] private Task OpenLocationsAsync() => navigation.GoToAsync(AppRoutes.AdminLocations);
     [RelayCommand] private Task OpenEventsAsync() => navigation.GoToAsync(AppRoutes.AdminEvents);
+    [RelayCommand] private Task OpenPasswordResetsAsync() => navigation.GoToAsync(AppRoutes.AdminPasswordResets);
+    [RelayCommand] private Task OpenMyEventsAsync() => navigation.GoToAsync($"//{AppRoutes.MyEvents}");
+}
+
+/// <summary>
+/// Forgot-password requests. Completing one sets a temporary password, shown once, which the admin
+/// gives to the user (there is no email service). Rejecting leaves the password unchanged.
+/// </summary>
+public partial class AdminPasswordResetsViewModel(IAdminService admin, IDialogService dialogs) : BaseViewModel
+{
+    public const string PendingFilter = "Pending";
+    public const string AllFilter = "All";
+
+    public ObservableCollection<PasswordResetRequestItem> Requests { get; } = [];
+
+    public IReadOnlyList<string> FilterOptions { get; } = [PendingFilter, AllFilter];
+
+    [ObservableProperty]
+    public partial string SelectedFilter { get; set; } = PendingFilter;
+
+    [ObservableProperty]
+    public partial bool IsRefreshing { get; set; }
+
+    partial void OnSelectedFilterChanged(string value) => LoadCommand.Execute(null);
+
+    [RelayCommand]
+    private async Task LoadAsync()
+    {
+        Title = "Password resets";
+        await RunBusyAsync(ReloadAsync);
+        IsRefreshing = false;
+    }
+
+    [RelayCommand]
+    private async Task CompleteAsync(PasswordResetRequestItem? item)
+    {
+        if (item is not { IsPending: true }) return;
+        if (!await dialogs.ConfirmAsync("Reset password",
+                $"Reset the password for {item.FullName}?",
+                "Reset password", "Back"))
+            return;
+
+        PasswordResetCompleted? result = null;
+        if (!await RunBusyAsync(async () => result = await admin.CompletePasswordResetAsync(item.PasswordResetRequestId)))
+        {
+            await RefreshAfterFailureAsync();
+            return;
+        }
+
+        await dialogs.ShowAlertAsync("Temporary password",
+            $"{item.FullName}: {result!.TemporaryPassword}\n\nShown only once. Share it with the user.",
+            "Done");
+
+        await RunBusyAsync(ReloadAsync);
+        if (!HasError) SuccessMessage = $"Password reset for {item.FullName}.";
+    }
+
+    [RelayCommand]
+    private async Task RejectAsync(PasswordResetRequestItem? item)
+    {
+        if (item is not { IsPending: true }) return;
+        if (!await dialogs.ConfirmAsync("Reject request",
+                $"Reject the request from {item.FullName}?", "Reject", "Back"))
+            return;
+
+        if (!await RunBusyAsync(() => admin.RejectPasswordResetAsync(item.PasswordResetRequestId)))
+        {
+            await RefreshAfterFailureAsync();
+            return;
+        }
+
+        await RunBusyAsync(ReloadAsync);
+        if (!HasError) SuccessMessage = $"Request from {item.FullName} rejected.";
+    }
+
+    private async Task ReloadAsync()
+    {
+        var status = SelectedFilter == PendingFilter ? PasswordResetStatus.Pending : (PasswordResetStatus?)null;
+        var list = await admin.GetPasswordResetsAsync(status);
+        Requests.Clear();
+        foreach (var r in list) Requests.Add(r);
+        IsEmpty = Requests.Count == 0;
+    }
+
+    /// <summary>For example another admin handled it first: show the current list and keep the error.</summary>
+    private async Task RefreshAfterFailureAsync()
+    {
+        var error = ErrorMessage;
+        await RunBusyAsync(ReloadAsync);
+        ErrorMessage ??= error;
+    }
 }
 
 /// <summary>All users: change role (User / Organizer / Admin) and activate or deactivate accounts.</summary>
@@ -131,6 +225,9 @@ public partial class AdminCategoriesViewModel(IAdminService admin) : BaseViewMod
 
     public string FormTitle => Editing is null ? "Add category" : $"Edit {Editing.Name}";
 
+    /// <summary>True while the add / edit pop-up is shown over the table.</summary>
+    [ObservableProperty] public partial bool IsFormOpen { get; set; }
+
     [ObservableProperty] public partial string Name { get; set; } = string.Empty;
     [ObservableProperty] public partial string? Description { get; set; }
     [ObservableProperty] public partial string? IconName { get; set; }
@@ -159,6 +256,19 @@ public partial class AdminCategoriesViewModel(IAdminService admin) : BaseViewMod
     [RelayCommand]
     private void Edit(AdminCategory? category)
     {
+        Fill(category);
+        IsFormOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseForm()
+    {
+        IsFormOpen = false;
+        Fill(null);
+    }
+
+    private void Fill(AdminCategory? category)
+    {
         Editing = category;
         Name = category?.Name ?? string.Empty;
         Description = category?.Description;
@@ -186,7 +296,7 @@ public partial class AdminCategoriesViewModel(IAdminService admin) : BaseViewMod
         });
         if (ok)
         {
-            Edit(null);
+            CloseForm();
             SuccessMessage = editing is null ? "Category added." : "Category saved.";
         }
     }
@@ -223,6 +333,9 @@ public partial class AdminLocationsViewModel(IAdminService admin) : BaseViewMode
 
     public string FormTitle => Editing is null ? "Add venue" : $"Edit {Editing.VenueName}";
 
+    /// <summary>True while the add / edit pop-up is shown over the table.</summary>
+    [ObservableProperty] public partial bool IsFormOpen { get; set; }
+
     [ObservableProperty] public partial string City { get; set; } = string.Empty;
     [ObservableProperty] public partial string VenueName { get; set; } = string.Empty;
     [ObservableProperty] public partial string Address { get; set; } = string.Empty;
@@ -253,6 +366,19 @@ public partial class AdminLocationsViewModel(IAdminService admin) : BaseViewMode
     [RelayCommand]
     private void Edit(AdminLocation? location)
     {
+        Fill(location);
+        IsFormOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseForm()
+    {
+        IsFormOpen = false;
+        Fill(null);
+    }
+
+    private void Fill(AdminLocation? location)
+    {
         Editing = location;
         City = location?.City ?? string.Empty;
         VenueName = location?.VenueName ?? string.Empty;
@@ -282,7 +408,7 @@ public partial class AdminLocationsViewModel(IAdminService admin) : BaseViewMode
         });
         if (ok)
         {
-            Edit(null);
+            CloseForm();
             SuccessMessage = editing is null ? "Venue added." : "Venue saved.";
         }
     }

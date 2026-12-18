@@ -14,6 +14,6 @@ public partial class AccountMenuPage : OverlayPage
     }
 
     private async void OnProfileClicked(object? sender, EventArgs e) => await CloseAsync(nameof(AccountMenuChoice.Profile));
-    private async void OnSettingsClicked(object? sender, EventArgs e) => await CloseAsync(nameof(AccountMenuChoice.Settings));
+    private async void OnChangePasswordClicked(object? sender, EventArgs e) => await CloseAsync(nameof(AccountMenuChoice.ChangePassword));
     private async void OnSignOutClicked(object? sender, EventArgs e) => await CloseAsync(nameof(AccountMenuChoice.SignOut));
 }

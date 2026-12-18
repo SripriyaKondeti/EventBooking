@@ -16,6 +16,9 @@ public interface IUserRepository
     Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken ct = default);
     Task<bool> AnyWithRoleAsync(UserRole role, CancellationToken ct = default);
 
+    /// <summary>Ids of active administrators (who receive password reset requests).</summary>
+    Task<IReadOnlyList<int>> GetActiveAdminIdsAsync(CancellationToken ct = default);
+
     /// <summary>All users, newest first (admin screen).</summary>
     Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct = default);
 
@@ -35,6 +38,12 @@ public sealed class UserRepository(AppDbContext context) : IUserRepository
 
     public Task<bool> AnyWithRoleAsync(UserRole role, CancellationToken ct = default) =>
         context.Users.AnyAsync(u => u.RoleId == (int)role, ct);
+
+    public async Task<IReadOnlyList<int>> GetActiveAdminIdsAsync(CancellationToken ct = default) =>
+        await context.Users
+            .Where(u => u.RoleId == (int)UserRole.Admin && u.IsActive)
+            .Select(u => u.UserId)
+            .ToListAsync(ct);
 
     public async Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct = default) =>
         await context.Users

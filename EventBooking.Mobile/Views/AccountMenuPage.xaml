@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- The menu under the profile icon: who is signed in, and links to details, settings and sign out. -->
+<!-- The menu under the profile icon: who is signed in, and links to details, change password and sign out. -->
 <controls:OverlayPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                       xmlns:m="clr-namespace:EventBooking.Mobile.Models"
@@ -20,7 +20,7 @@
             </Grid>
             <BoxView Style="{StaticResource Divider}" Margin="0,0,0,6" />
             <controls:MenuButton Text="View details" ImageSource="ic_user.png" Style="{StaticResource MenuRow}" AutomationId="MenuProfile" Clicked="OnProfileClicked" />
-            <controls:MenuButton Text="Settings" ImageSource="ic_settings.png" Style="{StaticResource MenuRow}" AutomationId="MenuSettings" Clicked="OnSettingsClicked" />
+            <controls:MenuButton Text="Change password" ImageSource="ic_lock.png" Style="{StaticResource MenuRow}" AutomationId="MenuChangePassword" Clicked="OnChangePasswordClicked" />
             <BoxView Style="{StaticResource Divider}" Margin="0,6" />
             <controls:MenuButton Text="Sign out" ImageSource="ic_logout.png" Style="{StaticResource MenuRow}" TextColor="{StaticResource Danger}" AutomationId="SignOut" Clicked="OnSignOutClicked" />
         </VerticalStackLayout>

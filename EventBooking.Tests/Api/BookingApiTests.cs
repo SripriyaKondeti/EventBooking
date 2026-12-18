@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using EventBooking.Models.DTOs.Bookings;
 using EventBooking.Models.DTOs.Events;
+using EventBooking.Models.DTOs.Notifications;
+using EventBooking.Models.DTOs.Organizer;
 using EventBooking.Models.Enums;
 using Microsoft.AspNetCore.Mvc;
 using static EventBooking.Tests.Api.ApiFactory;
@@ -128,6 +130,60 @@ public class BookingApiTests(ApiFactory api)
         // The owner cancels (the body is optional); a second cancel is a conflict.
         Assert.Equal(HttpStatusCode.OK, (await owner.PostAsync(cancelUrl, null)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsync(cancelUrl, null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Organizers_and_admins_cannot_book_seats()
+    {
+        var organizer = await api.CreateOrganizerAsync();
+        var ev = await api.CreateEventAsync(organizer);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await BookAsync(api.As(organizer), ev.EventId, 1)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await BookAsync(api.As(await api.LoginAdminAsync()), ev.EventId, 1)).StatusCode);
+
+        var after = (await api.Anonymous().GetFromJsonAsync<EventDetailsDto>($"/api/v1/events/{ev.EventId}", Json))!;
+        Assert.Equal(after.Capacity, after.AvailableSeats);
+    }
+
+    [Fact]
+    public async Task An_admin_can_cancel_a_single_booking_and_the_owner_is_notified()
+    {
+        var organizer = await api.CreateOrganizerAsync();
+        var ev = await api.CreateEventAsync(organizer, capacity: 5);
+        var owner = api.As(await api.RegisterAsync("owner"));
+        var other = api.As(await api.RegisterAsync("other"));
+        var booking = await ReadAsync<BookingDetailsDto>(await BookAsync(owner, ev.EventId, 2), HttpStatusCode.Created);
+        var untouched = await ReadAsync<BookingDetailsDto>(await BookAsync(other, ev.EventId, 1), HttpStatusCode.Created);
+        var admin = api.As(await api.LoginAdminAsync());
+
+        // The admin sees the booking as cancellable in the attendee list.
+        var attendees = await admin.GetFromJsonAsync<List<AttendeeDto>>(
+            $"/api/v1/organizer/events/{ev.EventId}/attendees", Json);
+        Assert.True(attendees!.Single(a => a.BookingId == booking.BookingId).CanCancel);
+
+        var response = await admin.PostAsJsonAsync($"/api/v1/bookings/{booking.BookingId}/cancel",
+            new CancelBookingRequest { Reason = "Duplicate registration" }, Json);
+
+        var cancelled = await ReadAsync<BookingDetailsDto>(response, HttpStatusCode.OK);
+        Assert.Equal(BookingStatus.Cancelled, cancelled.Status);
+        Assert.Equal("Duplicate registration", cancelled.CancellationReason);
+        Assert.False(cancelled.CanCancel);
+
+        // Only that booking is cancelled, and its 2 seats are back.
+        var other1 = await other.GetFromJsonAsync<BookingDetailsDto>($"/api/v1/bookings/{untouched.BookingId}", Json);
+        Assert.Equal(BookingStatus.Confirmed, other1!.Status);
+        var after = (await api.Anonymous().GetFromJsonAsync<EventDetailsDto>($"/api/v1/events/{ev.EventId}", Json))!;
+        Assert.Equal(4, after.AvailableSeats);
+
+        // The owner is told an administrator cancelled it.
+        var notes = await owner.GetFromJsonAsync<NotificationPage>("/api/v1/notifications", Json);
+        Assert.Contains(notes!.Items, n => n.Type == NotificationType.BookingCancelled
+                                           && n.BookingId == booking.BookingId
+                                           && n.Message.Contains("administrator"));
+
+        var attendeesAfter = await admin.GetFromJsonAsync<List<AttendeeDto>>(
+            $"/api/v1/organizer/events/{ev.EventId}/attendees", Json);
+        Assert.False(attendeesAfter!.Single(a => a.BookingId == booking.BookingId).CanCancel);
     }
 
     [Fact]

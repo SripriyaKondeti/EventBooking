@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Views.MyEventsPage"
+             x:DataType="vm:MyEventsViewModel"
+             Title="{Binding Title}">
+    <ContentPage.ToolbarItems>
+        <controls:NotificationsToolbarItem />
+        <controls:AccountToolbarItem />
+    </ContentPage.ToolbarItems>
+    <controls:CenteredGrid RowDefinitions="Auto,Auto,Auto,*" Padding="24,20,24,0" RowSpacing="12" Style="{StaticResource PageGrid}">
+        <Grid ColumnDefinitions="*,Auto">
+            <Label Text="Events you organize, soonest first." Style="{StaticResource Muted}" VerticalOptions="Center" />
+            <Button Grid.Column="1" Text="＋  New event" Command="{Binding CreateEventCommand}" AutomationId="NewEvent" />
+        </Grid>
+        <!-- Admins only: totals for the events they organize themselves (their Home shows the whole platform). -->
+        <VerticalStackLayout Grid.Row="1" Spacing="6" IsVisible="{Binding ShowSummary}">
+            <Label Text="YOUR EVENTS ONLY" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" />
+            <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Default='*,*,*,*'}" RowDefinitions="{OnIdiom Phone='Auto,Auto', Default='Auto'}" ColumnSpacing="10" RowSpacing="10">
+                <Border Grid.Column="{OnIdiom Phone=0, Default=0}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource StatTile}">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding Summary.TotalEvents}" Style="{StaticResource StatValue}" FontSize="20" />
+                        <Label Text="{Binding Summary.PublishedEvents, StringFormat='My events ({0} published)'}" Style="{StaticResource Muted}" FontSize="12" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="{OnIdiom Phone=1, Default=1}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource StatTile}">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding Summary.UpcomingEvents}" Style="{StaticResource StatValue}" FontSize="20" />
+                        <Label Text="Upcoming" Style="{StaticResource Muted}" FontSize="12" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="{OnIdiom Phone=0, Default=2}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource StatTile}">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding Summary.TotalBookings}" Style="{StaticResource StatValue}" FontSize="20" />
+                        <Label Text="{Binding Summary.TotalSeatsBooked, StringFormat='Bookings ({0} seats)'}" Style="{StaticResource Muted}" FontSize="12" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Grid.Column="{OnIdiom Phone=1, Default=3}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource StatTile}">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="{Binding Summary.TotalRevenue, Converter={StaticResource Money}, ConverterParameter=amount}" Style="{StaticResource StatValue}" FontSize="20" />
+                        <Label Text="Revenue" Style="{StaticResource Muted}" FontSize="12" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+        </VerticalStackLayout>
+        <controls:StatusBanner Grid.Row="2" RetryCommand="{Binding LoadCommand}" />
+        <RefreshView Grid.Row="3" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Events}">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Spacing="6" Padding="0,48" IsVisible="{Binding IsEmpty}">
+                        <Image Source="ic_calendar.png" WidthRequest="32" HeightRequest="32" />
+                        <Label Text="You haven't created any events yet." Style="{StaticResource Muted}" FontSize="14" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="m:EventSummary">
+                        <VerticalStackLayout Spacing="4">
+                            <controls:EventCard Event="{Binding .}"
+                                                TapCommand="{Binding EditEventCommand, Source={RelativeSource AncestorType={x:Type vm:MyEventsViewModel}}, x:DataType=vm:MyEventsViewModel}" />
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <Label VerticalOptions="Center" Style="{StaticResource Muted}">
+                                    <Label.FormattedText>
+                                        <FormattedString>
+                                            <Span Text="{Binding BookedSeats}" />
+                                            <Span Text=" booked · " />
+                                            <Span Text="{Binding AvailableSeats}" />
+                                            <Span Text=" remaining" />
+                                        </FormattedString>
+                                    </Label.FormattedText>
+                                </Label>
+                                <Button Grid.Column="1" Text="Edit" Style="{StaticResource OutlineButton}"
+                                        Command="{Binding EditEventCommand, Source={RelativeSource AncestorType={x:Type vm:MyEventsViewModel}}, x:DataType=vm:MyEventsViewModel}"
+                                        CommandParameter="{Binding .}" />
+                                <Button Grid.Column="2" Text="Attendees" Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding ViewAttendeesCommand, Source={RelativeSource AncestorType={x:Type vm:MyEventsViewModel}}, x:DataType=vm:MyEventsViewModel}"
+                                        CommandParameter="{Binding .}" />
+                            </Grid>
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </controls:CenteredGrid>
+</ContentPage>

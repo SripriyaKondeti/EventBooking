@@ -37,6 +37,18 @@ public record EventSummary(
     public bool IsFree => Fee == 0;
     public bool IsSoldOut => AvailableSeats <= 0;
     public int BookedSeats => Capacity - AvailableSeats;
+
+    /// <summary>Status column of the admin events table: Draft, Published, Ended or Cancelled.</summary>
+    public string StatusText => Status switch
+    {
+        EventStatus.Cancelled => "Cancelled",
+        EventStatus.Draft => "Draft",
+        _ when IsCompleted => "Ended",
+        _ => "Published",
+    };
+
+    /// <summary>Colour for <see cref="StatusText"/>; null (grey) once a published event has ended.</summary>
+    public EventStatus? StatusTone => Status == EventStatus.Published && IsCompleted ? null : Status;
 }
 
 /// Event Details screen. Dates are UTC.

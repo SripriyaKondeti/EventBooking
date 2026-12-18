@@ -2,9 +2,9 @@ using EventBooking.Mobile.ViewModels;
 
 namespace EventBooking.Mobile.Views;
 
-public partial class SettingsPage : ContentPage
+public partial class ForgotPasswordPage : ContentPage
 {
-    public SettingsPage(SettingsViewModel viewModel)
+    public ForgotPasswordPage(ForgotPasswordViewModel viewModel)
     {
         InitializeComponent();
         BindingContext = viewModel;

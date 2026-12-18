@@ -17,51 +17,36 @@
                 <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
 
                 <Label Text="OVERVIEW" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" />
-                <!-- Summary cards -->
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10" Margin="0,-6,0,0">
-                    <Border Style="{StaticResource Card}">
+                <!-- One compact row of totals (two columns on phones). Events are on the My events tab. -->
+                <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Default='*,*,*,*,*'}" RowDefinitions="{OnIdiom Phone='Auto,Auto,Auto', Default='Auto'}" ColumnSpacing="10" RowSpacing="10" Margin="0,-6,0,0">
+                    <Border Grid.Column="{OnIdiom Phone=0, Default=0}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource StatTile}">
                         <VerticalStackLayout Spacing="2">
-                            <Image Source="ic_calendar.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" Margin="0,0,0,6" />
-                            <Label Text="{Binding Dashboard.TotalEvents}" Style="{StaticResource StatValue}" />
-                            <Label Style="{StaticResource Muted}">
-                                <Label.FormattedText>
-                                    <FormattedString>
-                                        <Span Text="Events (" />
-                                        <Span Text="{Binding Dashboard.PublishedEvents}" />
-                                        <Span Text=" published, " />
-                                        <Span Text="{Binding Dashboard.DraftEvents}" />
-                                        <Span Text=" drafts)" />
-                                    </FormattedString>
-                                </Label.FormattedText>
-                            </Label>
+                            <Label Text="{Binding Dashboard.TotalEvents}" Style="{StaticResource StatValue}" FontSize="22" />
+                            <Label Text="{Binding Dashboard.PublishedEvents, StringFormat='Events ({0} published)'}" Style="{StaticResource Muted}" FontSize="12" />
                         </VerticalStackLayout>
                     </Border>
-                    <Border Grid.Column="1" Style="{StaticResource Card}">
+                    <Border Grid.Column="{OnIdiom Phone=1, Default=1}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource StatTile}">
                         <VerticalStackLayout Spacing="2">
-                            <Image Source="ic_clock.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" Margin="0,0,0,6" />
-                            <Label Text="{Binding Dashboard.UpcomingEvents}" Style="{StaticResource StatValue}" />
-                            <Label Text="Upcoming events" Style="{StaticResource Muted}" />
+                            <Label Text="{Binding Dashboard.UpcomingEvents}" Style="{StaticResource StatValue}" FontSize="22" />
+                            <Label Text="Upcoming" Style="{StaticResource Muted}" FontSize="12" />
                         </VerticalStackLayout>
                     </Border>
-                    <Border Grid.Row="1" Style="{StaticResource Card}">
+                    <Border Grid.Column="{OnIdiom Phone=0, Default=2}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource StatTile}">
                         <VerticalStackLayout Spacing="2">
-                            <Image Source="ic_ticket.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" Margin="0,0,0,6" />
-                            <Label Text="{Binding Dashboard.TotalBookings}" Style="{StaticResource StatValue}" />
-                            <Label Text="{Binding Dashboard.TotalSeatsBooked, StringFormat='Bookings ({0} seats)'}" Style="{StaticResource Muted}" />
+                            <Label Text="{Binding Dashboard.TotalBookings}" Style="{StaticResource StatValue}" FontSize="22" />
+                            <Label Text="{Binding Dashboard.TotalSeatsBooked, StringFormat='Bookings ({0} seats)'}" Style="{StaticResource Muted}" FontSize="12" />
                         </VerticalStackLayout>
                     </Border>
-                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
+                    <Border Grid.Column="{OnIdiom Phone=1, Default=3}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource StatTile}">
                         <VerticalStackLayout Spacing="2">
-                            <Image Source="ic_seat.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" Margin="0,0,0,6" />
-                            <Label Text="{Binding Dashboard.TotalAvailableSeats}" Style="{StaticResource StatValue}" />
-                            <Label Text="Seats still available" Style="{StaticResource Muted}" />
+                            <Label Text="{Binding Dashboard.TotalAvailableSeats}" Style="{StaticResource StatValue}" FontSize="22" />
+                            <Label Text="Seats available" Style="{StaticResource Muted}" FontSize="12" />
                         </VerticalStackLayout>
                     </Border>
-                    <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Card}">
+                    <Border Grid.Column="{OnIdiom Phone=0, Default=4}" Grid.Row="{OnIdiom Phone=2, Default=0}" Style="{StaticResource StatTile}">
                         <VerticalStackLayout Spacing="2">
-                            <Image Source="ic_wallet.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" Margin="0,0,0,6" />
-                            <Label Text="{Binding Dashboard.TotalRevenue, Converter={StaticResource Money}, ConverterParameter=amount}" Style="{StaticResource StatValue}" />
-                            <Label Text="Revenue from confirmed bookings" Style="{StaticResource Muted}" />
+                            <Label Text="{Binding Dashboard.TotalRevenue, Converter={StaticResource Money}, ConverterParameter=amount}" Style="{StaticResource StatValue}" FontSize="22" />
+                            <Label Text="Revenue" Style="{StaticResource Muted}" FontSize="12" />
                         </VerticalStackLayout>
                     </Border>
                 </Grid>
@@ -89,45 +74,7 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- Events -->
-                <Grid ColumnDefinitions="*,Auto">
-                    <Label Text="My events" Style="{StaticResource SectionTitle}" />
-                    <Button Grid.Column="1" Text="＋  New event" Command="{Binding CreateEventCommand}" VerticalOptions="End" />
-                </Grid>
-                <Border Style="{StaticResource Card}" IsVisible="{Binding IsEmpty}">
-                    <VerticalStackLayout Spacing="6" Padding="0,12">
-                        <Image Source="ic_calendar.png" WidthRequest="32" HeightRequest="32" />
-                        <Label Text="You haven't created any events yet." Style="{StaticResource Muted}" FontSize="14" HorizontalTextAlignment="Center" />
-                    </VerticalStackLayout>
-                </Border>
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding MyEvents}" Spacing="10">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="m:EventSummary">
-                            <VerticalStackLayout Spacing="4">
-                                <controls:EventCard Event="{Binding .}"
-                                                    TapCommand="{Binding EditEventCommand, Source={RelativeSource AncestorType={x:Type vm:OrganizerDashboardViewModel}}, x:DataType=vm:OrganizerDashboardViewModel}" />
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                    <Label VerticalOptions="Center" Style="{StaticResource Muted}">
-                                        <Label.FormattedText>
-                                            <FormattedString>
-                                                <Span Text="{Binding BookedSeats}" />
-                                                <Span Text=" booked · " />
-                                                <Span Text="{Binding AvailableSeats}" />
-                                                <Span Text=" remaining" />
-                                            </FormattedString>
-                                        </Label.FormattedText>
-                                    </Label>
-                                    <Button Grid.Column="1" Text="Edit" Style="{StaticResource OutlineButton}"
-                                            Command="{Binding EditEventCommand, Source={RelativeSource AncestorType={x:Type vm:OrganizerDashboardViewModel}}, x:DataType=vm:OrganizerDashboardViewModel}"
-                                            CommandParameter="{Binding .}" />
-                                    <Button Grid.Column="2" Text="Attendees" Style="{StaticResource SecondaryButton}"
-                                            Command="{Binding ViewAttendeesCommand, Source={RelativeSource AncestorType={x:Type vm:OrganizerDashboardViewModel}}, x:DataType=vm:OrganizerDashboardViewModel}"
-                                            CommandParameter="{Binding .}" />
-                                </Grid>
-                            </VerticalStackLayout>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
+                <Button Text="Manage my events  ›" Style="{StaticResource OutlineButton}" HorizontalOptions="Start" Command="{Binding OpenMyEventsCommand}" />
             </controls:CenteredStack>
         </ScrollView>
     </RefreshView>

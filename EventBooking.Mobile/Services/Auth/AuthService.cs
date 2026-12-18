@@ -86,6 +86,9 @@ public sealed class AuthService : IAuthService
     public async Task ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct = default) =>
         await SaveAsync(await _api.PostAsync<AuthResponse>("auth/change-password", request, ct));
 
+    public Task RequestPasswordResetAsync(string email, CancellationToken ct = default) =>
+        _api.PostAsync("auth/forgot-password", new ForgotPasswordRequest(email), ct);
+
     private async Task<UserInfo> SaveAsync(AuthResponse response)
     {
         await _store.SaveAsync(StoredSession.From(response));

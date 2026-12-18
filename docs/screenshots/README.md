@@ -43,7 +43,7 @@ The admin account is used here; admins can do everything an organizer can.
 | Organizer dashboard | [15-organizer-dashboard.png](15-organizer-dashboard.png) | Events, bookings, seats left, revenue, seats booked per category (bar chart) |
 | Edit event | [16-event-editor.png](16-event-editor.png) | Title, description, banner upload or link, category |
 | Edit event (bottom) | [16a-event-editor-bottom.png](16a-event-editor-bottom.png) | Venue, start and end, capacity (can't go below seats booked), fee, publish/draft, Save, Cancel event |
-| Attendees | [17-attendees.png](17-attendees.png) | Booked / remaining / capacity, confirmed and cancelled counts, revenue, attendee list |
+| Attendees | [17-attendees.png](17-attendees.png) | Booked / remaining / capacity, confirmed and cancelled counts, revenue, attendee list. Admins also get a Cancel booking button on each booking that can still be cancelled |
 
 ## Admin
 

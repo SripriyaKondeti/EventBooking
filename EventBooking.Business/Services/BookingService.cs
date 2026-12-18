@@ -28,6 +28,9 @@ public sealed class BookingService(
 
     public async Task<BookingDetailsDto> CreateAsync(Actor actor, CreateBookingRequest request, CancellationToken ct = default)
     {
+        // Organizers and admins run events; only attendee (User) accounts book seats.
+        if (actor.Role != UserRole.User)
+            throw new ForbiddenException("Only attendee accounts can book seats. Organizer and admin accounts can't book events.");
         if (request.SeatCount is < 1 or > MaxSeatsPerBooking)
             throw new BusinessRuleException($"You can book between 1 and {MaxSeatsPerBooking} seats.");
 

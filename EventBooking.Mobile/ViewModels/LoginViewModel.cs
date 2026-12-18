@@ -48,17 +48,23 @@ public partial class LoginViewModel : BaseViewModel, IQueryAttributable
         ErrorMessage = Validate();
         if (HasError) return;
 
-        var ok = await RunBusyAsync(() =>
-            _auth.LoginAsync(new LoginRequest(Email.Trim().ToLowerInvariant(), Password)));
+        UserInfo? user = null;
+        var ok = await RunBusyAsync(async () =>
+            user = await _auth.LoginAsync(new LoginRequest(Email.Trim().ToLowerInvariant(), Password)));
 
         if (ok)
         {
             Password = string.Empty;
             InfoMessage = null;
-            await _navigation.GoToAsync($"//{AppRoutes.Home}");
+            await _navigation.GoToAsync(AppRoutes.HomeFor(user?.Role));
         }
     }
 
     [RelayCommand]
     private Task GoToRegisterAsync() => _navigation.GoToAsync(AppRoutes.Register);
+
+    /// <summary>Opens Forgot password with the email typed so far.</summary>
+    [RelayCommand]
+    private Task GoToForgotPasswordAsync() => _navigation.GoToAsync(AppRoutes.ForgotPassword,
+        new Dictionary<string, object> { [NavParams.Email] = Email.Trim() });
 }

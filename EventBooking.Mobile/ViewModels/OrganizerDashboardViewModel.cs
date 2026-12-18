@@ -23,7 +23,7 @@ public sealed record ChartBar(string Label, int Value, double Fraction, string D
     private static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 }
 
-/// <summary>Organizer home: totals, bookings per category and the organizer's own events with seats left.</summary>
+/// <summary>Organizer home: totals and seats booked per category. The events themselves are on the My events tab.</summary>
 public partial class OrganizerDashboardViewModel : BaseViewModel
 {
     private readonly IOrganizerService _organizer;
@@ -39,8 +39,6 @@ public partial class OrganizerDashboardViewModel : BaseViewModel
     [ObservableProperty]
     public partial OrganizerDashboard? Dashboard { get; set; }
 
-    public ObservableCollection<EventSummary> MyEvents { get; } = [];
-
     /// <summary>Seats booked per category, for the bar chart.</summary>
     public ObservableCollection<ChartBar> CategoryBars { get; } = [];
 
@@ -52,39 +50,15 @@ public partial class OrganizerDashboardViewModel : BaseViewModel
     {
         await RunBusyAsync(async () =>
         {
-            var dashboardTask = _organizer.GetDashboardAsync();
-            var eventsTask = _organizer.GetMyEventsAsync();
-            await Task.WhenAll(dashboardTask, eventsTask);
-
-            Dashboard = dashboardTask.Result;
+            Dashboard = await _organizer.GetDashboardAsync();
 
             CategoryBars.Clear();
             foreach (var bar in ChartBar.From(Dashboard.CategoryStats ?? [], Converters.MoneyConverter.FormatAmount))
                 CategoryBars.Add(bar);
-
-            MyEvents.Clear();
-            // Running and upcoming first (soonest first), then finished ones.
-            foreach (var e in eventsTask.Result.OrderBy(e => e.IsCompleted).ThenBy(e => e.StartDateTime))
-                MyEvents.Add(e);
-            IsEmpty = MyEvents.Count == 0;
         });
         IsRefreshing = false;
     }
 
     [RelayCommand]
-    private Task CreateEventAsync() => _navigation.GoToAsync(AppRoutes.EventEditor);
-
-    [RelayCommand]
-    private Task EditEventAsync(EventSummary? item) =>
-        item is null
-            ? Task.CompletedTask
-            : _navigation.GoToAsync(AppRoutes.EventEditor,
-                new Dictionary<string, object> { [NavParams.EventId] = item.EventId });
-
-    [RelayCommand]
-    private Task ViewAttendeesAsync(EventSummary? item) =>
-        item is null
-            ? Task.CompletedTask
-            : _navigation.GoToAsync(AppRoutes.Attendees,
-                new Dictionary<string, object> { [NavParams.EventId] = item.EventId });
+    private Task OpenMyEventsAsync() => _navigation.GoToAsync($"//{AppRoutes.MyEvents}");
 }

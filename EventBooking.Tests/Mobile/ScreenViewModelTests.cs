@@ -390,7 +390,7 @@ public class AccountMenuViewModelTests
 
     [Theory]
     [InlineData(AccountMenuChoice.Profile, "profile")]
-    [InlineData(AccountMenuChoice.Settings, "settings")]
+    [InlineData(AccountMenuChoice.ChangePassword, "changepassword")]
     public async Task Opens_the_chosen_page(AccountMenuChoice choice, string route)
     {
         await Create(choice).OpenCommand.ExecuteAsync(null);
@@ -421,17 +421,6 @@ public class AccountMenuViewModelTests
         await _navigation.Received(confirmed ? 1 : 0).GoToAsync("//login");
     }
 
-    [Fact]
-    public async Task Settings_can_sign_out_too()
-    {
-        _dialogs.ConfirmAsync(default!, default!, default!, default!).ReturnsForAnyArgs(true);
-        var sut = new SettingsViewModel(new AppDetails("1.0 (1)", "PC", "Windows"), _auth, _navigation, _dialogs);
-
-        await sut.LogoutCommand.ExecuteAsync(null);
-
-        await _auth.Received(1).LogoutAsync();
-        await _navigation.Received(1).GoToAsync("//login");
-    }
 }
 
 public class ChangePasswordViewModelTests
@@ -529,6 +518,51 @@ public class AdminViewModelTests
         await admin.Received(1).CreateCategoryAsync(new SaveCategoryRequest("Comedy", null, null));
         Assert.Single(sut.Categories);
         Assert.Equal(string.Empty, sut.Name); // form reset for the next one
+    }
+
+    [Fact]
+    public async Task Category_form_opens_in_a_popup_and_closes_after_saving()
+    {
+        var admin = Substitute.For<IAdminService>();
+        var existing = new AdminCategory(3, "Music", "Live", "music", true, 2);
+        admin.UpdateCategoryAsync(3, Arg.Any<SaveCategoryRequest>()).Returns(existing with { Name = "Live music" });
+        var sut = new AdminCategoriesViewModel(admin);
+        sut.Categories.Add(existing);
+        Assert.False(sut.IsFormOpen);
+
+        sut.EditCommand.Execute(existing);
+        Assert.True(sut.IsFormOpen);
+        Assert.Equal("Edit Music", sut.FormTitle);
+        Assert.Equal("Music", sut.Name);
+
+        sut.Name = "Live music";
+        await sut.SaveCommand.ExecuteAsync(null);
+
+        Assert.False(sut.IsFormOpen);
+        Assert.Equal("Live music", sut.Categories.Single().Name);
+        Assert.Equal("Category saved.", sut.SuccessMessage);
+    }
+
+    [Fact]
+    public async Task Venue_popup_stays_open_on_a_validation_error_and_cancel_clears_it()
+    {
+        var admin = Substitute.For<IAdminService>();
+        var sut = new AdminLocationsViewModel(admin);
+
+        sut.NewCommand.Execute(null);
+        Assert.True(sut.IsFormOpen);
+        Assert.Equal("Add venue", sut.FormTitle);
+
+        await sut.SaveCommand.ExecuteAsync(null);
+        Assert.True(sut.IsFormOpen);
+        Assert.Equal("City must be 2 to 100 characters.", sut.ErrorMessage);
+
+        sut.City = "Pune";
+        sut.CloseFormCommand.Execute(null);
+        Assert.False(sut.IsFormOpen);
+        Assert.Null(sut.ErrorMessage);
+        Assert.Equal(string.Empty, sut.City);
+        await admin.DidNotReceive().CreateLocationAsync(Arg.Any<SaveLocationRequest>());
     }
 
     [Fact]
@@ -639,5 +673,320 @@ public class BaseViewModelRetryTests
         sut.ErrorMessage = "Enter your full name.";
 
         Assert.False(sut.CanRetry);
+    }
+}
+
+public class AttendeesViewModelTests
+{
+    private readonly IOrganizerService _organizer = Substitute.For<IOrganizerService>();
+    private readonly IBookingService _bookings = Substitute.For<IBookingService>();
+    private readonly IAuthService _auth = Substitute.For<IAuthService>();
+    private readonly IDialogService _dialogs = Substitute.For<IDialogService>();
+
+    private static readonly Attendee Confirmed = new(11, "EVT-AAA", "Ana Lee", "ana@example.com", null, 2, 500m,
+        BookingStatus.Confirmed, DateTime.UtcNow.AddDays(-1), CanCancel: true);
+
+    public AttendeesViewModelTests()
+    {
+        _organizer.GetEventStatsAsync(7).Returns(new EventStats(7, "Jazz night", 10, 2, 8, 1, 0, 500m));
+        _organizer.GetAttendeesAsync(7).Returns([Confirmed]);
+        _dialogs.ConfirmAsync(default!, default!, default!, default!).ReturnsForAnyArgs(true);
+    }
+
+    private AttendeesViewModel CreateSut(UserRole role)
+    {
+        _auth.CurrentUser.Returns(new UserInfo(1, "X", "x@example.com", null, role));
+        return new AttendeesViewModel(_organizer, _bookings, _auth, _dialogs) { EventId = 7 };
+    }
+
+    [Theory]
+    [InlineData(UserRole.Admin, true)]
+    [InlineData(UserRole.Organizer, false)]
+    public void Only_admins_see_the_cancel_action(UserRole role, bool expected) =>
+        Assert.Equal(expected, CreateSut(role).IsAdmin);
+
+    [Fact]
+    public async Task Admin_cancels_one_booking_with_a_reason_and_the_list_reloads()
+    {
+        _dialogs.PromptAsync(default!, default!, default!, default!).ReturnsForAnyArgs("  Duplicate  ");
+        var sut = CreateSut(UserRole.Admin);
+
+        await sut.CancelBookingCommand.ExecuteAsync(Confirmed);
+
+        await _bookings.Received(1).CancelAsync(11, new CancelBookingRequest("Duplicate"));
+        await _organizer.Received(1).GetAttendeesAsync(7);
+        Assert.Contains("EVT-AAA", sut.SuccessMessage);
+        Assert.False(sut.HasError);
+    }
+
+    [Fact]
+    public async Task Nothing_is_cancelled_when_the_admin_keeps_the_booking()
+    {
+        _dialogs.ConfirmAsync(default!, default!, default!, default!).ReturnsForAnyArgs(false);
+
+        await CreateSut(UserRole.Admin).CancelBookingCommand.ExecuteAsync(Confirmed);
+
+        await _bookings.DidNotReceiveWithAnyArgs().CancelAsync(default, default!);
+    }
+
+    [Fact]
+    public async Task Organizers_and_bookings_that_cannot_be_cancelled_are_ignored()
+    {
+        await CreateSut(UserRole.Organizer).CancelBookingCommand.ExecuteAsync(Confirmed);
+        await CreateSut(UserRole.Admin).CancelBookingCommand.ExecuteAsync(Confirmed with { CanCancel = false });
+
+        await _bookings.DidNotReceiveWithAnyArgs().CancelAsync(default, default!);
+        await _dialogs.DidNotReceiveWithAnyArgs().ConfirmAsync(default!, default!, default!, default!);
+    }
+
+    [Fact]
+    public async Task A_failed_cancel_keeps_the_error_after_reloading()
+    {
+        _bookings.CancelAsync(11, Arg.Any<CancelBookingRequest>())
+            .Returns<BookingDetails>(_ => throw new InvalidOperationException("The event has already started."));
+        var sut = CreateSut(UserRole.Admin);
+
+        await sut.CancelBookingCommand.ExecuteAsync(Confirmed);
+
+        Assert.Equal("The event has already started.", sut.ErrorMessage);
+        Assert.Null(sut.SuccessMessage);
+        await _organizer.Received(1).GetAttendeesAsync(7);
+    }
+}
+
+public class ForgotPasswordViewModelTests
+{
+    private readonly IAuthService _auth = Substitute.For<IAuthService>();
+
+    [Fact]
+    public async Task An_invalid_email_is_not_sent()
+    {
+        var sut = new ForgotPasswordViewModel(_auth, Substitute.For<INavigationService>()) { Email = "not-an-email" };
+
+        await sut.SendCommand.ExecuteAsync(null);
+
+        Assert.True(sut.HasError);
+        Assert.False(sut.IsSent);
+        await _auth.DidNotReceiveWithAnyArgs().RequestPasswordResetAsync(default!);
+    }
+
+    [Fact]
+    public async Task The_email_from_login_is_prefilled_and_sent_normalized()
+    {
+        var sut = new ForgotPasswordViewModel(_auth, Substitute.For<INavigationService>());
+        sut.ApplyQueryAttributes(new Dictionary<string, object> { [NavParams.Email] = " Ana@Example.com " });
+
+        await sut.SendCommand.ExecuteAsync(null);
+
+        await _auth.Received(1).RequestPasswordResetAsync("ana@example.com");
+        Assert.True(sut.IsSent);
+    }
+
+    [Fact]
+    public async Task A_failure_keeps_the_form_with_the_error()
+    {
+        _auth.RequestPasswordResetAsync(default!).ReturnsForAnyArgs<Task>(_ => throw new InvalidOperationException("You appear to be offline."));
+        var sut = new ForgotPasswordViewModel(_auth, Substitute.For<INavigationService>()) { Email = "ana@example.com" };
+
+        await sut.SendCommand.ExecuteAsync(null);
+
+        Assert.False(sut.IsSent);
+        Assert.Equal("You appear to be offline.", sut.ErrorMessage);
+    }
+}
+
+public class AdminPasswordResetsViewModelTests
+{
+    private readonly IAdminService _admin = Substitute.For<IAdminService>();
+    private readonly IDialogService _dialogs = Substitute.For<IDialogService>();
+
+    private static readonly PasswordResetRequestItem Ana = new(5, 3, "Ana Lee", "ana@example.com", true,
+        PasswordResetStatus.Pending, DateTime.UtcNow.AddHours(-1), null, null);
+
+    public AdminPasswordResetsViewModelTests()
+    {
+        _admin.GetPasswordResetsAsync(Arg.Any<PasswordResetStatus?>()).Returns([Ana]);
+        _dialogs.ConfirmAsync(default!, default!, default!, default!).ReturnsForAnyArgs(true);
+    }
+
+    [Fact]
+    public async Task Pending_requests_are_shown_by_default()
+    {
+        var sut = new AdminPasswordResetsViewModel(_admin, _dialogs);
+
+        await sut.LoadCommand.ExecuteAsync(null);
+
+        await _admin.Received(1).GetPasswordResetsAsync(PasswordResetStatus.Pending);
+        Assert.Single(sut.Requests);
+    }
+
+    [Fact]
+    public async Task Resetting_shows_the_temporary_password_once_and_reloads()
+    {
+        _admin.CompletePasswordResetAsync(5).Returns(new PasswordResetCompleted(Ana with { Status = PasswordResetStatus.Completed }, "Kq7m-Xp4r-Tz9w"));
+        var sut = new AdminPasswordResetsViewModel(_admin, _dialogs);
+
+        await sut.CompleteCommand.ExecuteAsync(Ana);
+
+        await _dialogs.Received(1).ShowAlertAsync("Temporary password", Arg.Is<string>(m => m.Contains("Kq7m-Xp4r-Tz9w")), Arg.Any<string>());
+        await _admin.Received(1).GetPasswordResetsAsync(PasswordResetStatus.Pending);
+        Assert.Contains("Ana Lee", sut.SuccessMessage);
+    }
+
+    [Fact]
+    public async Task Nothing_happens_when_the_admin_backs_out()
+    {
+        _dialogs.ConfirmAsync(default!, default!, default!, default!).ReturnsForAnyArgs(false);
+        var sut = new AdminPasswordResetsViewModel(_admin, _dialogs);
+
+        await sut.CompleteCommand.ExecuteAsync(Ana);
+        await sut.RejectCommand.ExecuteAsync(Ana);
+
+        await _admin.DidNotReceiveWithAnyArgs().CompletePasswordResetAsync(default);
+        await _admin.DidNotReceiveWithAnyArgs().RejectPasswordResetAsync(default);
+    }
+
+    [Fact]
+    public async Task A_request_another_admin_already_handled_shows_the_error_and_the_fresh_list()
+    {
+        _admin.CompletePasswordResetAsync(5).Returns<PasswordResetCompleted>(_ => throw new InvalidOperationException("This request was already completed."));
+        var sut = new AdminPasswordResetsViewModel(_admin, _dialogs);
+
+        await sut.CompleteCommand.ExecuteAsync(Ana);
+
+        Assert.Equal("This request was already completed.", sut.ErrorMessage);
+        await _admin.Received(1).GetPasswordResetsAsync(PasswordResetStatus.Pending);
+        await _dialogs.DidNotReceive().ShowAlertAsync("Temporary password", Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task Handled_requests_have_no_actions()
+    {
+        var sut = new AdminPasswordResetsViewModel(_admin, _dialogs);
+
+        await sut.CompleteCommand.ExecuteAsync(Ana with { Status = PasswordResetStatus.Rejected });
+
+        await _dialogs.DidNotReceiveWithAnyArgs().ConfirmAsync(default!, default!, default!, default!);
+    }
+}
+
+public class RoleHomeTests
+{
+    [Theory]
+    [InlineData(UserRole.User, "//home")]
+    [InlineData(UserRole.Organizer, "//organizer")]
+    [InlineData(UserRole.Admin, "//admin")]
+    [InlineData(null, "//home")]
+    public void Each_role_opens_its_own_home(UserRole? role, string expected) =>
+        Assert.Equal(expected, AppRoutes.HomeFor(role));
+
+    [Theory]
+    [InlineData(UserRole.User, "//home")]
+    [InlineData(UserRole.Organizer, "//organizer")]
+    [InlineData(UserRole.Admin, "//admin")]
+    public async Task Login_opens_the_home_of_the_signed_in_role(UserRole role, string expected)
+    {
+        var auth = Substitute.For<IAuthService>();
+        auth.LoginAsync(Arg.Any<LoginRequest>()).Returns(new UserInfo(1, "X", "x@example.com", null, role));
+        var navigation = Substitute.For<INavigationService>();
+        var sut = new LoginViewModel(auth, navigation) { Email = "x@example.com", Password = "secret123" };
+
+        await sut.LoginCommand.ExecuteAsync(null);
+
+        await navigation.Received(1).GoToAsync(expected);
+    }
+
+    [Theory]
+    [InlineData(UserRole.User, true)]
+    [InlineData(UserRole.Organizer, false)]
+    [InlineData(UserRole.Admin, false)]
+    public async Task Only_attendees_get_book_now(UserRole role, bool canBook)
+    {
+        var events = Substitute.For<IEventService>();
+        events.GetEventAsync(7).Returns(TestData.Event());
+        var bookings = Substitute.For<IBookingService>();
+        bookings.GetMyBookingsAsync().Returns([]);
+        var auth = Substitute.For<IAuthService>();
+        auth.IsSignedIn.Returns(true);
+        auth.CurrentUser.Returns(new UserInfo(5, "X", "x@example.com", null, role));
+        var sut = new EventDetailsViewModel(events, bookings, auth, Substitute.For<INavigationService>()) { EventId = 7 };
+
+        await sut.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal(canBook, sut.IsAttendee);
+        Assert.Equal(canBook, sut.BookNowCommand.CanExecute(null));
+        await bookings.Received(canBook ? 1 : 0).GetMyBookingsAsync();
+    }
+}
+
+public class MyEventsViewModelTests
+{
+    [Fact]
+    public async Task Upcoming_events_come_first_and_finished_ones_last()
+    {
+        var organizer = Substitute.For<IOrganizerService>();
+        var soon = TestData.EventSummary(1, DateTime.UtcNow.AddDays(2));
+        var later = TestData.EventSummary(2, DateTime.UtcNow.AddDays(9));
+        var ended = TestData.EventSummary(3, DateTime.UtcNow.AddDays(-5)) with { IsCompleted = true };
+        organizer.GetMyEventsAsync().Returns([ended, later, soon]);
+        var sut = new MyEventsViewModel(organizer, Substitute.For<INavigationService>(), Substitute.For<IAuthService>());
+
+        await sut.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal([1, 2, 3], sut.Events.Select(e => e.EventId));
+        Assert.False(sut.IsEmpty);
+    }
+
+    [Fact]
+    public async Task No_events_shows_the_empty_state()
+    {
+        var organizer = Substitute.For<IOrganizerService>();
+        organizer.GetMyEventsAsync().Returns([]);
+        var sut = new MyEventsViewModel(organizer, Substitute.For<INavigationService>(), Substitute.For<IAuthService>());
+
+        await sut.LoadCommand.ExecuteAsync(null);
+
+        Assert.True(sut.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData(UserRole.Admin, true)]
+    [InlineData(UserRole.Organizer, false)]
+    public async Task Only_admins_get_a_summary_of_their_own_events(UserRole role, bool expected)
+    {
+        var organizer = Substitute.For<IOrganizerService>();
+        organizer.GetMyEventsAsync().Returns([]);
+        organizer.GetDashboardAsync().Returns(new OrganizerDashboard(4, 3, 1, 2, 10, 25, 5000m, [], 75, []));
+        var auth = Substitute.For<IAuthService>();
+        auth.CurrentUser.Returns(new UserInfo(7, "X", "x@example.com", null, role));
+        var sut = new MyEventsViewModel(organizer, Substitute.For<INavigationService>(), auth);
+
+        await sut.LoadCommand.ExecuteAsync(null);
+
+        Assert.Equal(expected, sut.ShowSummary);
+        Assert.Equal(expected ? 4 : null, sut.Summary?.TotalEvents);
+        await organizer.Received(expected ? 1 : 0).GetDashboardAsync();
+    }
+
+    [Fact]
+    public async Task The_admin_home_links_to_the_admins_own_events()
+    {
+        var navigation = Substitute.For<INavigationService>();
+        var sut = new AdminDashboardViewModel(Substitute.For<IAdminService>(), navigation);
+
+        await sut.OpenMyEventsCommand.ExecuteAsync(null);
+
+        await navigation.Received(1).GoToAsync("//myevents");
+    }
+
+    [Fact]
+    public async Task The_organizer_home_links_to_the_my_events_tab()
+    {
+        var navigation = Substitute.For<INavigationService>();
+        var sut = new OrganizerDashboardViewModel(Substitute.For<IOrganizerService>(), navigation);
+
+        await sut.OpenMyEventsCommand.ExecuteAsync(null);
+
+        await navigation.Received(1).GoToAsync("//myevents");
     }
 }

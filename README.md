@@ -125,6 +125,10 @@ You can also open `EventBookingApp.slnx` in Visual Studio, set **EventBooking.AP
 | User | Register in the app or with `POST /auth/register` |
 | Organizer | Register, then an admin changes the role (Admin tab, Users, Make Organizer) |
 
+Each role has its own Home after signing in: users see events and their bookings, organizers their event dashboard, admins the admin dashboard. Only User accounts book seats.
+
+Forgot password: **Forgot password?** on the login page sends a request to the admins. An admin opens **Admin > Password resets**, chooses **Reset** and gives the temporary password it shows to the user.
+
 ### Setting up on another PC
 
 Nothing machine-specific is in the repository, so each PC needs its own setup:

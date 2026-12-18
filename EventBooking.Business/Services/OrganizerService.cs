@@ -251,8 +251,9 @@ public sealed class OrganizerService(
 
     public async Task<IReadOnlyList<AttendeeDto>> GetAttendeesAsync(int eventId, Actor actor, CancellationToken ct = default)
     {
-        await GetManagedEventAsync(eventId, actor, ct);
-        return (await bookings.GetByEventAsync(eventId, ct)).Select(b => b.ToAttendeeDto()).ToList();
+        var ev = await GetManagedEventAsync(eventId, actor, ct);
+        var now = time.GetUtcNow().UtcDateTime;
+        return (await bookings.GetByEventAsync(eventId, ct)).Select(b => b.ToAttendeeDto(ev, now)).ToList();
     }
 
     // ---------- helpers ----------
