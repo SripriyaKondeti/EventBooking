@@ -60,12 +60,11 @@
                 </Grid>
 
                 <!-- Platform-wide totals. The admin's own events have their own summary on the My events tab. -->
-                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,-6">
+                <Grid Margin="0,0,0,-6">
                     <VerticalStackLayout Spacing="0" VerticalOptions="Center">
                         <Label Text="WHOLE PLATFORM" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" />
                         <Label Text="All users, organizers and events." Style="{StaticResource Muted}" FontSize="12" />
                     </VerticalStackLayout>
-                    <Button Grid.Column="1" Text="My events  ›" Style="{StaticResource OutlineButton}" VerticalOptions="Center" Command="{Binding OpenMyEventsCommand}" />
                 </Grid>
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
                     <Border Style="{StaticResource Card}">

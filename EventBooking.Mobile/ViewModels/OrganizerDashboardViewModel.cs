@@ -27,12 +27,10 @@ public sealed record ChartBar(string Label, int Value, double Fraction, string D
 public partial class OrganizerDashboardViewModel : BaseViewModel
 {
     private readonly IOrganizerService _organizer;
-    private readonly INavigationService _navigation;
 
-    public OrganizerDashboardViewModel(IOrganizerService organizer, INavigationService navigation)
+    public OrganizerDashboardViewModel(IOrganizerService organizer)
     {
         _organizer = organizer;
-        _navigation = navigation;
         Title = "Dashboard";
     }
 
@@ -59,6 +57,4 @@ public partial class OrganizerDashboardViewModel : BaseViewModel
         IsRefreshing = false;
     }
 
-    [RelayCommand]
-    private Task OpenMyEventsAsync() => _navigation.GoToAsync($"//{AppRoutes.MyEvents}");
 }

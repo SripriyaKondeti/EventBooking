@@ -52,18 +52,22 @@
                                         </VerticalStackLayout>
                                         <Label Grid.Column="1" Text="{Binding IconName, TargetNullValue='—'}" Style="{StaticResource TableCell}" IsVisible="{OnIdiom Phone=False, Default=True}" />
                                         <Label Grid.Column="2" Text="{Binding EventCount}" Style="{StaticResource TableCell}" HorizontalTextAlignment="Center" IsVisible="{OnIdiom Phone=False, Default=True}" />
-                                        <Border Grid.Column="3" Style="{StaticResource Chip}" VerticalOptions="Center" BackgroundColor="{Binding IsActive, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
-                                            <Label Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Active|Inactive'}" Style="{StaticResource ChipText}" FontSize="11"
+                                        <Border Grid.Column="3" Style="{StaticResource Chip}" VerticalOptions="Center"
+                                                BackgroundColor="{Binding IsActive, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer
+                                                    Command="{Binding ToggleActiveCommand, Source={RelativeSource AncestorType={x:Type vm:AdminCategoriesViewModel}}, x:DataType=vm:AdminCategoriesViewModel}"
+                                                    CommandParameter="{Binding .}" />
+                                            </Border.GestureRecognizers>
+                                            <Label Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Activate|Deactivate'}"
+                                                   Style="{StaticResource ChipText}" FontSize="11"
                                                    TextColor="{Binding IsActive, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
                                         </Border>
                                         <HorizontalStackLayout Grid.Column="4" Spacing="6" HorizontalOptions="End" VerticalOptions="Center">
-                                            <Button Text="Edit" Style="{StaticResource TableButton}"
+                                            <Button Text="✎" Style="{StaticResource TableButton}" FontSize="16" WidthRequest="40"
                                                     Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:AdminCategoriesViewModel}}, x:DataType=vm:AdminCategoriesViewModel}"
-                                                    CommandParameter="{Binding .}" />
-                                            <Button Style="{StaticResource TableButton}"
-                                                    Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Deactivate|Activate'}"
-                                                    Command="{Binding ToggleActiveCommand, Source={RelativeSource AncestorType={x:Type vm:AdminCategoriesViewModel}}, x:DataType=vm:AdminCategoriesViewModel}"
-                                                    CommandParameter="{Binding .}" />
+                                                    CommandParameter="{Binding .}"
+                                                    SemanticProperties.Description="Edit category" />
                                         </HorizontalStackLayout>
                                     </Grid>
                                     <BoxView Style="{StaticResource TableDivider}" />

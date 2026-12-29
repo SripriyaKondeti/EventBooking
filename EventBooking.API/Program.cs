@@ -46,6 +46,7 @@ app.UseAuthorization();
 app.MapControllers();
 
 await app.SeedAdminAccountAsync();
+await app.SeedDemoDataAsync();
 
 app.Run();
 

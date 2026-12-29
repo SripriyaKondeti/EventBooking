@@ -53,14 +53,23 @@
                                         <Border Grid.Column="3" Style="{StaticResource Chip}" VerticalOptions="Center" BackgroundColor="{Binding Role, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
                                             <Label Text="{Binding Role}" Style="{StaticResource ChipText}" FontSize="11" TextColor="{Binding Role, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
                                         </Border>
-                                        <Border Grid.Column="4" Style="{StaticResource Chip}" VerticalOptions="Center" IsVisible="{OnIdiom Phone=False, Default=True}"
+                                        <Border Grid.Column="4" Style="{StaticResource Chip}" VerticalOptions="Center"
+                                                IsVisible="{OnIdiom Phone=False, Default=True}"
                                                 BackgroundColor="{Binding IsActive, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
-                                            <Label Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Active|Inactive'}" Style="{StaticResource ChipText}" FontSize="11"
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer
+                                                    Command="{Binding ToggleActiveCommand, Source={RelativeSource AncestorType={x:Type vm:AdminUsersViewModel}}, x:DataType=vm:AdminUsersViewModel}"
+                                                    CommandParameter="{Binding .}" />
+                                            </Border.GestureRecognizers>
+                                            <Label Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Activate|Deactivate'}"
+                                                   Style="{StaticResource ChipText}" FontSize="11"
                                                    TextColor="{Binding IsActive, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
                                         </Border>
-                                        <Button Grid.Column="5" Text="Manage" Style="{StaticResource TableButton}" HorizontalOptions="End"
+                                        <Button Grid.Column="5" Text="✎" Style="{StaticResource TableButton}" HorizontalOptions="End"
+                                                FontSize="16" WidthRequest="40"
                                                 Command="{Binding ManageCommand, Source={RelativeSource AncestorType={x:Type vm:AdminUsersViewModel}}, x:DataType=vm:AdminUsersViewModel}"
-                                                CommandParameter="{Binding .}" />
+                                                CommandParameter="{Binding .}"
+                                                SemanticProperties.Description="Manage user" />
                                     </Grid>
                                     <BoxView Style="{StaticResource TableDivider}" />
                                 </VerticalStackLayout>

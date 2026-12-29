@@ -40,7 +40,6 @@ public partial class AdminDashboardViewModel(IAdminService admin, INavigationSer
     [RelayCommand] private Task OpenLocationsAsync() => navigation.GoToAsync(AppRoutes.AdminLocations);
     [RelayCommand] private Task OpenEventsAsync() => navigation.GoToAsync(AppRoutes.AdminEvents);
     [RelayCommand] private Task OpenPasswordResetsAsync() => navigation.GoToAsync(AppRoutes.AdminPasswordResets);
-    [RelayCommand] private Task OpenMyEventsAsync() => navigation.GoToAsync($"//{AppRoutes.MyEvents}");
 }
 
 /// <summary>
@@ -170,23 +169,41 @@ public partial class AdminUsersViewModel(IAdminService admin, IDialogService dia
         }
 
         var roleOptions = Enum.GetValues<UserRole>().Where(r => r != user.Role).Select(r => $"Make {r}");
-        var statusOption = user.IsActive ? "Deactivate account" : "Activate account";
-        var choice = await dialogs.ChooseAsync($"{user.FullName} ({user.Role})", "Close", [.. roleOptions, statusOption]);
+        var choice = await dialogs.ChooseAsync($"{user.FullName} ({user.Role})", "Close", [.. roleOptions]);
         if (choice is null) return;
-
-        if (choice == statusOption)
-        {
-            if (user.IsActive && !await dialogs.ConfirmAsync("Deactivate account",
-                    $"{user.FullName} will be signed out and can't sign in until reactivated.", "Deactivate", "Back"))
-                return;
-            await UpdateAsync(() => admin.SetUserActiveAsync(user.UserId, !user.IsActive),
-                user.IsActive ? "Account deactivated." : "Account activated.");
-            return;
-        }
 
         var role = Enum.Parse<UserRole>(choice["Make ".Length..]);
         await UpdateAsync(() => admin.ChangeRoleAsync(user.UserId, role),
             $"{user.FullName} is now {role}. They need to sign in again to use the new role.");
+    }
+
+    [RelayCommand]
+    private Task ToggleActiveAsync(AdminUser? user) => SetActiveAsync(user, user?.IsActive != true);
+
+    public async Task<bool> SetActiveAsync(AdminUser? user, bool isActive)
+    {
+        if (user is null) return false;
+        if (user.UserId == auth.CurrentUser?.UserId)
+        {
+            await dialogs.ShowAlertAsync("Your account", "You can't deactivate your own account.");
+            return false;
+        }
+
+        var confirmed = isActive
+            ? await dialogs.ConfirmAsync("Activate account",
+                $"Activate {user.FullName}? They will be able to sign in again.", "Activate", "Cancel")
+            : await dialogs.ConfirmAsync("Deactivate account",
+                $"{user.FullName} will be signed out and can't sign in until reactivated.", "Deactivate", "Cancel");
+        if (!confirmed) return false;
+
+        var ok = await RunBusyAsync(async () =>
+        {
+            var updated = await admin.SetUserActiveAsync(user.UserId, isActive);
+            _all = _all.Select(u => u.UserId == updated.UserId ? updated : u).ToList();
+            ApplyFilter();
+        });
+        if (ok) SuccessMessage = isActive ? "Account activated." : "Account deactivated.";
+        return ok;
     }
 
     private async Task UpdateAsync(Func<Task<AdminUser>> change, string success)
@@ -214,7 +231,7 @@ public partial class AdminUsersViewModel(IAdminService admin, IDialogService dia
 }
 
 /// <summary>Event categories: add, rename, activate / deactivate (never deleted, events keep them).</summary>
-public partial class AdminCategoriesViewModel(IAdminService admin) : BaseViewModel
+public partial class AdminCategoriesViewModel(IAdminService admin, IDialogService dialogs) : BaseViewModel
 {
     public ObservableCollection<AdminCategory> Categories { get; } = [];
 
@@ -305,10 +322,27 @@ public partial class AdminCategoriesViewModel(IAdminService admin) : BaseViewMod
     private async Task ToggleActiveAsync(AdminCategory? category)
     {
         if (category is null) return;
-        var ok = await RunBusyAsync(async () => Upsert(await admin.SetCategoryActiveAsync(category.CategoryId, !category.IsActive)));
-        if (ok) SuccessMessage = category.IsActive
-            ? $"{category.Name} is hidden from new events. Existing events keep it."
-            : $"{category.Name} is available again.";
+        var isActivating = !category.IsActive;
+        var confirmed = isActivating
+            ? await dialogs.ConfirmAsync("Activate category",
+                $"Make {category.Name} available for new events?", "Activate", "Cancel")
+            : await dialogs.ConfirmAsync("Deactivate category",
+                $"{category.Name} will be hidden from new events. Existing events keep it.",
+                "Deactivate", "Cancel");
+        if (!confirmed)
+            return;
+        await SetActiveAsync(category, !category.IsActive);
+    }
+
+    public async Task<bool> SetActiveAsync(AdminCategory? category, bool isActive)
+    {
+        if (category is null) return false;
+        var ok = await RunBusyAsync(async () =>
+            Upsert(await admin.SetCategoryActiveAsync(category.CategoryId, isActive)));
+        if (ok) SuccessMessage = isActive
+            ? $"{category.Name} is available again."
+            : $"{category.Name} is hidden from new events. Existing events keep it.";
+        return ok;
     }
 
     private void Upsert(AdminCategory saved)
@@ -323,7 +357,7 @@ public partial class AdminCategoriesViewModel(IAdminService admin) : BaseViewMod
 }
 
 /// <summary>Predefined venues: add, edit, activate / deactivate (never deleted, events keep them).</summary>
-public partial class AdminLocationsViewModel(IAdminService admin) : BaseViewModel
+public partial class AdminLocationsViewModel(IAdminService admin, IDialogService dialogs) : BaseViewModel
 {
     public ObservableCollection<AdminLocation> Locations { get; } = [];
 
@@ -417,10 +451,27 @@ public partial class AdminLocationsViewModel(IAdminService admin) : BaseViewMode
     private async Task ToggleActiveAsync(AdminLocation? location)
     {
         if (location is null) return;
-        var ok = await RunBusyAsync(async () => Upsert(await admin.SetLocationActiveAsync(location.LocationId, !location.IsActive)));
-        if (ok) SuccessMessage = location.IsActive
-            ? $"{location.VenueName} is hidden from new events. Existing events keep it."
-            : $"{location.VenueName} is available again.";
+        var isActivating = !location.IsActive;
+        var confirmed = isActivating
+            ? await dialogs.ConfirmAsync("Activate venue",
+                $"Make {location.VenueName} available for new events?", "Activate", "Cancel")
+            : await dialogs.ConfirmAsync("Deactivate venue",
+                $"{location.VenueName} will be hidden from new events. Existing events keep it.",
+                "Deactivate", "Cancel");
+        if (!confirmed)
+            return;
+        await SetActiveAsync(location, !location.IsActive);
+    }
+
+    public async Task<bool> SetActiveAsync(AdminLocation? location, bool isActive)
+    {
+        if (location is null) return false;
+        var ok = await RunBusyAsync(async () =>
+            Upsert(await admin.SetLocationActiveAsync(location.LocationId, isActive)));
+        if (ok) SuccessMessage = isActive
+            ? $"{location.VenueName} is available again."
+            : $"{location.VenueName} is hidden from new events. Existing events keep it.";
+        return ok;
     }
 
     private void Upsert(AdminLocation saved)

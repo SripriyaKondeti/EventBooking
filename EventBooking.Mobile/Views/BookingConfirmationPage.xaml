@@ -46,7 +46,9 @@
             </Border>
 
             <HorizontalStackLayout Spacing="10" HorizontalOptions="Center">
-                <Button Text="Back to home" Style="{StaticResource OutlineButton}" Command="{Binding DoneCommand}" />
+                <Button Text="←" Style="{StaticResource OutlineButton}" Command="{Binding DoneCommand}"
+                        WidthRequest="44" FontSize="20" FontFamily="OpenSansSemibold"
+                        SemanticProperties.Description="Back to home" />
                 <Button Text="View my bookings" Command="{Binding ViewMyBookingsCommand}" />
             </HorizontalStackLayout>
         </controls:CenteredStack>
