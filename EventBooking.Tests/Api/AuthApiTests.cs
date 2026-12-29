@@ -61,6 +61,27 @@ public class AuthApiTests(ApiFactory api)
         Assert.Contains("Password", problem.Errors.Keys);
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    [InlineData(100, true)]
+    [InlineData(101, false)]
+    public async Task Register_checks_the_name_length_without_the_spaces_around_it(int length, bool accepted)
+    {
+        var response = await api.Anonymous().PostAsJsonAsync("/api/v1/auth/register",
+            new { fullName = $"  {new string('a', length)}  ", email = UniqueEmail("name"), password = Password });
+
+        if (accepted)
+        {
+            Assert.True(response.IsSuccessStatusCode);
+            return;
+        }
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(Json);
+        Assert.Equal("FullName", Assert.Single(problem!.Errors).Key);
+    }
+
     [Fact]
     public async Task Login_with_a_wrong_password_or_unknown_email_returns_the_same_401()
     {

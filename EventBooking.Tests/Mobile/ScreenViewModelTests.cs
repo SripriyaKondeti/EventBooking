@@ -30,7 +30,6 @@ public class HomeViewModelTests
         var sut = new HomeViewModel(events, bookings, auth, Substitute.For<INavigationService>());
         await sut.LoadCommand.ExecuteAsync(null);
 
-        Assert.Equal("Hi, Priya", sut.Greeting);
         Assert.Equal((2, 1, 1), (sut.UpcomingBookings, sut.CompletedBookings, sut.CancelledBookings));
         Assert.Equal(2, sut.NextBooking!.BookingId); // the soonest upcoming one
         Assert.Single(sut.Categories);
@@ -155,7 +154,7 @@ public class ExploreViewModelTests
     }
 
     [Fact]
-    public async Task Popularity_sort_is_descending_and_paging_appends()
+    public async Task Popularity_sort_is_descending_and_paging_replaces_the_rows()
     {
         var events = Substitute.For<IEventService>();
         events.GetCategoriesAsync().Returns([]);
@@ -168,9 +167,9 @@ public class ExploreViewModelTests
         sut.SortBy = EventSortBy.Popularity;
 
         await sut.LoadCommand.ExecuteAsync(null);
-        await sut.LoadMoreCommand.ExecuteAsync(null);
+        await sut.NextPageCommand.ExecuteAsync(null);
 
-        Assert.Equal([1, 2], sut.Events.Select(e => e.EventId));
+        Assert.Equal([2], sut.Events.Select(e => e.EventId));
         Assert.False(sut.HasMore);
         await events.Received().GetEventsAsync(Arg.Is<EventQuery>(q => q.SortBy == EventSortBy.Popularity && q.Descending));
     }
@@ -189,14 +188,14 @@ public class EventDetailsViewModelTests
     {
         var open = TestData.Event(availableSeats: 50);
         Assert.Equal("Booking open.", EventDetailsViewModel.Describe(open, null, Now));
-        Assert.Equal("Hurry, only 3 seat(s) left!", EventDetailsViewModel.Describe(TestData.Event(availableSeats: 3), null, Now));
+        Assert.Equal("Hurry, only 3 seats left!", EventDetailsViewModel.Describe(TestData.Event(availableSeats: 3), null, Now));
         Assert.Equal("Sold out.", EventDetailsViewModel.Describe(TestData.Event(availableSeats: 0), null, Now));
         Assert.Equal("This event was cancelled: Rain",
             EventDetailsViewModel.Describe(open with { Status = EventStatus.Cancelled, CancellationReason = "Rain" }, null, Now));
         Assert.Equal("This event has ended.", EventDetailsViewModel.Describe(open with { IsCompleted = true }, null, Now));
         Assert.Equal("This event has started; booking is closed.",
             EventDetailsViewModel.Describe(open with { StartDateTime = Now.AddMinutes(-5) }, null, Now));
-        Assert.StartsWith("You're booked: 1 seat(s)",
+        Assert.StartsWith("You're booked: 1 seat, ref",
             EventDetailsViewModel.Describe(open, TestData.Summary(9, BookingDisplayStatus.Upcoming, 10), Now));
     }
 
@@ -507,7 +506,7 @@ public class AdminViewModelTests
         var admin = Substitute.For<IAdminService>();
         admin.GetCategoriesAsync().Returns([]);
         admin.CreateCategoryAsync(Arg.Any<SaveCategoryRequest>()).Returns(new AdminCategory(9, "Comedy", null, null, true, 0));
-        var sut = new AdminCategoriesViewModel(admin) { Name = "C" };
+        var sut = new AdminCategoriesViewModel(admin, Substitute.For<IDialogService>()) { Name = "C" };
 
         await sut.SaveCommand.ExecuteAsync(null);
         Assert.Equal("Name must be 2 to 100 characters.", sut.ErrorMessage);
@@ -526,7 +525,7 @@ public class AdminViewModelTests
         var admin = Substitute.For<IAdminService>();
         var existing = new AdminCategory(3, "Music", "Live", "music", true, 2);
         admin.UpdateCategoryAsync(3, Arg.Any<SaveCategoryRequest>()).Returns(existing with { Name = "Live music" });
-        var sut = new AdminCategoriesViewModel(admin);
+        var sut = new AdminCategoriesViewModel(admin, Substitute.For<IDialogService>());
         sut.Categories.Add(existing);
         Assert.False(sut.IsFormOpen);
 
@@ -547,7 +546,7 @@ public class AdminViewModelTests
     public async Task Venue_popup_stays_open_on_a_validation_error_and_cancel_clears_it()
     {
         var admin = Substitute.For<IAdminService>();
-        var sut = new AdminLocationsViewModel(admin);
+        var sut = new AdminLocationsViewModel(admin, Substitute.For<IDialogService>());
 
         sut.NewCommand.Execute(null);
         Assert.True(sut.IsFormOpen);
@@ -571,7 +570,7 @@ public class AdminViewModelTests
         var admin = Substitute.For<IAdminService>();
         admin.CreateLocationAsync(Arg.Any<SaveLocationRequest>())
             .Returns<AdminLocation>(_ => throw new ApiException("This venue already exists in that city.", System.Net.HttpStatusCode.Conflict));
-        var sut = new AdminLocationsViewModel(admin) { City = "Hyderabad", VenueName = "HITEX", Address = "Kondapur" };
+        var sut = new AdminLocationsViewModel(admin, Substitute.For<IDialogService>()) { City = "Hyderabad", VenueName = "HITEX", Address = "Kondapur" };
 
         await sut.SaveCommand.ExecuteAsync(null);
 
@@ -968,15 +967,28 @@ public class MyEventsViewModelTests
         await organizer.Received(expected ? 1 : 0).GetDashboardAsync();
     }
 
-    [Fact]
-    public async Task The_admin_home_links_to_the_admins_own_events()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public async Task The_organizer_home_shows_the_next_events_and_opens_their_attendees(int count)
     {
+        var organizer = Substitute.For<IOrganizerService>();
         var navigation = Substitute.For<INavigationService>();
-        var sut = new AdminDashboardViewModel(Substitute.For<IAdminService>(), navigation);
+        var events = Enumerable.Range(1, count).Select(i => TestData.EventSummary(i, DateTime.UtcNow.AddDays(i))).ToList();
+        organizer.GetDashboardAsync().Returns(new OrganizerDashboard(5, 5, 0, count, 0, 0, 0m, events, 0, []));
+        var sut = new OrganizerDashboardViewModel(organizer, navigation);
+        Assert.False(sut.HasNoUpcoming); // nothing flashes up before loading
 
-        await sut.OpenMyEventsCommand.ExecuteAsync(null);
+        await sut.LoadCommand.ExecuteAsync(null);
 
-        await navigation.Received(1).GoToAsync("//myevents");
+        Assert.Equal(count == 0, sut.HasNoUpcoming);
+        Assert.Equal(events.Take(OrganizerDashboardViewModel.UpcomingCount), sut.UpcomingEvents);
+        if (count == 0) return;
+
+        Assert.Equal(0.4, sut.UpcomingEvents[0].BookedFraction, 3); // 60 of 100 seats are free
+        await sut.OpenEventCommand.ExecuteAsync(sut.UpcomingEvents[0]);
+        await navigation.Received(1).GoToAsync(AppRoutes.Attendees,
+            Arg.Is<IDictionary<string, object>>(p => (int)p[NavParams.EventId] == 1));
     }
 
     [Fact]

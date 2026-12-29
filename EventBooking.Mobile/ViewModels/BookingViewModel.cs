@@ -27,7 +27,7 @@ public partial class BookingViewModel : BaseViewModel, IQueryAttributable
         _navigation = navigation;
         _dialogs = dialogs;
         _events = events;
-        Title = "Book seats";
+        Title = "Book Seats";
     }
 
     [ObservableProperty]
@@ -83,7 +83,7 @@ public partial class BookingViewModel : BaseViewModel, IQueryAttributable
 
         // Review step before anything is booked.
         var ok = await _dialogs.ConfirmAsync("Confirm booking",
-            $"{Event!.Title}\n{SeatCount} seat(s) · {TotalText}", accept: "Book now", cancel: "Back");
+            $"{Event!.Title}\n{Helpers.Plural.Of(SeatCount, "seat")} · {TotalText}", accept: "Book now", cancel: "Back");
         if (!ok) return;
 
         BookingDetails? booking = null;

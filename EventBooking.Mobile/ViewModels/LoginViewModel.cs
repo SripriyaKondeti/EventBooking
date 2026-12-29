@@ -15,7 +15,7 @@ public partial class LoginViewModel : BaseViewModel, IQueryAttributable
     {
         _auth = auth;
         _navigation = navigation;
-        Title = "Sign in";
+        Title = "Sign In";
     }
 
     [ObservableProperty]

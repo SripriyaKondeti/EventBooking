@@ -14,7 +14,7 @@ public partial class ProfileViewModel : BaseViewModel
     public ProfileViewModel(IAuthService auth)
     {
         _auth = auth;
-        Title = "My details";
+        Title = "My Details";
     }
 
     [ObservableProperty]

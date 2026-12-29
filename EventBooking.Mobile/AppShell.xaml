@@ -27,14 +27,14 @@
         <Tab Title="Home" IsVisible="{Binding IsOrganizerRole}">
             <ShellContent Route="organizer" ContentTemplate="{DataTemplate views:OrganizerDashboardPage}" />
         </Tab>
-        <Tab Title="My events" IsVisible="{Binding IsOrganizer}">
+        <Tab Title="My Events" IsVisible="{Binding IsOrganizer}">
             <ShellContent Route="myevents" ContentTemplate="{DataTemplate views:MyEventsPage}" />
         </Tab>
         <Tab Title="Home" IsVisible="{Binding IsAttendee}">
             <ShellContent Route="home" ContentTemplate="{DataTemplate views:HomePage}" />
         </Tab>
         <ShellContent Title="Explore" Route="explore" ContentTemplate="{DataTemplate views:ExplorePage}" />
-        <Tab Title="My bookings" IsVisible="{Binding IsAttendee}">
+        <Tab Title="My Bookings" IsVisible="{Binding IsAttendee}">
             <ShellContent Route="mybookings" ContentTemplate="{DataTemplate views:MyBookingsPage}" />
         </Tab>
     </TabBar>

@@ -29,7 +29,10 @@ public partial class NotificationsViewModel : BaseViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(MarkAllReadCommand))]
+    [NotifyPropertyChangedFor(nameof(HasUnread))]
     public partial int UnreadCount { get; set; }
+
+    public bool HasUnread => UnreadCount > 0;
 
     [ObservableProperty]
     public partial bool UnreadOnly { get; set; }
@@ -80,7 +83,7 @@ public partial class NotificationsViewModel : BaseViewModel
             await _navigation.GoToAsync(AppRoutes.EventDetails, new Dictionary<string, object> { [NavParams.EventId] = eventId });
     }
 
-    private bool CanMarkAllRead() => UnreadCount > 0;
+    private bool CanMarkAllRead() => HasUnread;
 
     [RelayCommand(CanExecute = nameof(CanMarkAllRead))]
     private async Task MarkAllReadAsync()

@@ -24,7 +24,7 @@ public enum DateRangeOption
 /// </summary>
 public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
 {
-    public const int PageSize = 20;
+    public const int PageSize = 6;
 
     private readonly IEventService _events;
     private readonly INavigationService _navigation;
@@ -102,14 +102,16 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
 
     /// <summary>Show or hide the filter panel.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FilterToggleLabel))]
     public partial bool ShowFilters { get; set; }
+
+    public string FilterToggleLabel => ShowFilters ? "Less filters" : "More filters";
 
     /// <summary>Bound to RefreshView.IsRefreshing.</summary>
     [ObservableProperty]
     public partial bool IsRefreshing { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand))]
     public partial bool HasMore { get; set; }
 
     [ObservableProperty]
@@ -166,8 +168,21 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
         await RunBusyAsync(() => LoadPageAsync(1));
     }
 
-    [RelayCommand(CanExecute = nameof(HasMore))]
-    private Task LoadMoreAsync() => RunBusyAsync(() => LoadPageAsync(_page + 1));
+    public int CurrentPage => Math.Max(1, _page);
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+    public string PageLabel => $"Page {CurrentPage} of {TotalPages}";
+    public bool CanGoPrevious => _page > 1;
+    public bool CanGoNext => HasMore;
+
+    [RelayCommand]
+    private Task PreviousPageAsync() => _page > 1
+        ? RunBusyAsync(() => LoadPageAsync(_page - 1))
+        : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task NextPageAsync() => HasMore
+        ? RunBusyAsync(() => LoadPageAsync(_page + 1))
+        : Task.CompletedTask;
 
     [RelayCommand]
     private void ToggleFilters() => ShowFilters = !ShowFilters;
@@ -277,12 +292,16 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
     {
         var result = await _events.GetEventsAsync(BuildQuery(page));
 
-        if (page == 1) Events.Clear();
-        foreach (var e in result.Items) Events.Add(e);
+        Events.SyncWith(result.Items);
 
         _page = page;
         HasMore = result.HasNextPage;
         TotalCount = result.TotalCount;
         IsEmpty = Events.Count == 0;
+        OnPropertyChanged(nameof(CurrentPage));
+        OnPropertyChanged(nameof(TotalPages));
+        OnPropertyChanged(nameof(PageLabel));
+        OnPropertyChanged(nameof(CanGoPrevious));
+        OnPropertyChanged(nameof(CanGoNext));
     }
 }

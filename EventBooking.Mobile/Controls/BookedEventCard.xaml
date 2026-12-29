@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- An event and how full it is; used by the organizer and admin dashboards. The binding context is the event. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:m="clr-namespace:EventBooking.Mobile.Models"
+             xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
+             x:Class="EventBooking.Mobile.Controls.BookedEventCard"
+             x:DataType="m:EventSummary">
+    <Border Style="{StaticResource TapCard}" Padding="12">
+        <Border.GestureRecognizers>
+            <TapGestureRecognizer Tapped="OnTapped" />
+        </Border.GestureRecognizers>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+            <Border Style="{StaticResource RowIcon}" WidthRequest="56" HeightRequest="56" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
+                <VerticalStackLayout Spacing="-2" VerticalOptions="Center">
+                    <Label Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='dd'}" FontFamily="OpenSansSemibold" FontSize="20"
+                           TextColor="{StaticResource Primary}" HorizontalTextAlignment="Center" />
+                    <Label Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='MMM'}" FontFamily="OpenSansSemibold" FontSize="11"
+                           TextTransform="Uppercase" TextColor="{StaticResource Primary}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+            <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" MaxLines="1" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <Label Style="{StaticResource Muted}" LineBreakMode="TailTruncation">
+                        <Label.FormattedText><FormattedString><Span Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='ddd, h:mm tt'}" /><Span Text=" · " /><Span Text="{Binding City}" /></FormattedString></Label.FormattedText>
+                    </Label>
+                    <Label Grid.Column="1" Style="{StaticResource Muted}">
+                        <Label.FormattedText><FormattedString><Span Text="{Binding BookedSeats, StringFormat='{0:N0}'}" /><Span Text=" of " /><Span Text="{Binding Capacity, StringFormat='{0:N0}'}" /><Span Text=" booked" /></FormattedString></Label.FormattedText>
+                    </Label>
+                </Grid>
+                <controls:FillBar Fraction="{Binding BookedFraction}" />
+            </VerticalStackLayout>
+        </Grid>
+    </Border>
+</ContentView>

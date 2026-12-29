@@ -42,6 +42,9 @@ public partial class AppShellViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsOrganizerRole { get; set; }
 
+    /// <summary>The Home of the signed-in role; Back on the other main pages goes there.</summary>
+    public string HomeRoute => AppRoutes.HomeFor(_auth.CurrentUser?.Role);
+
     /// <summary>Restores the saved session and opens Home, or Login when there is none.</summary>
     public async Task StartAsync()
     {
@@ -56,7 +59,7 @@ public partial class AppShellViewModel : ObservableObject
         }
 
         Refresh();
-        await _navigation.GoToAsync(signedIn ? AppRoutes.HomeFor(_auth.CurrentUser?.Role) : $"//{AppRoutes.Login}");
+        await _navigation.GoToAsync(signedIn ? HomeRoute : $"//{AppRoutes.Login}");
     }
 
     private void Refresh()

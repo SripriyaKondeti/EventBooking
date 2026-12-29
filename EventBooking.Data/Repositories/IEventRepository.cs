@@ -18,7 +18,8 @@ public interface IEventRepository
     /// title keyword and status, newest start first. Category and Location are included. Read-only.
     /// </summary>
     Task<(IReadOnlyList<Event> Items, int TotalCount)> SearchAllAsync(
-        string? keyword, EventStatus? status, int skip, int take, CancellationToken ct = default);
+        string? keyword, EventStatus? status, int? locationId, DateTime? startDateFrom, DateTime? startDateTo,
+        int? minSeats, int? maxSeats, int skip, int take, CancellationToken ct = default);
 
     /// <summary>One event with Category, Location and Organizer, read-only. Null if it doesn't exist.</summary>
     Task<Event?> GetDetailsAsync(int eventId, CancellationToken ct = default);

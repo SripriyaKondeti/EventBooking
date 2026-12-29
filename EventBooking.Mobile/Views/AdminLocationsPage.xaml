@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
@@ -10,20 +10,29 @@
              Title="Venues">
     <ContentPage.ToolbarItems>
         <controls:NotificationsToolbarItem />
-        <controls:AccountToolbarItem />
     </ContentPage.ToolbarItems>
     <Grid>
-        <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="24,20,24,16" RowSpacing="12" Style="{StaticResource PageGrid}">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <Label Text="Inactive venues are hidden from filters and new events; existing events keep them." Style="{StaticResource Muted}" VerticalOptions="Center" />
-                <Button Grid.Column="1" Text="＋  Add venue" Command="{Binding NewCommand}" />
+        <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="28,20,28,20" RowSpacing="0" ColumnWidth="1800" Style="{StaticResource PageGrid}">
+            <Grid ColumnDefinitions="*,190,170,54" ColumnSpacing="12" HeightRequest="56">
+                <SearchBar Text="{Binding SearchText}" Placeholder="Search venues by name or city" HeightRequest="56" VerticalOptions="Center" />
+                <Picker Grid.Column="1" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
+                        HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter venues by status" />
+                <Button Grid.Column="2" Text="＋  Add venue" Command="{Binding NewCommand}" HeightRequest="56" VerticalOptions="Center" />
+                <Button Grid.Column="3" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
+                        HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh venues" />
             </Grid>
-            <controls:StatusBanner Grid.Row="1" RetryCommand="{Binding LoadCommand}" />
+            <controls:StatusBanner Grid.Row="1" Margin="0,12,0,0" RetryCommand="{Binding LoadCommand}" />
 
             <!-- Venues table. On phones, City, State and Events fold into the Venue column. -->
-            <Border Grid.Row="2" Style="{StaticResource TableFrame}">
-                <Grid RowDefinitions="Auto,*">
-                    <Grid Style="{StaticResource TableHead}" ColumnDefinitions="{OnIdiom Phone='*,0,0,0,80,Auto', Default='2*,*,*,70,90,170'}">
+            <Border Grid.Row="2" Style="{StaticResource TableFrame}" Margin="0,12,0,0">
+                <Grid RowDefinitions="Auto,Auto,*,Auto">
+                    <Grid Padding="18,10" ColumnDefinitions="*,Auto">
+                        <Label Text="{Binding ResultsSummary}" Style="{StaticResource TableCellMuted}"
+                               IsVisible="{Binding LastUpdatedAt, Converter={StaticResource HasValue}}" />
+                        <Label Grid.Column="1" Text="{Binding LastUpdatedLabel}" Style="{StaticResource TableCellMuted}"
+                               HorizontalTextAlignment="End" IsVisible="{Binding LastUpdatedAt, Converter={StaticResource HasValue}}" />
+                    </Grid>
+                    <Grid Grid.Row="1" Style="{StaticResource TableHead}" ColumnDefinitions="{OnIdiom Phone='*,0,0,0,80,150', Default='2*,*,*,70,90,170'}">
                         <Label Text="Venue" Style="{StaticResource TableHeadText}" />
                         <Label Grid.Column="1" Text="City" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
                         <Label Grid.Column="2" Text="State" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
@@ -31,14 +40,16 @@
                         <Label Grid.Column="4" Text="Status" Style="{StaticResource TableHeadText}" />
                         <Label Grid.Column="5" Text="Actions" Style="{StaticResource TableHeadText}" HorizontalTextAlignment="End" />
                     </Grid>
-                    <CollectionView Grid.Row="1" ItemsSource="{Binding Locations}">
+                    <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+                    <CollectionView ItemsSource="{Binding Locations}">
                         <CollectionView.EmptyView>
-                            <Label Text="No venues yet. Use Add venue." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="24,32" />
+                            <Label Text="No venues match these filters." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="24,32"
+                                   IsVisible="{Binding ShowEmptyState}" />
                         </CollectionView.EmptyView>
                         <CollectionView.ItemTemplate>
                             <DataTemplate x:DataType="m:AdminLocation">
                                 <VerticalStackLayout>
-                                    <Grid Style="{StaticResource TableRow}" ColumnDefinitions="{OnIdiom Phone='*,0,0,0,80,Auto', Default='2*,*,*,70,90,170'}">
+                                    <Grid Style="{StaticResource TableRow}" ColumnDefinitions="{OnIdiom Phone='*,0,0,0,80,150', Default='2*,*,*,70,90,170'}">
                                         <VerticalStackLayout VerticalOptions="Center" Spacing="1">
                                             <Label Text="{Binding VenueName}" Style="{StaticResource TableCellStrong}" />
                                             <Label Text="{Binding Address}" Style="{StaticResource TableCellMuted}" />
@@ -47,8 +58,7 @@
                                                     <FormattedString>
                                                         <Span Text="{Binding City}" />
                                                         <Span Text=" · " />
-                                                        <Span Text="{Binding EventCount}" />
-                                                        <Span Text=" event(s)" />
+                                                        <Span Text="{Binding EventCount, Converter={StaticResource Plural}, ConverterParameter=event}" />
                                                     </FormattedString>
                                                 </Label.FormattedText>
                                             </Label>
@@ -58,17 +68,16 @@
                                         <Label Grid.Column="3" Text="{Binding EventCount}" Style="{StaticResource TableCell}" HorizontalTextAlignment="Center" IsVisible="{OnIdiom Phone=False, Default=True}" />
                                         <Border Grid.Column="4" Style="{StaticResource Chip}" VerticalOptions="Center"
                                                 BackgroundColor="{Binding IsActive, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
-                                            <Border.GestureRecognizers>
-                                                <TapGestureRecognizer
-                                                    Command="{Binding ToggleActiveCommand, Source={RelativeSource AncestorType={x:Type vm:AdminLocationsViewModel}}, x:DataType=vm:AdminLocationsViewModel}"
-                                                    CommandParameter="{Binding .}" />
-                                            </Border.GestureRecognizers>
-                                            <Label Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Activate|Deactivate'}"
+                                            <Label Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Active|Inactive'}"
                                                    Style="{StaticResource ChipText}" FontSize="11"
                                                    TextColor="{Binding IsActive, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
                                         </Border>
                                         <HorizontalStackLayout Grid.Column="5" Spacing="6" HorizontalOptions="End" VerticalOptions="Center">
-                                            <Button Text="✎" Style="{StaticResource TableButton}" FontSize="16" WidthRequest="40"
+                                            <Button Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Deactivate|Activate'}"
+                                                    Style="{StaticResource TableButton}" MinimumWidthRequest="82" FontSize="11"
+                                                    Command="{Binding ToggleActiveCommand, Source={RelativeSource AncestorType={x:Type vm:AdminLocationsViewModel}}, x:DataType=vm:AdminLocationsViewModel}"
+                                                    CommandParameter="{Binding .}" SemanticProperties.Description="Change venue status" />
+                                            <Button Text="Edit" Style="{StaticResource TableButton}" FontSize="11" MinimumWidthRequest="56"
                                                     Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:AdminLocationsViewModel}}, x:DataType=vm:AdminLocationsViewModel}"
                                                     CommandParameter="{Binding .}"
                                                     SemanticProperties.Description="Edit venue" />
@@ -79,6 +88,14 @@
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
                     </CollectionView>
+                    </RefreshView>
+                    <Grid Grid.Row="3" Padding="14,8" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <Label Text="{Binding PageLabel}" Style="{StaticResource TableCellMuted}" VerticalOptions="Center" />
+                        <Button Grid.Column="1" Text="‹" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
+                                Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous page" />
+                        <Button Grid.Column="2" Text="›" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
+                                Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next page" />
+                    </Grid>
                 </Grid>
             </Border>
         </controls:CenteredGrid>
@@ -95,10 +112,14 @@
                 <VerticalStackLayout Spacing="10">
                     <Label Text="{Binding FormTitle}" Style="{StaticResource CardTitle}" FontSize="17" />
                     <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource Danger}" FontSize="13" IsVisible="{Binding HasError}" />
-                    <Entry Text="{Binding VenueName}" Placeholder="Venue name" MaxLength="150" />
-                    <Entry Text="{Binding City}" Placeholder="City (e.g. Hyderabad)" MaxLength="100" />
-                    <Entry Text="{Binding Address}" Placeholder="Address" MaxLength="300" />
-                    <Entry Text="{Binding State}" Placeholder="State (optional)" MaxLength="100" />
+                    <Label Text="Venue name" Style="{StaticResource FieldLabel}" Margin="0,0,0,-6" />
+                    <Entry Text="{Binding VenueName}" Placeholder="e.g. HITEX Exhibition Centre" MaxLength="150" />
+                    <Label Text="City" Style="{StaticResource FieldLabel}" Margin="0,0,0,-6" />
+                    <Entry Text="{Binding City}" Placeholder="e.g. Hyderabad" MaxLength="100" />
+                    <Label Text="Address" Style="{StaticResource FieldLabel}" Margin="0,0,0,-6" />
+                    <Entry Text="{Binding Address}" Placeholder="Street, area and PIN code" MaxLength="300" />
+                    <Label Text="State" Style="{StaticResource FieldLabel}" Margin="0,0,0,-6" />
+                    <Entry Text="{Binding State}" Placeholder="Optional" MaxLength="100" />
                     <HorizontalStackLayout Spacing="10" HorizontalOptions="End" Margin="0,6,0,0">
                         <Button Text="Cancel" Style="{StaticResource OutlineButton}" Command="{Binding CloseFormCommand}" />
                         <Button Text="Save" Command="{Binding SaveCommand}" />

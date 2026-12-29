@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Footer of a table: page label, Previous and Next. Set BindingContext to a Pager. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             x:Class="EventBooking.Mobile.Controls.PagerBar"
+             x:DataType="vm:Pager">
+    <Grid Padding="14,8" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <Label Text="{Binding PageLabel}" Style="{StaticResource TableCellMuted}" VerticalOptions="Center" />
+        <Button Grid.Column="1" Text="‹" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
+                Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous page" />
+        <Button Grid.Column="2" Text="›" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
+                Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next page" />
+    </Grid>
+</ContentView>

@@ -9,7 +9,6 @@
              Title="{Binding Title}">
     <ContentPage.ToolbarItems>
         <controls:NotificationsToolbarItem />
-        <controls:AccountToolbarItem />
     </ContentPage.ToolbarItems>
     <ScrollView>
         <controls:CenteredStack Style="{StaticResource PageColumn}" ColumnWidth="720" Spacing="16">

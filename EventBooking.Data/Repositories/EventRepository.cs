@@ -58,7 +58,8 @@ public sealed class EventRepository(AppDbContext context) : IEventRepository
     }
 
     public async Task<(IReadOnlyList<Event> Items, int TotalCount)> SearchAllAsync(
-        string? keyword, EventStatus? status, int skip, int take, CancellationToken ct = default)
+        string? keyword, EventStatus? status, int? locationId, DateTime? startDateFrom, DateTime? startDateTo,
+        int? minSeats, int? maxSeats, int skip, int take, CancellationToken ct = default)
     {
         var events = context.Events.AsNoTracking();
 
@@ -70,6 +71,17 @@ public sealed class EventRepository(AppDbContext context) : IEventRepository
 
         if (status is EventStatus s)
             events = events.Where(e => e.Status == s);
+
+        if (locationId is int venueId)
+            events = events.Where(e => e.LocationId == venueId);
+        if (startDateFrom is DateTime from)
+            events = events.Where(e => e.StartDateTime >= from.Date);
+        if (startDateTo is DateTime to)
+            events = events.Where(e => e.StartDateTime < to.Date.AddDays(1));
+        if (minSeats is int minimum)
+            events = events.Where(e => e.Capacity >= minimum);
+        if (maxSeats is int maximum)
+            events = events.Where(e => e.Capacity <= maximum);
 
         var totalCount = await events.CountAsync(ct);
         var items = await events

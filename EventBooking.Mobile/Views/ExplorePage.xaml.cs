@@ -11,6 +11,13 @@ public partial class ExplorePage : ContentPage
     {
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
+
+        // Every new page of results starts at the top.
+        viewModel.PropertyChanged += async (_, e) =>
+        {
+            if (e.PropertyName == nameof(ExploreViewModel.CurrentPage))
+                await ResultsScroll.ScrollToAsync(0, 0, animated: false);
+        };
     }
 
     // Load once; pull to refresh reloads.

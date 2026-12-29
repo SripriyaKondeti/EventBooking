@@ -10,6 +10,8 @@ public static class DemoDataSeeder
 {
     private const string OrganizerEmail = "organizer@eventbooking.local";
     private const string SaiEmail = "sai@eventbooking.local";
+    private const string AdminEmail = "demo-admin@eventbooking.local";
+    private const string UserEmail = "demo-user@eventbooking.local";
 
     public static async Task SeedDemoDataAsync(this WebApplication app)
     {
@@ -22,13 +24,17 @@ public static class DemoDataSeeder
             OrganizerEmail, "Event Organizer", "Organizer@123");
         var sai = await EnsureOrganizerAsync(db, passwordHasher,
             SaiEmail, "Sai Kumar", "Sai@123");
+        await EnsureUserAsync(db, passwordHasher,
+            AdminEmail, "Demo Administrator", "Admin@123", UserRole.Admin);
+        await EnsureUserAsync(db, passwordHasher,
+            UserEmail, "Demo User", "User@123", UserRole.User);
 
         var seedEvents = new[]
         {
             Event(
                 "Midnight Glow New Year's Bash",
                 "Welcome 2027 with live music, a DJ countdown, rooftop views and a spectacular midnight celebration.",
-                "https://images.unsplash.com/photo-1467810160588-c4c1c9e92cd1?auto=format&fit=crop&w=1200&q=80",
+                "https://images.unsplash.com/photo-1467810563316-b5476525c0f9?auto=format&fit=crop&w=1200&q=80",
                 2, 2, organizer.UserId,
                 2026, 12, 31, 20, 0, 2027, 1, 1, 1, 0,
                 800, 1499m, true),
@@ -76,7 +82,41 @@ public static class DemoDataSeeder
         }
 
         await db.SaveChangesAsync();
-        logger.LogInformation("Seeded demo organizers and {Count} upcoming events.", seedEvents.Length);
+        logger.LogInformation("Seeded demo organizers, an administrator, a user, and {Count} upcoming events.", seedEvents.Length);
+    }
+
+    private static async Task EnsureUserAsync(
+        AppDbContext db,
+        IPasswordHasher<User> passwordHasher,
+        string email,
+        string fullName,
+        string password,
+        UserRole role)
+    {
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+        var user = await db.Users.SingleOrDefaultAsync(u => u.Email == normalizedEmail);
+
+        if (user is null)
+        {
+            user = new User
+            {
+                FullName = fullName,
+                Email = normalizedEmail,
+                RoleId = (int)role,
+                IsActive = true,
+                CreatedAt = new DateTime(2026, 12, 29, 0, 0, 0, DateTimeKind.Utc),
+            };
+            user.PasswordHash = passwordHasher.HashPassword(user, password);
+            db.Users.Add(user);
+            await db.SaveChangesAsync();
+            return;
+        }
+
+        if (user.RoleId != (int)role)
+        {
+            user.RoleId = (int)role;
+            await db.SaveChangesAsync();
+        }
     }
 
     private static async Task<User> EnsureOrganizerAsync(

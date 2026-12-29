@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using EventBooking.Mobile.Services.Api;
+using System.Globalization;
 
 namespace EventBooking.Mobile.ViewModels;
 
@@ -13,17 +14,20 @@ public abstract partial class BaseViewModel : ObservableObject
     public partial string Title { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNotBusy))]
+    [NotifyPropertyChangedFor(nameof(IsNotBusy), nameof(ShowEmptyState))]
     public partial bool IsBusy { get; set; }
 
     public bool IsNotBusy => !IsBusy;
 
     /// <summary>Readable message shown by the page's error state. Null when there is no error.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
+    [NotifyPropertyChangedFor(nameof(HasError), nameof(ShowEmptyState))]
     public partial string? ErrorMessage { get; set; }
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
+
+    /// <summary>Only show an empty list after a successful load has finished.</summary>
+    public bool ShowEmptyState => IsEmpty && !HasError && !IsBusy;
 
     /// <summary>
     /// True when the current error is temporary (offline, timeout, server error), so reloading may help.
@@ -43,7 +47,16 @@ public abstract partial class BaseViewModel : ObservableObject
 
     /// <summary>True when a list loaded successfully but has nothing to show.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyState))]
     public partial bool IsEmpty { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LastUpdatedLabel))]
+    public partial DateTime? LastUpdatedAt { get; set; }
+
+    public string LastUpdatedLabel => LastUpdatedAt is { } updated
+        ? $"Updated {updated.ToString("h:mm tt", CultureInfo.CurrentCulture)}"
+        : "Not yet synced";
 
     /// <summary>
     /// Runs an operation with IsBusy set and turns any failure into ErrorMessage,
@@ -60,6 +73,7 @@ public abstract partial class BaseViewModel : ObservableObject
             ErrorMessage = null;
             SuccessMessage = null;
             await operation();
+            LastUpdatedAt = DateTime.Now;
             return true;
         }
         catch (OperationCanceledException)

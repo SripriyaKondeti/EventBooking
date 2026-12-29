@@ -16,6 +16,10 @@
             <Style TargetType="AppBarButton">
                 <Setter Property="LabelPosition" Value="Collapsed" />
             </Style>
+            <!-- No "..." button beside the icons: there are no hidden commands behind it. -->
+            <Style TargetType="CommandBar">
+                <Setter Property="OverflowButtonVisibility" Value="Collapsed" />
+            </Style>
             <!-- Even, light input borders instead of the dark Windows underline (translucent: fits light and dark). -->
             <SolidColorBrush x:Key="TextControlBorderBrush" Color="#8094A0B4" />
             <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#94A0B4" />

@@ -35,12 +35,17 @@ public partial class StatusBanner : ContentView
         _viewModel = BindingContext as BaseViewModel;
         if (_viewModel is not null) _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         UpdateRetry();
+        UpdateVisibility();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(BaseViewModel.CanRetry)) UpdateRetry();
+        if (e.PropertyName is nameof(BaseViewModel.IsBusy) or nameof(BaseViewModel.HasError) or nameof(BaseViewModel.HasSuccess)) UpdateVisibility();
     }
+
+    /// <summary>Takes no space (nor the layout's spacing) when there is nothing to show.</summary>
+    private void UpdateVisibility() => IsVisible = _viewModel is { IsBusy: true } or { HasError: true } or { HasSuccess: true };
 
     private void UpdateRetry() => RetryButton.IsVisible = RetryCommand is not null && _viewModel?.CanRetry == true;
 

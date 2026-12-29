@@ -36,8 +36,8 @@ public partial class EventCard : ContentView
         Card.BindingContext = e;
         if (e is null) return;
 
-        SeatsLabel.Text = e.IsSoldOut ? "Sold out" : $"{e.AvailableSeats}/{e.Capacity} seats left";
-        SeatsLabel.TextColor = e.IsSoldOut ? StatusColorConverter.Red : StatusColorConverter.Green;
+        SeatsLabel.Text = e.SeatsNote;
+        SeatsLabel.IsVisible = e.SeatsNote is not null;
 
         var (text, color) = e switch
         {

@@ -15,6 +15,8 @@ public sealed record SystemTotals(
     int Organizers,
     int TotalEvents,
     int PublishedEvents,
+    int DraftEvents,
+    int CancelledEvents,
     int UpcomingEvents,
     int TotalBookings,
     int TotalSeatsBooked,
@@ -96,6 +98,10 @@ public sealed class AdminCatalogRepository(AppDbContext context) : IAdminCatalog
             {
                 Total = g.Count(),
                 Published = g.Count(e => e.Status == EventStatus.Published),
+                // Keep the dashboard breakdown exhaustive if a database contains a legacy
+                // status value: every non-published, non-cancelled event is still a draft.
+                Drafts = g.Count(e => e.Status != EventStatus.Published && e.Status != EventStatus.Cancelled),
+                Cancelled = g.Count(e => e.Status == EventStatus.Cancelled),
                 Upcoming = g.Count(e => e.Status == EventStatus.Published && e.StartDateTime > utcNow),
             })
             .FirstOrDefaultAsync(ct);
@@ -114,7 +120,7 @@ public sealed class AdminCatalogRepository(AppDbContext context) : IAdminCatalog
         // An empty table gives no group (null).
         return new SystemTotals(
             users?.Total ?? 0, users?.Active ?? 0, users?.Organizers ?? 0,
-            events?.Total ?? 0, events?.Published ?? 0, events?.Upcoming ?? 0,
+            events?.Total ?? 0, events?.Published ?? 0, events?.Drafts ?? 0, events?.Cancelled ?? 0, events?.Upcoming ?? 0,
             bookings?.Count ?? 0, bookings?.Seats ?? 0, bookings?.Revenue ?? 0m);
     }
 }

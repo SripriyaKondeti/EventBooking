@@ -64,7 +64,7 @@ public class BookingServiceTests
     [InlineData("cancelled", typeof(ConflictException), "cancelled")]
     [InlineData("started", typeof(ConflictException), "already started")]
     [InlineData("soldout", typeof(ConflictException), "sold out")]
-    [InlineData("fewleft", typeof(ConflictException), "Only 2 seat(s)")]
+    [InlineData("fewleft", typeof(ConflictException), "Only 2 seats available")]
     public async Task Create_explains_why_seats_could_not_be_reserved(string scenario, Type expected, string message)
     {
         Event? ev = scenario switch

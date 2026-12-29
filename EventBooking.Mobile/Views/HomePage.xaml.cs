@@ -11,6 +11,13 @@ public partial class HomePage : ContentPage
     {
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
+
+        // The sections share one scroll area: start each at its top.
+        viewModel.PropertyChanged += async (_, e) =>
+        {
+            if (e.PropertyName == nameof(HomeViewModel.IsDashboardSelected))
+                await ContentScroll.ScrollToAsync(0, 0, animated: false);
+        };
     }
 
     // Reload every time: data changes on other screens (bookings, cancellations, notifications).

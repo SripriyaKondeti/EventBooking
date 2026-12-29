@@ -7,11 +7,11 @@ namespace EventBooking.Mobile;
 
 public partial class AppShell : Shell
 {
-    private readonly ShellNavigationService _navigation;
+    private readonly AppShellViewModel _viewModel;
 
-    public AppShell(AppShellViewModel viewModel, ShellNavigationService navigation)
+    public AppShell(AppShellViewModel viewModel)
     {
-        _navigation = navigation;
+        _viewModel = viewModel;
         InitializeComponent();
         BindingContext = viewModel;
         RegisterRoutes();
@@ -27,14 +27,13 @@ public partial class AppShell : Shell
 
     /// <summary>
     /// Gives every page you can leave a visible Back button in its header:
-    /// pages pushed on top of a tab go back one step, and a tab opened from another tab's button
-    /// (for example Home > "See all") goes back to that tab.
+    /// pushed pages go back one step, and the other main pages (My Events, Explore, My Bookings) go back to
+    /// the role's Home. There is no tab row: each Home links to these pages from its sidebar.
     /// </summary>
     protected override void OnNavigated(ShellNavigatedEventArgs args)
     {
         base.OnNavigated(args);
 
-        var origin = _navigation.TakePendingOrigin();
         if (CurrentPage is not { } page) return;
 
         // Coming back to a page: keep the header it already has.
@@ -50,10 +49,12 @@ public partial class AppShell : Shell
         }
         else
         {
-            // A tab's main page: Back only when another tab sent us here.
-            SetTitleView(page, origin is null
-                ? null
-                : new BackTitleView(page, new Command(async () => await GoToAsync(origin))));
+            SetTitleView(page, page switch
+            {
+                StartupPage or LoginPage => null,
+                HomePage or OrganizerDashboardPage or AdminDashboardPage => new BackTitleView(page, back: null),
+                _ => new BackTitleView(page, new Command(async () => await GoToAsync(_viewModel.HomeRoute))),
+            });
         }
     }
 

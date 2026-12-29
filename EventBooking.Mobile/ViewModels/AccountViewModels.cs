@@ -5,7 +5,7 @@ using EventBooking.Mobile.Services;
 
 namespace EventBooking.Mobile.ViewModels;
 
-/// <summary>The profile icon at the top right: opens the account menu and follows the user's choice.</summary>
+/// <summary>The account actions in the sidebar of each Home; on phones they open as a menu.</summary>
 public partial class AccountMenuViewModel(
     IAuthService auth, INavigationService navigation, IDialogService dialogs)
 {
@@ -17,19 +17,23 @@ public partial class AccountMenuViewModel(
         switch (await dialogs.ShowAccountMenuAsync(user))
         {
             case AccountMenuChoice.Profile:
-                await navigation.GoToAsync(AppRoutes.Profile);
+                await ViewDetailsAsync();
                 break;
             case AccountMenuChoice.ChangePassword:
-                await navigation.GoToAsync(AppRoutes.ChangePassword);
+                await ChangePasswordAsync();
                 break;
             case AccountMenuChoice.SignOut:
-                await SignOut.ConfirmAsync(auth, navigation, dialogs);
+                await SignOutAsync();
                 break;
         }
     }
+
+    [RelayCommand] private Task ViewDetailsAsync() => navigation.GoToAsync(AppRoutes.Profile);
+    [RelayCommand] private Task ChangePasswordAsync() => navigation.GoToAsync(AppRoutes.ChangePassword);
+    [RelayCommand] private Task SignOutAsync() => SignOut.ConfirmAsync(auth, navigation, dialogs);
 }
 
-/// <summary>The bell next to the profile icon. One instance is shared by all pages, so they show the same count.</summary>
+/// <summary>The bell at the top right. One instance is shared by all pages, so they show the same count.</summary>
 public partial class NotificationBellViewModel(
     IAuthService auth, INotificationService notifications, INavigationService navigation) : ObservableObject
 {

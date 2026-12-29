@@ -48,7 +48,7 @@ public class BookingApiTests(ApiFactory api)
         // Bob asks for 2 but only 1 is left.
         var tooMany = await BookAsync(bob, ev.EventId, 2);
         Assert.Equal(HttpStatusCode.Conflict, tooMany.StatusCode);
-        Assert.Contains("Only 1 seat(s)", (await tooMany.Content.ReadFromJsonAsync<ProblemDetails>(Json))!.Detail);
+        Assert.Contains("Only 1 seat available", (await tooMany.Content.ReadFromJsonAsync<ProblemDetails>(Json))!.Detail);
 
         // Bob takes the last seat; the event is now full.
         Assert.Equal(HttpStatusCode.Created, (await BookAsync(bob, ev.EventId, 1)).StatusCode);

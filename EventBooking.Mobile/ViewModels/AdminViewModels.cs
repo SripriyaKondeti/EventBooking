@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EventBooking.Mobile.Converters;
@@ -8,15 +8,44 @@ using EventBooking.Mobile.Services;
 namespace EventBooking.Mobile.ViewModels;
 
 /// <summary>
-/// Admin home: platform-wide totals, bookings per category and links to the admin screens.
+/// Admin home: platform-wide totals, waiting password resets, the next events, bookings per category and links to the admin screens.
 /// The admin's own events, with their own totals, are on the My events tab.
 /// </summary>
-public partial class AdminDashboardViewModel(IAdminService admin, INavigationService navigation) : BaseViewModel
+public partial class AdminDashboardViewModel(IAdminService admin, IEventService events, INavigationService navigation) : SectionedHomeViewModel
 {
+    public override string LinksTitle => "Management";
+    public override string DetailTitle => "Statistics by category";
+    public override IReadOnlyList<ManagementLink> Links => field ??=
+    [
+        new("Users and Roles", "ic_users.png", OpenUsersCommand),
+        new("All Events", "ic_calendar.png", OpenEventsCommand),
+        new("Categories", "ic_tag.png", OpenCategoriesCommand),
+        new("Venues", "ic_pin.png", OpenLocationsCommand),
+        new("Password Resets", "ic_lock.png", OpenPasswordResetsCommand),
+        new("My Events", "ic_ticket.png", OpenMyEventsCommand),
+        new("Explore Events", "ic_search.png", OpenExploreCommand),
+    ];
+
     [ObservableProperty]
     public partial AdminDashboard? Dashboard { get; set; }
 
+    public const int UpcomingCount = 4;
+
     public ObservableCollection<ChartBar> CategoryBars { get; } = [];
+
+    /// <summary>Dashboard: the soonest published events of all organizers.</summary>
+    public ObservableCollection<EventSummary> UpcomingEvents { get; } = [];
+
+    /// <summary>Set after loading, so the "none" text does not flash up first.</summary>
+    [ObservableProperty]
+    public partial bool HasNoUpcoming { get; set; }
+
+    /// <summary>Forgot-password requests that nobody has handled yet.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPendingResets))]
+    public partial int PendingResets { get; set; }
+
+    public bool HasPendingResets => PendingResets > 0;
 
     [ObservableProperty]
     public partial bool IsRefreshing { get; set; }
@@ -27,20 +56,37 @@ public partial class AdminDashboardViewModel(IAdminService admin, INavigationSer
         Title = "Admin";
         await RunBusyAsync(async () =>
         {
-            Dashboard = await admin.GetDashboardAsync();
-            CategoryBars.Clear();
-            foreach (var bar in ChartBar.From(Dashboard.CategoryStats ?? [], MoneyConverter.FormatAmount))
-                CategoryBars.Add(bar);
+            var dashboardTask = admin.GetDashboardAsync();
+            var upcomingTask = events.GetEventsAsync(new EventQuery { PageSize = UpcomingCount });
+            var resetsTask = admin.GetPasswordResetsAsync(PasswordResetStatus.Pending);
+            await Task.WhenAll(dashboardTask, upcomingTask, resetsTask);
+
+            Dashboard = dashboardTask.Result;
+            UpcomingEvents.SyncWith(upcomingTask.Result.Items);
+            HasNoUpcoming = UpcomingEvents.Count == 0;
+            PendingResets = resetsTask.Result.Count;
+            CategoryBars.SyncWith(ChartBar.From(Dashboard.CategoryStats ?? [], MoneyConverter.FormatAmount));
         });
         IsRefreshing = false;
     }
+
+    /// <summary>An event on the dashboard: opens its attendees and seat numbers.</summary>
+    [RelayCommand]
+    private Task OpenEventAsync(EventSummary? item) =>
+        item is null ? Task.CompletedTask : navigation.GoToAsync(AppRoutes.Attendees,
+            new Dictionary<string, object> { [NavParams.EventId] = item.EventId });
 
     [RelayCommand] private Task OpenUsersAsync() => navigation.GoToAsync(AppRoutes.AdminUsers);
     [RelayCommand] private Task OpenCategoriesAsync() => navigation.GoToAsync(AppRoutes.AdminCategories);
     [RelayCommand] private Task OpenLocationsAsync() => navigation.GoToAsync(AppRoutes.AdminLocations);
     [RelayCommand] private Task OpenEventsAsync() => navigation.GoToAsync(AppRoutes.AdminEvents);
     [RelayCommand] private Task OpenPasswordResetsAsync() => navigation.GoToAsync(AppRoutes.AdminPasswordResets);
+    [RelayCommand] private Task OpenMyEventsAsync() => navigation.GoToAsync($"//{AppRoutes.MyEvents}");
+    [RelayCommand] private Task OpenExploreAsync() => navigation.GoToAsync($"//{AppRoutes.Explore}");
 }
+
+/// <summary>A link in the sidebar of a Home, listed under Management.</summary>
+public sealed record ManagementLink(string Title, string Icon, System.Windows.Input.ICommand OpenCommand);
 
 /// <summary>
 /// Forgot-password requests. Completing one sets a temporary password, shown once, which the admin
@@ -48,10 +94,19 @@ public partial class AdminDashboardViewModel(IAdminService admin, INavigationSer
 /// </summary>
 public partial class AdminPasswordResetsViewModel(IAdminService admin, IDialogService dialogs) : BaseViewModel
 {
+    private const int PageSize = 10;
+    private IReadOnlyList<PasswordResetRequestItem> _filtered = [];
+    private int _currentPage = 1;
     public const string PendingFilter = "Pending";
     public const string AllFilter = "All";
 
     public ObservableCollection<PasswordResetRequestItem> Requests { get; } = [];
+    public string ResultsSummary => _filtered.Count == 1 ? "1 request" : $"{_filtered.Count} requests";
+    public int CurrentPage => _currentPage;
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(_filtered.Count / (double)PageSize));
+    public string PageLabel => $"Page {_currentPage} of {TotalPages}";
+    public bool CanGoPrevious => _currentPage > 1;
+    public bool CanGoNext => _currentPage < TotalPages;
 
     public IReadOnlyList<string> FilterOptions { get; } = [PendingFilter, AllFilter];
 
@@ -64,9 +119,22 @@ public partial class AdminPasswordResetsViewModel(IAdminService admin, IDialogSe
     partial void OnSelectedFilterChanged(string value) => LoadCommand.Execute(null);
 
     [RelayCommand]
+    private void PreviousPage() => SetPage(_currentPage - 1);
+
+    [RelayCommand]
+    private void NextPage() => SetPage(_currentPage + 1);
+
+    private void SetPage(int page)
+    {
+        if (page < 1 || page > TotalPages || page == _currentPage) return;
+        _currentPage = page;
+        ShowPage();
+    }
+
+    [RelayCommand]
     private async Task LoadAsync()
     {
-        Title = "Password resets";
+        Title = "Password Resets";
         await RunBusyAsync(ReloadAsync);
         IsRefreshing = false;
     }
@@ -117,9 +185,22 @@ public partial class AdminPasswordResetsViewModel(IAdminService admin, IDialogSe
     {
         var status = SelectedFilter == PendingFilter ? PasswordResetStatus.Pending : (PasswordResetStatus?)null;
         var list = await admin.GetPasswordResetsAsync(status);
+        _filtered = list;
+        _currentPage = 1;
+        ShowPage();
+    }
+
+    private void ShowPage()
+    {
         Requests.Clear();
-        foreach (var r in list) Requests.Add(r);
-        IsEmpty = Requests.Count == 0;
+        foreach (var r in _filtered.Skip((_currentPage - 1) * PageSize).Take(PageSize)) Requests.Add(r);
+        IsEmpty = _filtered.Count == 0;
+        OnPropertyChanged(nameof(ResultsSummary));
+        OnPropertyChanged(nameof(CurrentPage));
+        OnPropertyChanged(nameof(TotalPages));
+        OnPropertyChanged(nameof(PageLabel));
+        OnPropertyChanged(nameof(CanGoPrevious));
+        OnPropertyChanged(nameof(CanGoNext));
     }
 
     /// <summary>For example another admin handled it first: show the current list and keep the error.</summary>
@@ -134,17 +215,46 @@ public partial class AdminPasswordResetsViewModel(IAdminService admin, IDialogSe
 /// <summary>All users: change role (User / Organizer / Admin) and activate or deactivate accounts.</summary>
 public partial class AdminUsersViewModel(IAdminService admin, IDialogService dialogs, IAuthService auth) : BaseViewModel
 {
+    private const int PageSize = 7;
     private IReadOnlyList<AdminUser> _all = [];
+    private IReadOnlyList<AdminUser> _filtered = [];
+    private int _currentPage = 1;
 
     public ObservableCollection<AdminUser> Users { get; } = [];
+    public string ResultsSummary => _filtered.Count == 1 ? "1 user" : $"{_filtered.Count} users";
+    public int CurrentPage => _currentPage;
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(_filtered.Count / (double)PageSize));
+    public string PageLabel => $"Page {_currentPage} of {TotalPages}";
+    public bool CanGoPrevious => _currentPage > 1;
+    public bool CanGoNext => _currentPage < TotalPages;
+    public IReadOnlyList<string> RoleOptions { get; } = ["All roles", .. Enum.GetNames<UserRole>()];
+    public IReadOnlyList<string> StatusOptions { get; } = ["All statuses", "Active", "Inactive"];
 
     [ObservableProperty]
     public partial string? SearchText { get; set; }
 
     [ObservableProperty]
+    public partial string SelectedRole { get; set; } = "All roles";
+
+    [ObservableProperty]
+    public partial string SelectedStatus { get; set; } = "All statuses";
+
+    [ObservableProperty]
     public partial bool IsRefreshing { get; set; }
 
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
+    partial void OnSelectedRoleChanged(string value) => ApplyFilter();
+    partial void OnSelectedStatusChanged(string value) => ApplyFilter();
+
+    [RelayCommand] private void PreviousPage() => SetPage(_currentPage - 1);
+    [RelayCommand] private void NextPage() => SetPage(_currentPage + 1);
+
+    private void SetPage(int page)
+    {
+        if (page < 1 || page > TotalPages || page == _currentPage) return;
+        _currentPage = page;
+        ShowPage();
+    }
 
     [RelayCommand]
     private async Task LoadAsync()
@@ -152,7 +262,7 @@ public partial class AdminUsersViewModel(IAdminService admin, IDialogService dia
         Title = "Users";
         await RunBusyAsync(async () =>
         {
-            _all = await admin.GetUsersAsync();
+            _all = (await admin.GetUsersAsync()).Select(u => u with { IsMe = u.UserId == auth.CurrentUser?.UserId }).ToList();
             ApplyFilter();
         });
         IsRefreshing = false;
@@ -220,20 +330,63 @@ public partial class AdminUsersViewModel(IAdminService admin, IDialogService dia
     private void ApplyFilter()
     {
         var text = SearchText?.Trim();
-        var matches = string.IsNullOrEmpty(text)
-            ? _all
-            : _all.Where(u => u.FullName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                              u.Email.Contains(text, StringComparison.OrdinalIgnoreCase));
+        IEnumerable<AdminUser> matches = _all;
+        if (!string.IsNullOrEmpty(text))
+            matches = matches.Where(u => u.FullName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                                         u.Email.Contains(text, StringComparison.OrdinalIgnoreCase));
+        if (SelectedRole != "All roles" && Enum.TryParse<UserRole>(SelectedRole, out var role))
+            matches = matches.Where(u => u.Role == role);
+        if (SelectedStatus == "Active") matches = matches.Where(u => u.IsActive);
+        if (SelectedStatus == "Inactive") matches = matches.Where(u => !u.IsActive);
+        _filtered = matches.ToList();
+        _currentPage = 1;
+        ShowPage();
+    }
+
+    private void ShowPage()
+    {
         Users.Clear();
-        foreach (var u in matches) Users.Add(u);
-        IsEmpty = Users.Count == 0;
+        foreach (var u in _filtered.Skip((_currentPage - 1) * PageSize).Take(PageSize)) Users.Add(u);
+        IsEmpty = _filtered.Count == 0;
+        OnPropertyChanged(nameof(ResultsSummary));
+        OnPropertyChanged(nameof(CurrentPage));
+        OnPropertyChanged(nameof(TotalPages));
+        OnPropertyChanged(nameof(PageLabel));
+        OnPropertyChanged(nameof(CanGoPrevious));
+        OnPropertyChanged(nameof(CanGoNext));
     }
 }
 
 /// <summary>Event categories: add, rename, activate / deactivate (never deleted, events keep them).</summary>
 public partial class AdminCategoriesViewModel(IAdminService admin, IDialogService dialogs) : BaseViewModel
 {
+    private const int PageSize = 7;
+    private IReadOnlyList<AdminCategory> _all = [];
+    private IReadOnlyList<AdminCategory> _filtered = [];
+    private int _currentPage = 1;
     public ObservableCollection<AdminCategory> Categories { get; } = [];
+    public string ResultsSummary => _filtered.Count == 1 ? "1 category" : $"{_filtered.Count} categories";
+    public int CurrentPage => _currentPage;
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(_filtered.Count / (double)PageSize));
+    public string PageLabel => $"Page {_currentPage} of {TotalPages}";
+    public bool CanGoPrevious => _currentPage > 1;
+    public bool CanGoNext => _currentPage < TotalPages;
+    public IReadOnlyList<string> StatusOptions { get; } = ["All statuses", "Active", "Inactive"];
+
+    [ObservableProperty] public partial string? SearchText { get; set; }
+    [ObservableProperty] public partial string SelectedStatus { get; set; } = "All statuses";
+    partial void OnSearchTextChanged(string? value) => ApplyFilter();
+    partial void OnSelectedStatusChanged(string value) => ApplyFilter();
+
+    [RelayCommand] private void PreviousPage() => SetPage(_currentPage - 1);
+    [RelayCommand] private void NextPage() => SetPage(_currentPage + 1);
+
+    private void SetPage(int page)
+    {
+        if (page < 1 || page > TotalPages || page == _currentPage) return;
+        _currentPage = page;
+        ShowPage();
+    }
 
     /// <summary>Null = the form adds a new category.</summary>
     [ObservableProperty]
@@ -248,6 +401,7 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
     [ObservableProperty] public partial string Name { get; set; } = string.Empty;
     [ObservableProperty] public partial string? Description { get; set; }
     [ObservableProperty] public partial string? IconName { get; set; }
+    [ObservableProperty] public partial bool IsRefreshing { get; set; }
 
     public string? Validate()
     {
@@ -258,16 +412,15 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
     }
 
     [RelayCommand]
-    private Task LoadAsync()
+    private async Task LoadAsync()
     {
         Title = "Categories";
-        return RunBusyAsync(async () =>
+        await RunBusyAsync(async () =>
         {
-            var list = await admin.GetCategoriesAsync();
-            Categories.Clear();
-            foreach (var c in list) Categories.Add(c);
-            IsEmpty = Categories.Count == 0;
+            _all = await admin.GetCategoriesAsync();
+            ApplyFilter();
         });
+        IsRefreshing = false;
     }
 
     [RelayCommand]
@@ -347,10 +500,36 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
 
     private void Upsert(AdminCategory saved)
     {
-        var index = Categories.ToList().FindIndex(c => c.CategoryId == saved.CategoryId);
-        if (index >= 0) Categories[index] = saved;
-        else Categories.Add(saved);
-        IsEmpty = Categories.Count == 0;
+        var index = _all.ToList().FindIndex(c => c.CategoryId == saved.CategoryId);
+        _all = index >= 0 ? _all.Select(c => c.CategoryId == saved.CategoryId ? saved : c).ToList() : [.. _all, saved];
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        IEnumerable<AdminCategory> matches = _all;
+        var text = SearchText?.Trim();
+        if (!string.IsNullOrEmpty(text))
+            matches = matches.Where(c => c.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                                         (c.Description?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false));
+        if (SelectedStatus == "Active") matches = matches.Where(c => c.IsActive);
+        if (SelectedStatus == "Inactive") matches = matches.Where(c => !c.IsActive);
+        _filtered = matches.ToList();
+        _currentPage = 1;
+        ShowPage();
+    }
+
+    private void ShowPage()
+    {
+        Categories.Clear();
+        foreach (var category in _filtered.Skip((_currentPage - 1) * PageSize).Take(PageSize)) Categories.Add(category);
+        IsEmpty = _filtered.Count == 0;
+        OnPropertyChanged(nameof(ResultsSummary));
+        OnPropertyChanged(nameof(CurrentPage));
+        OnPropertyChanged(nameof(TotalPages));
+        OnPropertyChanged(nameof(PageLabel));
+        OnPropertyChanged(nameof(CanGoPrevious));
+        OnPropertyChanged(nameof(CanGoNext));
     }
 
     private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
@@ -359,7 +538,33 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
 /// <summary>Predefined venues: add, edit, activate / deactivate (never deleted, events keep them).</summary>
 public partial class AdminLocationsViewModel(IAdminService admin, IDialogService dialogs) : BaseViewModel
 {
+    private const int PageSize = 7;
+    private IReadOnlyList<AdminLocation> _all = [];
+    private IReadOnlyList<AdminLocation> _filtered = [];
+    private int _currentPage = 1;
     public ObservableCollection<AdminLocation> Locations { get; } = [];
+    public string ResultsSummary => _filtered.Count == 1 ? "1 venue" : $"{_filtered.Count} venues";
+    public int CurrentPage => _currentPage;
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(_filtered.Count / (double)PageSize));
+    public string PageLabel => $"Page {_currentPage} of {TotalPages}";
+    public bool CanGoPrevious => _currentPage > 1;
+    public bool CanGoNext => _currentPage < TotalPages;
+    public IReadOnlyList<string> StatusOptions { get; } = ["All statuses", "Active", "Inactive"];
+
+    [ObservableProperty] public partial string? SearchText { get; set; }
+    [ObservableProperty] public partial string SelectedStatus { get; set; } = "All statuses";
+    partial void OnSearchTextChanged(string? value) => ApplyFilter();
+    partial void OnSelectedStatusChanged(string value) => ApplyFilter();
+
+    [RelayCommand] private void PreviousPage() => SetPage(_currentPage - 1);
+    [RelayCommand] private void NextPage() => SetPage(_currentPage + 1);
+
+    private void SetPage(int page)
+    {
+        if (page < 1 || page > TotalPages || page == _currentPage) return;
+        _currentPage = page;
+        ShowPage();
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FormTitle))]
@@ -374,6 +579,7 @@ public partial class AdminLocationsViewModel(IAdminService admin, IDialogService
     [ObservableProperty] public partial string VenueName { get; set; } = string.Empty;
     [ObservableProperty] public partial string Address { get; set; } = string.Empty;
     [ObservableProperty] public partial string? State { get; set; }
+    [ObservableProperty] public partial bool IsRefreshing { get; set; }
 
     public string? Validate()
     {
@@ -385,16 +591,15 @@ public partial class AdminLocationsViewModel(IAdminService admin, IDialogService
     }
 
     [RelayCommand]
-    private Task LoadAsync()
+    private async Task LoadAsync()
     {
         Title = "Venues";
-        return RunBusyAsync(async () =>
+        await RunBusyAsync(async () =>
         {
-            var list = await admin.GetLocationsAsync();
-            Locations.Clear();
-            foreach (var l in list.OrderBy(l => l.City).ThenBy(l => l.VenueName)) Locations.Add(l);
-            IsEmpty = Locations.Count == 0;
+            _all = await admin.GetLocationsAsync();
+            ApplyFilter();
         });
+        IsRefreshing = false;
     }
 
     [RelayCommand]
@@ -476,44 +681,151 @@ public partial class AdminLocationsViewModel(IAdminService admin, IDialogService
 
     private void Upsert(AdminLocation saved)
     {
-        var index = Locations.ToList().FindIndex(l => l.LocationId == saved.LocationId);
-        if (index >= 0) Locations[index] = saved;
-        else Locations.Add(saved);
-        IsEmpty = Locations.Count == 0;
+        var index = _all.ToList().FindIndex(l => l.LocationId == saved.LocationId);
+        _all = index >= 0 ? _all.Select(l => l.LocationId == saved.LocationId ? saved : l).ToList() : [.. _all, saved];
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        IEnumerable<AdminLocation> matches = _all;
+        var text = SearchText?.Trim();
+        if (!string.IsNullOrEmpty(text))
+            matches = matches.Where(l => l.VenueName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                                         l.City.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                                         (l.State?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false));
+        if (SelectedStatus == "Active") matches = matches.Where(l => l.IsActive);
+        if (SelectedStatus == "Inactive") matches = matches.Where(l => !l.IsActive);
+        _filtered = matches.OrderBy(l => l.City).ThenBy(l => l.VenueName).ToList();
+        _currentPage = 1;
+        ShowPage();
+    }
+
+    private void ShowPage()
+    {
+        Locations.Clear();
+        foreach (var location in _filtered.Skip((_currentPage - 1) * PageSize).Take(PageSize)) Locations.Add(location);
+        IsEmpty = _filtered.Count == 0;
+        OnPropertyChanged(nameof(ResultsSummary));
+        OnPropertyChanged(nameof(CurrentPage));
+        OnPropertyChanged(nameof(TotalPages));
+        OnPropertyChanged(nameof(PageLabel));
+        OnPropertyChanged(nameof(CanGoPrevious));
+        OnPropertyChanged(nameof(CanGoNext));
     }
 }
 
 /// <summary>Every event record (drafts, cancelled, past): feature on Home, edit, cancel or see attendees.</summary>
 public partial class AdminEventsViewModel(IAdminService admin, INavigationService navigation, IDialogService dialogs) : BaseViewModel
 {
-    public const int PageSize = 20;
+    public const int PageSize = 7;
     private int _page;
+    private bool _suppressStatusReload;
 
     public ObservableCollection<EventSummary> Events { get; } = [];
+    public ObservableCollection<AdminVenueFilterOption> VenueOptions { get; } = [new(null, "All venues")];
+    public int TotalCount { get; private set; }
+    public int CurrentPage => _page;
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+    public string PageLabel => $"Page {Math.Max(1, _page)} of {TotalPages}";
+    public bool CanGoPrevious => _page > 1;
+    public bool CanGoNext => _page < TotalPages;
+    public string ResultsSummary => HasError && LastUpdatedAt is null
+        ? "Events unavailable"
+        : TotalCount == Events.Count ? Helpers.Plural.Of(TotalCount, "event") : $"Showing {Events.Count} of {TotalCount} events";
 
-    /// <summary>"All" plus each status.</summary>
-    public IReadOnlyList<string> StatusOptions { get; } = ["All", .. Enum.GetNames<EventStatus>()];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FilterToggleLabel))]
+    public partial bool IsFilterPanelVisible { get; set; }
+
+    public string FilterToggleLabel => IsFilterPanelVisible ? "Hide filters" : "More filters";
+
+    [ObservableProperty] public partial AdminVenueFilterOption? SelectedVenue { get; set; }
+    [ObservableProperty] public partial bool UseStartDate { get; set; }
+    [ObservableProperty] public partial bool UseEndDate { get; set; }
+    [ObservableProperty] public partial DateTime StartDateFrom { get; set; } = DateTime.Today;
+    [ObservableProperty] public partial DateTime StartDateTo { get; set; } = DateTime.Today;
+    [ObservableProperty] public partial string? MinSeatsText { get; set; }
+    [ObservableProperty] public partial string? MaxSeatsText { get; set; }
+
+    private const string AllStatuses = "All statuses";
+
+    /// <summary>"All statuses" plus each status.</summary>
+    public IReadOnlyList<string> StatusOptions { get; } = [AllStatuses, .. Enum.GetNames<EventStatus>()];
 
     [ObservableProperty] public partial string? SearchText { get; set; }
-    [ObservableProperty] public partial string SelectedStatus { get; set; } = "All";
+    [ObservableProperty] public partial string SelectedStatus { get; set; } = AllStatuses;
     [ObservableProperty] public partial bool IsRefreshing { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand))]
     public partial bool HasMore { get; set; }
 
-    partial void OnSelectedStatusChanged(string value) => LoadCommand.Execute(null);
+    partial void OnSelectedStatusChanged(string value)
+    {
+        if (!_suppressStatusReload)
+            LoadCommand.Execute(null);
+    }
 
     [RelayCommand]
     private async Task LoadAsync()
     {
-        Title = "All events";
-        await RunBusyAsync(() => LoadPageAsync(1));
+        Title = "All Events";
+        await RunBusyAsync(async () =>
+        {
+            var locations = await admin.GetLocationsAsync();
+            VenueOptions.Clear();
+            VenueOptions.Add(new AdminVenueFilterOption(null, "All venues"));
+            foreach (var location in locations.OrderBy(x => x.City).ThenBy(x => x.VenueName))
+                VenueOptions.Add(new AdminVenueFilterOption(location.LocationId, location.DisplayName));
+            SelectedVenue = VenueOptions[0];
+            await LoadPageAsync(1);
+        });
         IsRefreshing = false;
     }
 
-    [RelayCommand(CanExecute = nameof(HasMore))]
-    private Task LoadMoreAsync() => RunBusyAsync(() => LoadPageAsync(_page + 1));
+    [RelayCommand]
+    private void ToggleFilterPanel() => IsFilterPanelVisible = !IsFilterPanelVisible;
+
+    [RelayCommand]
+    private async Task ApplyFiltersAsync()
+    {
+        if (!TryGetSeatRange(out _, out _, out var error))
+        {
+            ErrorMessage = error;
+            return;
+        }
+        if (UseStartDate && UseEndDate && StartDateFrom.Date > StartDateTo.Date)
+        {
+            ErrorMessage = "The start date must be on or before the end date.";
+            return;
+        }
+
+        await RunBusyAsync(() => LoadPageAsync(1));
+    }
+
+    [RelayCommand]
+    private async Task ClearFiltersAsync()
+    {
+        SearchText = null;
+        _suppressStatusReload = true;
+        SelectedStatus = AllStatuses;
+        _suppressStatusReload = false;
+        SelectedVenue = VenueOptions.FirstOrDefault();
+        UseStartDate = false;
+        UseEndDate = false;
+        StartDateFrom = DateTime.Today;
+        StartDateTo = DateTime.Today;
+        MinSeatsText = null;
+        MaxSeatsText = null;
+        ErrorMessage = null;
+        await RunBusyAsync(() => LoadPageAsync(1));
+    }
+
+    [RelayCommand]
+    private Task PreviousPageAsync() => _page > 1 ? RunBusyAsync(() => LoadPageAsync(_page - 1)) : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task NextPageAsync() => HasMore ? RunBusyAsync(() => LoadPageAsync(_page + 1)) : Task.CompletedTask;
 
     [RelayCommand]
     private async Task ManageAsync(EventSummary? item)
@@ -553,17 +865,61 @@ public partial class AdminEventsViewModel(IAdminService admin, INavigationServic
     private async Task LoadPageAsync(int page)
     {
         var status = Enum.TryParse<EventStatus>(SelectedStatus, out var s) ? s : (EventStatus?)null;
+        TryGetSeatRange(out var minSeats, out var maxSeats, out _);
         var result = await admin.GetEventsAsync(new AdminEventQuery
         {
             Keyword = string.IsNullOrWhiteSpace(SearchText) ? null : SearchText.Trim(),
             Status = status,
+            LocationId = SelectedVenue?.LocationId,
+            StartDateFrom = UseStartDate ? StartDateFrom.Date : null,
+            StartDateTo = UseEndDate ? StartDateTo.Date : null,
+            MinSeats = minSeats,
+            MaxSeats = maxSeats,
             Page = page,
             PageSize = PageSize,
         });
-        if (page == 1) Events.Clear();
+        Events.Clear();
         foreach (var e in result.Items) Events.Add(e);
+        TotalCount = result.TotalCount;
         _page = page;
         HasMore = result.HasNextPage;
         IsEmpty = Events.Count == 0;
+        OnPropertyChanged(nameof(ResultsSummary));
+        OnPropertyChanged(nameof(CurrentPage));
+        OnPropertyChanged(nameof(TotalPages));
+        OnPropertyChanged(nameof(PageLabel));
+        OnPropertyChanged(nameof(CanGoPrevious));
+        OnPropertyChanged(nameof(CanGoNext));
+    }
+
+    private bool TryGetSeatRange(out int? minSeats, out int? maxSeats, out string? error)
+    {
+        minSeats = null;
+        maxSeats = null;
+        error = null;
+        if (!string.IsNullOrWhiteSpace(MinSeatsText))
+        {
+            if (!int.TryParse(MinSeatsText, out var minimum) || minimum < 1)
+            {
+                error = "Minimum seats must be a positive whole number.";
+                return false;
+            }
+            minSeats = minimum;
+        }
+        if (!string.IsNullOrWhiteSpace(MaxSeatsText))
+        {
+            if (!int.TryParse(MaxSeatsText, out var maximum) || maximum < 1)
+            {
+                error = "Maximum seats must be a positive whole number.";
+                return false;
+            }
+            maxSeats = maximum;
+        }
+        if (minSeats is int min && maxSeats is int max && min > max)
+        {
+            error = "Minimum seats can't exceed maximum seats.";
+            return false;
+        }
+        return true;
     }
 }

@@ -32,7 +32,7 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
         _navigation = navigation;
         _dialogs = dialogs;
         _files = files;
-        Title = "New event";
+        Title = "New Event";
 
         var start = DateTime.Today.AddDays(7);
         StartDate = start;
@@ -53,7 +53,10 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
 
     /// <summary>Seats already booked. When editing, capacity can't go below this.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBookedSeats))]
     public partial int BookedSeats { get; set; }
+
+    public bool HasBookedSeats => BookedSeats > 0;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelEventCommand), nameof(SaveCommand), nameof(PickBannerCommand))]
@@ -124,7 +127,7 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
         EventId = query.TryGetValue(NavParams.EventId, out var id) ? Convert.ToInt32(id) : null;
-        Title = IsEditMode ? "Edit event" : "New event";
+        Title = IsEditMode ? "Edit Event" : "New Event";
         LoadCommand.Execute(null);
     }
 
@@ -143,7 +146,7 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
         if (EndUtc <= StartUtc) return "End date and time must be after the start.";
         if (Capacity is < 1 or > MaxCapacity) return $"Capacity must be between 1 and {MaxCapacity:N0}.";
         if (IsEditMode && Capacity < BookedSeats)
-            return $"Capacity can't be lower than the {BookedSeats} seats already booked.";
+            return $"Capacity can't be lower than the {Plural.Of(BookedSeats, "seat")} already booked.";
         if (Fee < 0) return "Fee can't be negative.";
         if (!string.IsNullOrWhiteSpace(BannerImageUrl) && !InputValidator.IsValidHttpUrl(BannerImageUrl))
             return "Banner image must be a valid http(s) URL.";

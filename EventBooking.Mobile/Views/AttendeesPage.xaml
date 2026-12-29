@@ -10,104 +10,114 @@
              Title="{Binding Title}">
     <ContentPage.ToolbarItems>
         <controls:NotificationsToolbarItem />
-        <controls:AccountToolbarItem />
     </ContentPage.ToolbarItems>
-    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
-        <controls:CenteredGrid Padding="24,0">
-            <CollectionView ItemsSource="{Binding Attendees}">
-                <CollectionView.Header>
-                    <VerticalStackLayout Spacing="12" Padding="0,20,0,12">
-                        <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
-                        <Border Style="{StaticResource Card}" IsVisible="{Binding Stats, Converter={StaticResource HasValue}}">
-                            <VerticalStackLayout Spacing="12">
-                                <Label Text="{Binding Stats.Title}" Style="{StaticResource CardTitle}" />
-                                <ProgressBar Progress="{Binding Stats.FillRate}" ProgressColor="{StaticResource Primary}" />
-                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
-                                    <Border Grid.Column="0" Style="{StaticResource StatTile}" BackgroundColor="{StaticResource PrimarySoft}">
-                                        <VerticalStackLayout Spacing="2">
-                                            <Label Text="{Binding Stats.BookedSeats}" Style="{StaticResource StatValue}" FontSize="20" TextColor="{StaticResource Primary}" />
-                                            <Label Text="Booked" Style="{StaticResource Muted}" />
+    <controls:CenteredGrid RowDefinitions="Auto,Auto,Auto,*" Padding="28,20,28,20" RowSpacing="0" Style="{StaticResource PageGrid}">
+        <Grid ColumnDefinitions="{OnIdiom Phone='*,54', Default='*,190,54'}" RowDefinitions="{OnIdiom Phone='Auto,Auto', Default='Auto'}" ColumnSpacing="12" RowSpacing="8">
+            <SearchBar Text="{Binding SearchText}" Placeholder="Search by name, email or reference" HeightRequest="56" VerticalOptions="Center" />
+            <Picker Grid.Column="{OnIdiom Phone=0, Default=1}" Grid.Row="{OnIdiom Phone=1, Default=0}" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
+                    HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter attendees by status" />
+            <Button Grid.Column="{OnIdiom Phone=1, Default=2}" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
+                    HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh attendees" />
+        </Grid>
+        <Grid Grid.Row="1" Margin="0,12,0,0" IsVisible="{Binding Stats, Converter={StaticResource HasValue}}" ColumnSpacing="10" RowSpacing="8"
+              ColumnDefinitions="{OnIdiom Phone='*,*,*', Default='*,*,*,*,*,*'}" RowDefinitions="{OnIdiom Phone='Auto,Auto', Default='Auto'}">
+            <Border Grid.Column="{OnIdiom Phone=0, Default=0}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource StatTile}" Padding="14,8">
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="{Binding Stats.BookedSeats, StringFormat='{0:N0}'}" Style="{StaticResource StatValue}" FontSize="18" />
+                    <Label Text="Booked" Style="{StaticResource Muted}" FontSize="12" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="{OnIdiom Phone=1, Default=1}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource StatTile}" Padding="14,8">
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="{Binding Stats.AvailableSeats, StringFormat='{0:N0}'}" Style="{StaticResource StatValue}" FontSize="18" />
+                    <Label Text="Remaining" Style="{StaticResource Muted}" FontSize="12" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="{OnIdiom Phone=2, Default=2}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource StatTile}" Padding="14,8">
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="{Binding Stats.Capacity, StringFormat='{0:N0}'}" Style="{StaticResource StatValue}" FontSize="18" />
+                    <Label Text="Capacity" Style="{StaticResource Muted}" FontSize="12" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="{OnIdiom Phone=0, Default=3}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource StatTile}" Padding="14,8">
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="{Binding Stats.ConfirmedBookings, StringFormat='{0:N0}'}" Style="{StaticResource StatValue}" FontSize="18" />
+                    <Label Text="Confirmed" Style="{StaticResource Muted}" FontSize="12" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="{OnIdiom Phone=1, Default=4}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource StatTile}" Padding="14,8">
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="{Binding Stats.CancelledBookings, StringFormat='{0:N0}'}" Style="{StaticResource StatValue}" FontSize="18" />
+                    <Label Text="Cancelled" Style="{StaticResource Muted}" FontSize="12" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Grid.Column="{OnIdiom Phone=2, Default=5}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource StatTile}" Padding="14,8">
+                <VerticalStackLayout Spacing="0">
+                    <Label Text="{Binding Stats.Revenue, Converter={StaticResource Money}, ConverterParameter=amount}" Style="{StaticResource StatValue}" FontSize="18" />
+                    <Label Text="Revenue" Style="{StaticResource Muted}" FontSize="12" />
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+        <controls:StatusBanner Grid.Row="2" Margin="0,12,0,0" RetryCommand="{Binding LoadCommand}" />
+
+        <!-- Attendees table. On phones, contact, reference and amount fold into the Name column. -->
+        <Border Grid.Row="3" Style="{StaticResource TableFrame}" Margin="0,12,0,0">
+            <Grid RowDefinitions="Auto,Auto,*,Auto">
+                <Grid Padding="18,10" ColumnDefinitions="*,Auto" IsVisible="{Binding LastUpdatedAt, Converter={StaticResource HasValue}}">
+                    <Label Text="{Binding Pager.ResultsSummary}" Style="{StaticResource TableCellMuted}" />
+                    <Label Grid.Column="1" Text="{Binding LastUpdatedLabel}" Style="{StaticResource TableCellMuted}" HorizontalTextAlignment="End" />
+                </Grid>
+                <Grid Grid.Row="1" Style="{StaticResource TableHead}" ColumnDefinitions="{OnIdiom Phone='*,0,0,50,0,120', Default='1.4*,2*,1.2*,70,100,130'}">
+                    <Label Grid.Column="0" Text="Name" Style="{StaticResource TableHeadText}" />
+                    <Label Grid.Column="1" Text="Contact" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <Label Grid.Column="2" Text="Reference" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <Label Grid.Column="3" Text="Seats" Style="{StaticResource TableHeadText}" />
+                    <Label Grid.Column="4" Text="Amount" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <Label Grid.Column="5" Text="Status" Style="{StaticResource TableHeadText}" />
+                </Grid>
+                <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+                    <CollectionView ItemsSource="{Binding Attendees}">
+                        <CollectionView.EmptyView>
+                            <Label Text="{Binding EmptyText}" Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="24,32"
+                                   IsVisible="{Binding ShowEmptyState}" />
+                        </CollectionView.EmptyView>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="m:Attendee">
+                                <VerticalStackLayout>
+                                    <Grid Style="{StaticResource TableRow}" ColumnDefinitions="{OnIdiom Phone='*,0,0,50,0,120', Default='1.4*,2*,1.2*,70,100,130'}">
+                                        <VerticalStackLayout VerticalOptions="Center" Spacing="1">
+                                            <Label Text="{Binding FullName}" Style="{StaticResource TableCellStrong}" />
+                                            <Label Text="{Binding Email}" Style="{StaticResource TableCellMuted}" IsVisible="{OnIdiom Phone=True, Default=False}" />
+                                            <Label Style="{StaticResource TableCellMuted}" IsVisible="{OnIdiom Phone=True, Default=False}">
+                                                <Label.FormattedText><FormattedString><Span Text="{Binding BookingReference}" /><Span Text=" · " /><Span Text="{Binding TotalAmount, Converter={StaticResource Money}}" /></FormattedString></Label.FormattedText>
+                                            </Label>
                                         </VerticalStackLayout>
-                                    </Border>
-                                    <Border Grid.Column="1" Style="{StaticResource StatTile}">
-                                        <VerticalStackLayout Spacing="2">
-                                            <Label Text="{Binding Stats.AvailableSeats}" Style="{StaticResource StatValue}" FontSize="20" />
-                                            <Label Text="Remaining" Style="{StaticResource Muted}" />
+                                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1" IsVisible="{OnIdiom Phone=False, Default=True}">
+                                            <Label Text="{Binding Email}" Style="{StaticResource TableCell}" />
+                                            <Label Text="{Binding PhoneNumber}" Style="{StaticResource TableCellMuted}" />
                                         </VerticalStackLayout>
-                                    </Border>
-                                    <Border Grid.Column="2" Style="{StaticResource StatTile}">
-                                        <VerticalStackLayout Spacing="2">
-                                            <Label Text="{Binding Stats.Capacity}" Style="{StaticResource StatValue}" FontSize="20" />
-                                            <Label Text="Capacity" Style="{StaticResource Muted}" />
+                                        <Label Grid.Column="2" Text="{Binding BookingReference}" Style="{StaticResource TableCell}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                                        <Label Grid.Column="3" Text="{Binding SeatCount}" Style="{StaticResource TableCell}" />
+                                        <Label Grid.Column="4" Text="{Binding TotalAmount, Converter={StaticResource Money}}" Style="{StaticResource TableCell}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                                        <VerticalStackLayout Grid.Column="5" VerticalOptions="Center" Spacing="4">
+                                        <Border Style="{StaticResource Chip}" VerticalOptions="Center" BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
+                                            <Label Text="{Binding Status}" Style="{StaticResource ChipText}" FontSize="11" TextColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
+                                        </Border>
+                                            <!-- Admins only: the outer view hides the button for everyone else. -->
+                                            <ContentView IsVisible="{Binding IsAdmin, Source={RelativeSource AncestorType={x:Type vm:AttendeesViewModel}}, x:DataType=vm:AttendeesViewModel}">
+                                            <Button Text="Cancel booking" Style="{StaticResource TableButton}" FontSize="11" TextColor="{StaticResource Danger}" HorizontalOptions="Start" IsVisible="{Binding CanCancel}" AutomationId="AdminCancelBooking"
+                                                Command="{Binding CancelBookingCommand, Source={RelativeSource AncestorType={x:Type vm:AttendeesViewModel}}, x:DataType=vm:AttendeesViewModel}" CommandParameter="{Binding .}" />
+                                            </ContentView>
                                         </VerticalStackLayout>
-                                    </Border>
-                                </Grid>
-                                <Label Style="{StaticResource Muted}">
-                                    <Label.FormattedText>
-                                        <FormattedString>
-                                            <Span Text="{Binding Stats.ConfirmedBookings}" />
-                                            <Span Text=" confirmed · " />
-                                            <Span Text="{Binding Stats.CancelledBookings}" />
-                                            <Span Text=" cancelled · revenue " />
-                                            <Span Text="{Binding Stats.Revenue, Converter={StaticResource Money}, ConverterParameter=amount}" />
-                                        </FormattedString>
-                                    </Label.FormattedText>
-                                </Label>
-                            </VerticalStackLayout>
-                        </Border>
-                        <Label Text="Attendees" Style="{StaticResource SectionTitle}" />
-                    </VerticalStackLayout>
-                </CollectionView.Header>
-                <CollectionView.EmptyView>
-                    <Label Text="No one has booked this event yet." Style="{StaticResource Muted}" FontSize="14" HorizontalTextAlignment="Center" Margin="24,48" IsVisible="{Binding IsEmpty}" />
-                </CollectionView.EmptyView>
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="m:Attendee">
-                        <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,8">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                                <Border Style="{StaticResource Avatar}" WidthRequest="42" HeightRequest="42" StrokeShape="RoundRectangle 21" VerticalOptions="Center">
-                                    <Label Text="{Binding FullName, Converter={StaticResource Initials}}" Style="{StaticResource AvatarText}" FontSize="15" />
-                                </Border>
-                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                    <Label Text="{Binding FullName}" Style="{StaticResource CardTitle}" FontSize="15" />
-                                    <Label Style="{StaticResource Muted}">
-                                        <Label.FormattedText>
-                                            <FormattedString>
-                                                <Span Text="{Binding Email}" />
-                                                <Span Text="  " />
-                                                <Span Text="{Binding PhoneNumber}" />
-                                            </FormattedString>
-                                        </Label.FormattedText>
-                                    </Label>
-                                    <Label Style="{StaticResource Muted}" FontSize="12">
-                                        <Label.FormattedText>
-                                            <FormattedString>
-                                                <Span Text="{Binding BookingReference}" />
-                                                <Span Text=" · " />
-                                                <Span Text="{Binding SeatCount}" />
-                                                <Span Text=" seat(s) · " />
-                                                <Span Text="{Binding TotalAmount, Converter={StaticResource Money}}" />
-                                            </FormattedString>
-                                        </Label.FormattedText>
-                                    </Label>
+                                    </Grid>
+                                    <BoxView Style="{StaticResource TableDivider}" />
                                 </VerticalStackLayout>
-                                <VerticalStackLayout Grid.Column="2" Spacing="8" VerticalOptions="Center" HorizontalOptions="End">
-                                    <Border Style="{StaticResource Chip}" HorizontalOptions="End" BackgroundColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
-                                        <Label Text="{Binding Status}" Style="{StaticResource ChipText}" TextColor="{Binding Status, Converter={StaticResource StatusColor}, ConverterParameter=text}" FontSize="11" />
-                                    </Border>
-                                    <!-- Admins only: the outer layout hides the button for everyone else. -->
-                                    <ContentView IsVisible="{Binding IsAdmin, Source={RelativeSource AncestorType={x:Type vm:AttendeesViewModel}}, x:DataType=vm:AttendeesViewModel}">
-                                        <Button Text="Cancel booking" Style="{StaticResource DangerButton}" FontSize="12" Padding="10,4" MinimumHeightRequest="30"
-                                                IsVisible="{Binding CanCancel}" AutomationId="AdminCancelBooking"
-                                                Command="{Binding CancelBookingCommand, Source={RelativeSource AncestorType={x:Type vm:AttendeesViewModel}}, x:DataType=vm:AttendeesViewModel}"
-                                                CommandParameter="{Binding .}" />
-                                    </ContentView>
-                                </VerticalStackLayout>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
-</controls:CenteredGrid>
-    </RefreshView>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </RefreshView>
+                <controls:PagerBar Grid.Row="3" BindingContext="{Binding Pager}" />
+            </Grid>
+        </Border>
+    </controls:CenteredGrid>
 </ContentPage>

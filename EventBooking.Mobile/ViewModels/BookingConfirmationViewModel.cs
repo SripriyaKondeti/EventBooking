@@ -13,7 +13,7 @@ public partial class BookingConfirmationViewModel : BaseViewModel, IQueryAttribu
     public BookingConfirmationViewModel(INavigationService navigation)
     {
         _navigation = navigation;
-        Title = "Booking confirmed";
+        Title = "Booking Confirmed";
     }
 
     [ObservableProperty]

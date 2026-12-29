@@ -63,7 +63,7 @@ public record SetActiveRequest
 }
 
 /// Query string for GET /admin/events: every event, any status, newest start first.
-public class AdminEventQueryParameters
+public class AdminEventQueryParameters : IValidatableObject
 {
     [StringLength(100)]
     public string? Keyword { get; set; }
@@ -71,10 +71,30 @@ public class AdminEventQueryParameters
     public EventStatus? Status { get; set; }
 
     [Range(1, int.MaxValue)]
+    public int? LocationId { get; set; }
+
+    public DateTime? StartDateFrom { get; set; }
+    public DateTime? StartDateTo { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int? MinSeats { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int? MaxSeats { get; set; }
+
+    [Range(1, int.MaxValue)]
     public int Page { get; set; } = 1;
 
     [Range(1, 50)]
     public int PageSize { get; set; } = 20;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (StartDateFrom is { } from && StartDateTo is { } to && from.Date > to.Date)
+            yield return new ValidationResult("Start date must be on or before the end date.", [nameof(StartDateFrom), nameof(StartDateTo)]);
+        if (MinSeats is { } min && MaxSeats is { } max && min > max)
+            yield return new ValidationResult("Minimum seats can't exceed maximum seats.", [nameof(MinSeats), nameof(MaxSeats)]);
+    }
 }
 
 /// Body for PUT /admin/events/{id}/featured.
@@ -91,6 +111,8 @@ public record AdminDashboardDto(
     int Organizers,
     int TotalEvents,
     int PublishedEvents,
+    int DraftEvents,
+    int CancelledEvents,
     int UpcomingEvents,
     int TotalBookings,
     int TotalSeatsBooked,

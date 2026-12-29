@@ -10,10 +10,10 @@
              Title="{Binding Title}">
     <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="24,20,24,0" RowSpacing="14" Style="{StaticResource PageGrid}" ColumnWidth="760">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
-            <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource Primary}" VerticalOptions="Center">
+            <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource Primary}" VerticalOptions="Center" IsVisible="{Binding HasUnread}">
                 <Label Text="{Binding UnreadCount, StringFormat='{0} unread'}" Style="{StaticResource ChipText}" />
             </Border>
-            <Button Grid.Column="1" Text="Mark all read" Style="{StaticResource TextButton}" Command="{Binding MarkAllReadCommand}" VerticalOptions="Center" />
+            <Button Grid.Column="1" Text="Mark all read" Style="{StaticResource TextButton}" Command="{Binding MarkAllReadCommand}" VerticalOptions="Center" IsVisible="{Binding HasUnread}" />
             <Label Grid.Column="3" Text="Unread only" Style="{StaticResource Muted}" FontSize="14" VerticalOptions="Center" />
             <Switch Grid.Column="4" IsToggled="{Binding UnreadOnly}" VerticalOptions="Center" />
         </Grid>
@@ -43,15 +43,7 @@
                                 <VerticalStackLayout Grid.Column="1" Spacing="3">
                                     <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" FontSize="15" />
                                     <Label Text="{Binding Message}" TextColor="{StaticResource Gray600}" />
-                                    <Label Style="{StaticResource Muted}" FontSize="12">
-                                        <Label.FormattedText>
-                                            <FormattedString>
-                                                <Span Text="{Binding Type, Converter={StaticResource EnumText}}" />
-                                                <Span Text=" · " />
-                                                <Span Text="{Binding CreatedAt, Converter={StaticResource LocalTime}, ConverterParameter='dd MMM yyyy, h:mm tt'}" />
-                                            </FormattedString>
-                                        </Label.FormattedText>
-                                    </Label>
+                                    <Label Text="{Binding CreatedAt, Converter={StaticResource LocalTime}, ConverterParameter='dd MMM yyyy, h:mm tt'}" Style="{StaticResource Muted}" FontSize="12" />
                                 </VerticalStackLayout>
                                 <!-- Dot = unread -->
                                 <Ellipse Grid.Column="2" WidthRequest="9" HeightRequest="9" Fill="{StaticResource Primary}" VerticalOptions="Start" Margin="0,6,0,0"

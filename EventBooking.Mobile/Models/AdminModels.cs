@@ -10,7 +10,11 @@ public record AdminUser(
     UserRole Role,
     bool IsActive,
     DateTime CreatedAt,
-    DateTime? LastLoginAt);
+    DateTime? LastLoginAt)
+{
+    /// <summary>The signed-in admin's own row: it has no actions.</summary>
+    public bool IsMe { get; init; }
+}
 
 public record ChangeUserRoleRequest(UserRole Role);
 
@@ -25,6 +29,8 @@ public record AdminLocation(int LocationId, string City, string VenueName, strin
     public string DisplayName => $"{VenueName}, {City}";
 }
 
+public record AdminVenueFilterOption(int? LocationId, string DisplayName);
+
 public record SaveLocationRequest(string City, string VenueName, string Address, string? State);
 
 public record SetActiveRequest(bool IsActive);
@@ -36,6 +42,11 @@ public record AdminEventQuery
 {
     public string? Keyword { get; init; }
     public EventStatus? Status { get; init; }
+    public int? LocationId { get; init; }
+    public DateTime? StartDateFrom { get; init; }
+    public DateTime? StartDateTo { get; init; }
+    public int? MinSeats { get; init; }
+    public int? MaxSeats { get; init; }
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;
 }
@@ -46,11 +57,19 @@ public record AdminDashboard(
     int Organizers,
     int TotalEvents,
     int PublishedEvents,
+    int DraftEvents,
+    int CancelledEvents,
     int UpcomingEvents,
     int TotalBookings,
     int TotalSeatsBooked,
     decimal TotalRevenue,
-    IReadOnlyList<CategoryBookingStats> CategoryStats);
+    IReadOnlyList<CategoryBookingStats> CategoryStats)
+{
+    /// <summary>"Events (15 published, 1 draft)"; drafts and cancelled only when there are any.</summary>
+    public string EventsLabel => $"Events ({PublishedEvents} published" +
+        (DraftEvents > 0 ? $", {Helpers.Plural.Of(DraftEvents, "draft")}" : "") +
+        (CancelledEvents > 0 ? $", {CancelledEvents} cancelled" : "") + ")";
+}
 
 /// Row in Admin > Password resets. Dates are UTC.
 public record PasswordResetRequestItem(

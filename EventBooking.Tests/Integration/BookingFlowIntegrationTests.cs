@@ -71,7 +71,7 @@ public class BookingFlowIntegrationTests(SqlServerFixture db)
         var ex = await Assert.ThrowsAsync<ConflictException>(() => db.CreateBookingService(context)
             .CreateAsync(User, new CreateBookingRequest { EventId = ev.EventId, SeatCount = 5 }));
 
-        Assert.Contains("Only 4 seat(s)", ex.Message);
+        Assert.Contains("Only 4 seats available", ex.Message);
         await AssertBookedSeatsAsync(ev.EventId, 0);
         Assert.False(await context.Bookings.AnyAsync(b => b.EventId == ev.EventId));
     }

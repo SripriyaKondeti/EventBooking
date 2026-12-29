@@ -26,6 +26,16 @@ public sealed class BoolToTextConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>A count with its noun, given as the parameter: "1 seat", "3 seats".</summary>
+public sealed class PluralConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Helpers.Plural.Of(value is int count ? count : 0, parameter as string ?? "item");
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 /// <summary>True when the value is not null (and not an empty string). Parameter "invert" flips it.</summary>
 public sealed class HasValueConverter : IValueConverter
 {
@@ -86,6 +96,7 @@ public sealed partial class EnumToTextConverter : IValueConverter
     public static string ToText(object? value)
     {
         var name = value?.ToString() ?? string.Empty;
+        name = DigitBoundaries().Replace(name, " ");
         var words = SplitWords().Replace(name, " $1").Trim();
         return words.Length == 0 ? words : words[0] + words[1..].ToLowerInvariant();
     }
@@ -97,6 +108,9 @@ public sealed partial class EnumToTextConverter : IValueConverter
 
     [GeneratedRegex("(?<!^)([A-Z])")]
     private static partial Regex SplitWords();
+
+    [GeneratedRegex("(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[A-Z])")]
+    private static partial Regex DigitBoundaries();
 }
 
 /// <summary>
@@ -135,6 +149,9 @@ public sealed class StatusColorConverter : IValueConverter
         EventStatus.Published => Green,
         EventStatus.Draft => Amber,
         EventStatus.Cancelled => Red,
+        PasswordResetStatus.Pending => Amber,
+        PasswordResetStatus.Completed => Green,
+        PasswordResetStatus.Rejected => Red,
         UserRole.Admin => Blue,
         UserRole.Organizer => Purple,
         UserRole.User => Grey,

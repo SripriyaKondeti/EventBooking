@@ -3,7 +3,7 @@ using EventBooking.Mobile.ViewModels;
 
 namespace EventBooking.Mobile.Controls;
 
-/// <summary>The bell next to the profile icon: a dot when there are unread notifications. Opens Notifications.</summary>
+/// <summary>The bell at the top right: a dot when there are unread notifications. Opens Notifications.</summary>
 public class NotificationsToolbarItem : ToolbarItem
 {
     private readonly NotificationBellViewModel? _bell = IPlatformApplication.Current?.Services.GetService<NotificationBellViewModel>();

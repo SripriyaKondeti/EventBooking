@@ -13,19 +13,36 @@ namespace EventBooking.Mobile.ViewModels;
 /// </summary>
 public partial class MyEventsViewModel : BaseViewModel
 {
+    private const string AllStatuses = "All statuses";
+
     private readonly IOrganizerService _organizer;
     private readonly INavigationService _navigation;
     private readonly IAuthService _auth;
+    private IReadOnlyList<EventSummary> _all = [];
 
     public MyEventsViewModel(IOrganizerService organizer, INavigationService navigation, IAuthService auth)
     {
         _organizer = organizer;
         _navigation = navigation;
         _auth = auth;
-        Title = "My events";
+        Title = "My Events";
     }
 
-    public ObservableCollection<EventSummary> Events { get; } = [];
+    public PagedList<EventSummary> Pager { get; } = new("event");
+
+    /// <summary>The events on the current page.</summary>
+    public ObservableCollection<EventSummary> Events => Pager.Items;
+
+    /// <summary>"All statuses" plus each status.</summary>
+    public IReadOnlyList<string> StatusOptions { get; } = [AllStatuses, .. Enum.GetNames<EventStatus>()];
+
+    [ObservableProperty]
+    public partial string? SearchText { get; set; }
+
+    [ObservableProperty]
+    public partial string? SelectedStatus { get; set; } = AllStatuses;
+
+    public string EmptyText => _all.Count == 0 ? "You haven't created any events yet." : "No events match these filters.";
 
     /// <summary>Totals for the signed-in admin's own events. Null for organizers.</summary>
     [ObservableProperty]
@@ -37,6 +54,9 @@ public partial class MyEventsViewModel : BaseViewModel
     [ObservableProperty]
     public partial bool IsRefreshing { get; set; }
 
+    partial void OnSearchTextChanged(string? value) => ApplyFilter(keepPage: false);
+    partial void OnSelectedStatusChanged(string? value) => ApplyFilter(keepPage: false);
+
     [RelayCommand]
     private async Task LoadAsync()
     {
@@ -46,13 +66,26 @@ public partial class MyEventsViewModel : BaseViewModel
             var summaryTask = isAdmin ? _organizer.GetDashboardAsync() : Task.FromResult<OrganizerDashboard>(null!);
             var list = await _organizer.GetMyEventsAsync();
             Summary = isAdmin ? await summaryTask : null;
-            Events.Clear();
             // Running and upcoming first (soonest first), then finished ones.
-            foreach (var e in list.OrderBy(e => e.IsCompleted).ThenBy(e => e.StartDateTime))
-                Events.Add(e);
-            IsEmpty = Events.Count == 0;
+            _all = list.OrderBy(e => e.IsCompleted).ThenBy(e => e.StartDateTime).ToList();
+            ApplyFilter(keepPage: true);
         });
         IsRefreshing = false;
+    }
+
+    private void ApplyFilter(bool keepPage)
+    {
+        IEnumerable<EventSummary> matches = _all;
+        if (SearchText?.Trim() is { Length: > 0 } text)
+            matches = matches.Where(e => e.Title.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                                         e.VenueName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                                         e.City.Contains(text, StringComparison.OrdinalIgnoreCase));
+        if (Enum.TryParse<EventStatus>(SelectedStatus, out var status))
+            matches = matches.Where(e => e.Status == status);
+
+        Pager.SetSource(matches, keepPage);
+        IsEmpty = Pager.TotalCount == 0;
+        OnPropertyChanged(nameof(EmptyText));
     }
 
     [RelayCommand]

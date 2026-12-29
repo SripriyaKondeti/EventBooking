@@ -51,6 +51,9 @@ public static class NavParams
     public const string BookingId = "bookingId";
     public const string Booking = "booking";
     public const string CategoryId = "categoryId";
+
+    /// <summary>The My Bookings tab to open (BookingDisplayStatus).</summary>
+    public const string BookingTab = "bookingTab";
     public const string Email = "email";
 
     /// <summary>A message for the next page to show (for example "session expired" on Login).</summary>

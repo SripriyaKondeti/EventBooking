@@ -18,7 +18,7 @@ public partial class ForgotPasswordViewModel : BaseViewModel, IQueryAttributable
     {
         _auth = auth;
         _navigation = navigation;
-        Title = "Forgot password";
+        Title = "Forgot Password";
     }
 
     [ObservableProperty]

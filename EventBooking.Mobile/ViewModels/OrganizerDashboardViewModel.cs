@@ -23,22 +23,43 @@ public sealed record ChartBar(string Label, int Value, double Fraction, string D
     private static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 }
 
-/// <summary>Organizer home: totals and seats booked per category. The events themselves are on the My events tab.</summary>
-public partial class OrganizerDashboardViewModel : BaseViewModel
+/// <summary>Organizer home: totals, the next events, seats booked per category and links to the organizer screens.</summary>
+public partial class OrganizerDashboardViewModel : SectionedHomeViewModel
 {
-    private readonly IOrganizerService _organizer;
+    public const int UpcomingCount = 4;
 
-    public OrganizerDashboardViewModel(IOrganizerService organizer)
+    private readonly IOrganizerService _organizer;
+    private readonly INavigationService _navigation;
+
+    public OrganizerDashboardViewModel(IOrganizerService organizer, INavigationService navigation)
     {
         _organizer = organizer;
-        Title = "Dashboard";
+        _navigation = navigation;
+        Title = "Organizer";
     }
+
+    public override string LinksTitle => "Management";
+    public override string LinksIcon => "ic_ticket.png";
+    public override string DetailTitle => "Statistics by category";
+    public override IReadOnlyList<ManagementLink> Links => field ??=
+    [
+        new("My Events", "ic_calendar.png", OpenMyEventsCommand),
+        new("New Event", "ic_note.png", CreateEventCommand),
+        new("Explore Events", "ic_search.png", OpenExploreCommand),
+    ];
 
     [ObservableProperty]
     public partial OrganizerDashboard? Dashboard { get; set; }
 
     /// <summary>Seats booked per category, for the bar chart.</summary>
     public ObservableCollection<ChartBar> CategoryBars { get; } = [];
+
+    /// <summary>Dashboard: the organizer's soonest published events.</summary>
+    public ObservableCollection<EventSummary> UpcomingEvents { get; } = [];
+
+    /// <summary>Set after loading, so the "none" text does not flash up first.</summary>
+    [ObservableProperty]
+    public partial bool HasNoUpcoming { get; set; }
 
     [ObservableProperty]
     public partial bool IsRefreshing { get; set; }
@@ -50,11 +71,20 @@ public partial class OrganizerDashboardViewModel : BaseViewModel
         {
             Dashboard = await _organizer.GetDashboardAsync();
 
-            CategoryBars.Clear();
-            foreach (var bar in ChartBar.From(Dashboard.CategoryStats ?? [], Converters.MoneyConverter.FormatAmount))
-                CategoryBars.Add(bar);
+            CategoryBars.SyncWith(ChartBar.From(Dashboard.CategoryStats ?? [], Converters.MoneyConverter.FormatAmount));
+            UpcomingEvents.SyncWith((Dashboard.UpcomingEventList ?? []).Take(UpcomingCount));
+            HasNoUpcoming = UpcomingEvents.Count == 0;
         });
         IsRefreshing = false;
     }
 
+    /// <summary>An event on the dashboard: opens its attendees and seat numbers.</summary>
+    [RelayCommand]
+    private Task OpenEventAsync(EventSummary? item) =>
+        item is null ? Task.CompletedTask : _navigation.GoToAsync(AppRoutes.Attendees,
+            new Dictionary<string, object> { [NavParams.EventId] = item.EventId });
+
+    [RelayCommand] private Task OpenMyEventsAsync() => _navigation.GoToAsync($"//{AppRoutes.MyEvents}");
+    [RelayCommand] private Task CreateEventAsync() => _navigation.GoToAsync(AppRoutes.EventEditor);
+    [RelayCommand] private Task OpenExploreAsync() => _navigation.GoToAsync($"//{AppRoutes.Explore}");
 }

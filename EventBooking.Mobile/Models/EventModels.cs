@@ -38,6 +38,12 @@ public record EventSummary(
     public bool IsSoldOut => AvailableSeats <= 0;
     public int BookedSeats => Capacity - AvailableSeats;
 
+    /// <summary>Share of the seats that is booked, 0 to 1, for the bar on the organizer dashboard.</summary>
+    public double BookedFraction => Capacity > 0 ? (double)BookedSeats / Capacity : 0;
+
+    /// <summary>For short cards: says something only when seats are few or gone, otherwise null.</summary>
+    public string? SeatsNote => IsSoldOut ? "Sold out" : AvailableSeats <= 10 ? $"Only {AvailableSeats} left" : null;
+
     /// <summary>Status column of the admin events table: Draft, Published, Ended or Cancelled.</summary>
     public string StatusText => Status switch
     {

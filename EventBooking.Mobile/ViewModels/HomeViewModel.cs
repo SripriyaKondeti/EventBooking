@@ -7,13 +7,14 @@ using EventBooking.Mobile.Services;
 namespace EventBooking.Mobile.ViewModels;
 
 /// <summary>
-/// Home dashboard: greeting, the user's booking summary and next booking,
-/// category shortcuts, featured events and upcoming events.
+/// Home of a user. Dashboard: booking summary, next booking and category shortcuts;
+/// featured events and upcoming events are sections of their own.
 /// </summary>
-public partial class HomeViewModel : BaseViewModel
+public partial class HomeViewModel : SectionedHomeViewModel
 {
-    public const int FeaturedCount = 5;
+    public const int FeaturedCount = 10;
     public const int UpcomingCount = 10;
+    public const int SuggestedCount = 2;
 
     private readonly IEventService _events;
     private readonly IBookingService _bookings;
@@ -30,12 +31,24 @@ public partial class HomeViewModel : BaseViewModel
         Title = "Home";
     }
 
+    public override string LinksTitle => "My Bookings";
+    public override string LinksIcon => "ic_ticket.png";
+    public override string DetailTitle => "Featured";
+    public override string DetailIcon => "ic_star.png";
+    public override string? ExtraTitle => "Upcoming Events";
+    public override string ExtraIcon => "ic_clock.png";
+    // The only link: Explore opens from "See all" and the category shortcuts, the rest from the bell and Account.
+    public override IReadOnlyList<ManagementLink> Links => field ??= [new(LinksTitle, LinksIcon, OpenMyBookingsCommand)];
+
     public ObservableCollection<EventSummary> FeaturedEvents { get; } = [];
     public ObservableCollection<EventSummary> UpcomingEvents { get; } = [];
     public ObservableCollection<EventCategory> Categories { get; } = [];
 
+    /// <summary>Dashboard: the soonest events the user has not booked yet.</summary>
+    public ObservableCollection<EventSummary> SuggestedEvents { get; } = [];
+
     [ObservableProperty]
-    public partial string Greeting { get; set; } = "Welcome";
+    public partial bool HasSuggestions { get; set; }
 
     [ObservableProperty]
     public partial int UpcomingBookings { get; set; }
@@ -50,8 +63,9 @@ public partial class HomeViewModel : BaseViewModel
     [ObservableProperty]
     public partial BookingSummary? NextBooking { get; set; }
 
+    /// <summary>Set after loading, so the "none" texts do not flash up first.</summary>
     [ObservableProperty]
-    public partial bool HasFeatured { get; set; }
+    public partial bool HasNoFeatured { get; set; }
 
     [ObservableProperty]
     public partial bool IsRefreshing { get; set; }
@@ -61,20 +75,21 @@ public partial class HomeViewModel : BaseViewModel
     {
         await RunBusyAsync(async () =>
         {
-            Greeting = _auth.CurrentUser is { } user ? $"Hi, {user.FullName.Split(' ')[0]}" : "Welcome";
-
             var featuredTask = _events.GetEventsAsync(new EventQuery { IsFeatured = true, PageSize = FeaturedCount });
             var upcomingTask = _events.GetEventsAsync(new EventQuery { PageSize = UpcomingCount });
             var categoriesTask = _events.GetCategoriesAsync();
             var bookingsTask = _auth.IsSignedIn ? _bookings.GetMyBookingsAsync() : Task.FromResult<IReadOnlyList<BookingSummary>>([]);
             await Task.WhenAll(featuredTask, upcomingTask, categoriesTask, bookingsTask);
 
-            Replace(FeaturedEvents, featuredTask.Result.Items);
-            Replace(UpcomingEvents, upcomingTask.Result.Items);
-            Replace(Categories, categoriesTask.Result);
-            HasFeatured = FeaturedEvents.Count > 0;
+            FeaturedEvents.SyncWith(featuredTask.Result.Items);
+            UpcomingEvents.SyncWith(upcomingTask.Result.Items);
+            Categories.SyncWith(categoriesTask.Result);
+            HasNoFeatured = FeaturedEvents.Count == 0;
 
             var bookings = bookingsTask.Result;
+            var booked = bookings.Where(b => b.Status == BookingStatus.Confirmed).Select(b => b.EventId).ToHashSet();
+            SuggestedEvents.SyncWith(UpcomingEvents.Where(e => !booked.Contains(e.EventId) && !e.IsSoldOut).Take(SuggestedCount));
+            HasSuggestions = SuggestedEvents.Count > 0;
             UpcomingBookings = bookings.Count(b => b.DisplayStatus == BookingDisplayStatus.Upcoming);
             CompletedBookings = bookings.Count(b => b.DisplayStatus == BookingDisplayStatus.Completed);
             CancelledBookings = bookings.Count(b => b.DisplayStatus == BookingDisplayStatus.Cancelled);
@@ -103,15 +118,14 @@ public partial class HomeViewModel : BaseViewModel
         NextBooking is null ? Task.CompletedTask : _navigation.GoToAsync(AppRoutes.BookingDetails,
             new Dictionary<string, object> { [NavParams.BookingId] = NextBooking.BookingId });
 
+    /// <summary>A booking card on the dashboard: opens My Bookings on that tab.</summary>
+    [RelayCommand]
+    private Task OpenBookingsTabAsync(BookingDisplayStatus tab) => _navigation.GoToAsync($"//{AppRoutes.MyBookings}",
+        new Dictionary<string, object> { [NavParams.BookingTab] = tab });
+
     [RelayCommand]
     private Task OpenMyBookingsAsync() => _navigation.GoToAsync($"//{AppRoutes.MyBookings}");
 
     [RelayCommand]
     private Task ExploreAllAsync() => _navigation.GoToAsync($"//{AppRoutes.Explore}");
-
-    private static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> items)
-    {
-        target.Clear();
-        foreach (var item in items) target.Add(item);
-    }
 }

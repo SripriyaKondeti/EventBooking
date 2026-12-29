@@ -17,7 +17,7 @@ public interface IDialogService
     /// <summary>Shows a list of choices. Returns the chosen text, or null/cancel text if dismissed.</summary>
     Task<string?> ChooseAsync(string title, string cancel, params string[] options);
 
-    /// <summary>The menu under the profile icon. Returns null if dismissed.</summary>
+    /// <summary>The account menu (phones). Returns null if dismissed.</summary>
     Task<AccountMenuChoice?> ShowAccountMenuAsync(UserInfo user);
 }
 

@@ -126,7 +126,8 @@ public sealed class AdminCatalogService(
         var now = Now();
 
         var (items, total) = await events.SearchAllAsync(
-            query.Keyword, query.Status, (page - 1) * pageSize, pageSize, ct);
+            query.Keyword, query.Status, query.LocationId, query.StartDateFrom, query.StartDateTo,
+            query.MinSeats, query.MaxSeats, (page - 1) * pageSize, pageSize, ct);
 
         return new PagedResult<EventSummaryDto>(items.Select(e => e.ToSummaryDto(now)).ToList(), page, pageSize, total);
     }
@@ -172,7 +173,7 @@ public sealed class AdminCatalogService(
 
         return new AdminDashboardDto(
             totals.TotalUsers, totals.ActiveUsers, totals.Organizers,
-            totals.TotalEvents, totals.PublishedEvents, totals.UpcomingEvents,
+            totals.TotalEvents, totals.PublishedEvents, totals.DraftEvents, totals.CancelledEvents, totals.UpcomingEvents,
             totals.TotalBookings, totals.TotalSeatsBooked, totals.TotalRevenue,
             categories.Select(c => c.ToDto()).ToList());
     }

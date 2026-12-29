@@ -5,10 +5,13 @@ namespace EventBooking.Models.DTOs.Auth;
 
 public record RegisterRequest
 {
-    [Required, StringLength(100, MinimumLength = 2)]
+    // An attribute, not IValidatableObject: that runs only once every attribute has passed,
+    // so a bad name would go unreported while another field is wrong.
+    [Required, RegularExpression(@"^\s*\S[\s\S]{0,98}\S\s*$",
+        ErrorMessage = "Full name must be between 2 and 100 characters after trimming whitespace.")]
     public string FullName { get; init; } = string.Empty;
 
-    [Required, EmailAddress, StringLength(256)]
+    [Required, EmailAddress, RegularExpression(@"^[^@\s]+@[^@\s]+\.[^@\s]+$"), StringLength(256)]
     public string Email { get; init; } = string.Empty;
 
     [Required, StringLength(100, MinimumLength = 8)]

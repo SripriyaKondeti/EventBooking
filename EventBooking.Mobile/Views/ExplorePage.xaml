@@ -6,101 +6,110 @@
              xmlns:controls="clr-namespace:EventBooking.Mobile.Controls"
              x:Class="EventBooking.Mobile.Views.ExplorePage"
              x:DataType="vm:ExploreViewModel"
+             Shell.TabBarIsVisible="False"
              Title="{Binding Title}">
     <ContentPage.ToolbarItems>
         <controls:NotificationsToolbarItem />
-        <controls:AccountToolbarItem />
     </ContentPage.ToolbarItems>
 
-    <controls:CenteredGrid RowDefinitions="Auto,Auto,Auto,*" Padding="24,20,24,0" RowSpacing="14" Style="{StaticResource PageGrid}">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-            <SearchBar Text="{Binding SearchText}" Placeholder="Search events by name or keyword"
-                       SearchCommand="{Binding SearchCommand}" />
-            <Button Grid.Column="1" Text="Filters" Style="{StaticResource OutlineButton}" Command="{Binding ToggleFiltersCommand}" VerticalOptions="Center" />
-        </Grid>
-
-        <!-- Filters -->
-        <Border Grid.Row="1" Style="{StaticResource Card}" IsVisible="{Binding ShowFilters}">
-            <VerticalStackLayout Spacing="6">
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                    <VerticalStackLayout>
-                        <Label Text="Category" Style="{StaticResource FieldLabel}" />
+    <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="24,20,24,0" RowSpacing="14" Style="{StaticResource PageGrid}">
+        <Border Style="{StaticResource Card}" Padding="14,12">
+            <VerticalStackLayout Spacing="8">
+                <!-- Every control is 44 high and sits on the bottom line; the labels stand above it. -->
+                <Grid ColumnDefinitions="{OnIdiom Phone='*,*,*', Default='2.5*,1.25*,1.05*,1.2*,Auto,Auto,Auto'}"
+                      RowDefinitions="{OnIdiom Phone='Auto,Auto,Auto', Default='Auto'}" ColumnSpacing="8" RowSpacing="6">
+                    <SearchBar Grid.ColumnSpan="{OnIdiom Phone=3, Default=1}" Text="{Binding SearchText}"
+                               Placeholder="Search events by name or keyword" SearchCommand="{Binding SearchCommand}"
+                               HeightRequest="44" VerticalOptions="End" />
+                    <VerticalStackLayout Grid.Row="{OnIdiom Phone=1, Default=0}" Grid.Column="{OnIdiom Phone=0, Default=1}" Spacing="4" VerticalOptions="End">
+                        <Label Text="Category" Style="{StaticResource FieldLabel}" FontSize="11" Margin="0" />
                         <Picker ItemsSource="{Binding Categories}" ItemDisplayBinding="{Binding Name, x:DataType=m:EventCategory}"
-                                SelectedItem="{Binding SelectedCategory}" />
+                                SelectedItem="{Binding SelectedCategory}" FontSize="13" HeightRequest="44" />
                     </VerticalStackLayout>
-                    <VerticalStackLayout Grid.Column="1">
-                        <Label Text="When" Style="{StaticResource FieldLabel}" />
+                    <VerticalStackLayout Grid.Row="{OnIdiom Phone=1, Default=0}" Grid.Column="{OnIdiom Phone=1, Default=2}" Spacing="4" VerticalOptions="End">
+                        <Label Text="City" Style="{StaticResource FieldLabel}" FontSize="11" Margin="0" />
+                        <Picker ItemsSource="{Binding Cities}" SelectedItem="{Binding SelectedCity}" FontSize="13" HeightRequest="44" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout Grid.Row="{OnIdiom Phone=1, Default=0}" Grid.Column="{OnIdiom Phone=2, Default=3}" Spacing="4" VerticalOptions="End">
+                        <Label Text="Date" Style="{StaticResource FieldLabel}" FontSize="11" Margin="0" />
                         <Picker x:DataType="{x:Null}" ItemsSource="{Binding DateOptions}" SelectedItem="{Binding DateRange}"
-                                ItemDisplayBinding="{Binding ., Converter={StaticResource EnumText}}" />
+                                ItemDisplayBinding="{Binding ., Converter={StaticResource EnumText}}" FontSize="13" HeightRequest="44" />
                     </VerticalStackLayout>
+                    <Button Grid.Row="{OnIdiom Phone=2, Default=0}" Grid.Column="{OnIdiom Phone=0, Default=4}"
+                            Text="{Binding FilterToggleLabel}" Style="{StaticResource OutlineButton}"
+                            Command="{Binding ToggleFiltersCommand}" HeightRequest="44" VerticalOptions="End" />
+                    <Button Grid.Row="{OnIdiom Phone=2, Default=0}" Grid.Column="{OnIdiom Phone=1, Default=5}"
+                            Text="Clear" Style="{StaticResource OutlineButton}" Command="{Binding ClearFiltersCommand}"
+                            HeightRequest="44" VerticalOptions="End" />
+                    <Button Grid.Row="{OnIdiom Phone=2, Default=0}" Grid.Column="{OnIdiom Phone=2, Default=6}"
+                            Text="Apply" Command="{Binding SearchCommand}" HeightRequest="44" VerticalOptions="End" />
                 </Grid>
+
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding IsCustomDate}">
-                    <VerticalStackLayout>
-                        <Label Text="From" Style="{StaticResource FieldLabel}" />
+                    <VerticalStackLayout Spacing="1">
+                        <Label Text="From" Style="{StaticResource FieldLabel}" FontSize="11" />
                         <DatePicker Date="{Binding CustomFrom}" />
                     </VerticalStackLayout>
-                    <VerticalStackLayout Grid.Column="1">
-                        <Label Text="To" Style="{StaticResource FieldLabel}" />
+                    <VerticalStackLayout Grid.Column="1" Spacing="1">
+                        <Label Text="To" Style="{StaticResource FieldLabel}" FontSize="11" />
                         <DatePicker Date="{Binding CustomTo}" />
                     </VerticalStackLayout>
                 </Grid>
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                    <VerticalStackLayout>
-                        <Label Text="City" Style="{StaticResource FieldLabel}" />
-                        <Picker ItemsSource="{Binding Cities}" SelectedItem="{Binding SelectedCity}" />
-                    </VerticalStackLayout>
-                    <VerticalStackLayout Grid.Column="1">
-                        <Label Text="Venue" Style="{StaticResource FieldLabel}" />
-                        <Picker ItemsSource="{Binding Venues}" ItemDisplayBinding="{Binding VenueName, x:DataType=m:EventLocation}"
-                                SelectedItem="{Binding SelectedVenue}" />
-                    </VerticalStackLayout>
-                </Grid>
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                    <VerticalStackLayout>
-                        <Label Text="Sort by" Style="{StaticResource FieldLabel}" />
-                        <Picker x:DataType="{x:Null}" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SortBy}"
-                                ItemDisplayBinding="{Binding ., Converter={StaticResource EnumText}}" />
-                    </VerticalStackLayout>
-                    <Label Grid.Column="1" Text="Free only" VerticalOptions="End" Margin="0,0,0,12" />
-                    <Switch Grid.Column="2" IsToggled="{Binding FreeOnly}" VerticalOptions="End" />
-                </Grid>
-                <HorizontalStackLayout Spacing="10" HorizontalOptions="End" Margin="0,8,0,0">
-                    <Button Text="Clear" Style="{StaticResource OutlineButton}" Command="{Binding ClearFiltersCommand}" />
-                    <Button Text="Apply filters" Command="{Binding SearchCommand}" />
-                </HorizontalStackLayout>
+
+                <VerticalStackLayout IsVisible="{Binding ShowFilters}" Spacing="8">
+                    <BoxView Style="{StaticResource Divider}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="0">
+                            <Label Text="Venue" Style="{StaticResource FieldLabel}" FontSize="11" />
+                            <Picker ItemsSource="{Binding Venues}" ItemDisplayBinding="{Binding VenueName, x:DataType=m:EventLocation}"
+                                    SelectedItem="{Binding SelectedVenue}" FontSize="13" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="0">
+                            <Label Text="Sort by" Style="{StaticResource FieldLabel}" FontSize="11" />
+                            <Picker x:DataType="{x:Null}" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SortBy}"
+                                    ItemDisplayBinding="{Binding ., Converter={StaticResource EnumText}}" FontSize="13" />
+                        </VerticalStackLayout>
+                    </Grid>
+                    <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                        <Switch IsToggled="{Binding FreeOnly}" />
+                        <Label Text="Free events only" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
             </VerticalStackLayout>
         </Border>
 
-        <VerticalStackLayout Grid.Row="2">
+        <VerticalStackLayout Grid.Row="1">
             <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
-            <Label Text="{Binding TotalCount, StringFormat='{0} event(s) found'}" Style="{StaticResource Muted}" />
+            <Label Text="{Binding TotalCount, Converter={StaticResource Plural}, ConverterParameter=event, StringFormat='{0} found'}" Style="{StaticResource Muted}" />
         </VerticalStackLayout>
 
-        <RefreshView Grid.Row="3" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
-            <CollectionView ItemsSource="{Binding Events}" RemainingItemsThreshold="3"
-                            RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}">
-                <CollectionView.ItemsLayout>
-                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
-                </CollectionView.ItemsLayout>
-                <CollectionView.EmptyView>
-                    <VerticalStackLayout Padding="24,48" Spacing="8" IsVisible="{Binding IsEmpty}">
-                        <Image Source="ic_search.png" WidthRequest="36" HeightRequest="36" />
-                        <Label Text="No events match your search." HorizontalTextAlignment="Center" FontFamily="OpenSansSemibold" />
-                        <Label Text="Try another keyword, date or city, or clear the filters." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
-                        <Button Text="Clear filters" Style="{StaticResource OutlineButton}" Command="{Binding ClearFiltersCommand}" HorizontalOptions="Center" Margin="0,6,0,0" />
+        <Grid Grid.Row="2" RowDefinitions="*,Auto" RowSpacing="8">
+            <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+                <ScrollView x:Name="ResultsScroll">
+                    <VerticalStackLayout Padding="0,0,0,12">
+                        <controls:CardGrid BindableLayout.ItemsSource="{Binding Events}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="m:EventSummary">
+                                    <controls:EventCard Event="{Binding .}"
+                                                        TapCommand="{Binding OpenEventCommand, Source={RelativeSource AncestorType={x:Type vm:ExploreViewModel}}, x:DataType=vm:ExploreViewModel}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </controls:CardGrid>
+                        <VerticalStackLayout Padding="24,48" Spacing="8" IsVisible="{Binding IsEmpty}">
+                            <Label Text="No events match your search." HorizontalTextAlignment="Center" FontFamily="OpenSansSemibold" />
+                            <Label Text="Try another keyword, date or city, or clear the filters." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
+                            <Button Text="Clear filters" Style="{StaticResource OutlineButton}" Command="{Binding ClearFiltersCommand}" HorizontalOptions="Center" Margin="0,6,0,0" />
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
-                </CollectionView.EmptyView>
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="m:EventSummary">
-                        <controls:EventCard Event="{Binding .}" Margin="0,0,0,2"
-                                            TapCommand="{Binding OpenEventCommand, Source={RelativeSource AncestorType={x:Type vm:ExploreViewModel}}, x:DataType=vm:ExploreViewModel}" />
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-                <CollectionView.Footer>
-                    <Button Text="Load more" Style="{StaticResource SecondaryButton}" Margin="0,8,0,16" HorizontalOptions="Center"
-                            Command="{Binding LoadMoreCommand}" IsVisible="{Binding HasMore}" />
-                </CollectionView.Footer>
-            </CollectionView>
-        </RefreshView>
+                </ScrollView>
+            </RefreshView>
+            <Grid Grid.Row="1" Padding="0,4" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                <Button Grid.Column="1" Text="‹" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
+                        Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous page" />
+                <Label Grid.Column="2" Text="{Binding PageLabel}" Style="{StaticResource Muted}" VerticalOptions="Center" />
+                <Button Grid.Column="3" Text="›" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
+                        Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next page" />
+            </Grid>
+        </Grid>
     </controls:CenteredGrid>
 </ContentPage>

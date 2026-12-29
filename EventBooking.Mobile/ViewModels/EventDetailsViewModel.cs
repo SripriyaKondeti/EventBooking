@@ -22,7 +22,7 @@ public partial class EventDetailsViewModel : BaseViewModel, IQueryAttributable
         _bookings = bookings;
         _auth = auth;
         _navigation = navigation;
-        Title = "Event details";
+        Title = "Event Details";
     }
 
     [ObservableProperty]
@@ -30,7 +30,7 @@ public partial class EventDetailsViewModel : BaseViewModel, IQueryAttributable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BookNowCommand), nameof(ManageEventCommand))]
-    [NotifyPropertyChangedFor(nameof(BookingStatusText), nameof(CanManage), nameof(SeatsText))]
+    [NotifyPropertyChangedFor(nameof(BookingStatusText), nameof(CanManage), nameof(SeatsText), nameof(ShowStatus))]
     public partial EventDetails? Event { get; set; }
 
     /// <summary>The user's confirmed booking for this event, if any (one booking per user and event).</summary>
@@ -51,6 +51,9 @@ public partial class EventDetailsViewModel : BaseViewModel, IQueryAttributable
     /// </summary>
     public bool IsAttendee => _auth.CurrentUser is null or { Role: UserRole.User };
 
+    /// <summary>Published is the normal state, so only Draft and Cancelled get a label.</summary>
+    public bool ShowStatus => Event is { Status: not EventStatus.Published };
+
     public string SeatsText => Event is null ? string.Empty : $"{Event.AvailableSeats} of {Event.Capacity} seats available";
 
     /// <summary>Why the event can or can't be booked, in the order the API checks it.</summary>
@@ -64,9 +67,9 @@ public partial class EventDetailsViewModel : BaseViewModel, IQueryAttributable
         if (e.Status == EventStatus.Draft) return "Draft: not visible to users yet.";
         if (e.IsCompleted) return "This event has ended.";
         if (e.StartDateTime <= utcNow) return "This event has started; booking is closed.";
-        if (mine is not null) return $"You're booked: {mine.SeatCount} seat(s), ref {mine.BookingReference}.";
+        if (mine is not null) return $"You're booked: {Helpers.Plural.Of(mine.SeatCount, "seat")}, ref {mine.BookingReference}.";
         if (e.AvailableSeats <= 0) return "Sold out.";
-        if (e.AvailableSeats <= 5) return $"Hurry, only {e.AvailableSeats} seat(s) left!";
+        if (e.AvailableSeats <= 5) return $"Hurry, only {Helpers.Plural.Of(e.AvailableSeats, "seat")} left!";
         return "Booking open.";
     }
 

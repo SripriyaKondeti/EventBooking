@@ -18,7 +18,7 @@ public partial class BookingDetailsViewModel : BaseViewModel, IQueryAttributable
         _bookings = bookings;
         _dialogs = dialogs;
         _navigation = navigation;
-        Title = "Booking details";
+        Title = "Booking Details";
     }
 
     [ObservableProperty]
@@ -64,7 +64,7 @@ public partial class BookingDetailsViewModel : BaseViewModel, IQueryAttributable
     {
         var confirmed = await _dialogs.ConfirmAsync(
             "Cancel booking",
-            $"Cancel booking {Booking!.BookingReference}? Your {Booking.SeatCount} seat(s) will be released.",
+            $"Cancel booking {Booking!.BookingReference}? Your {Helpers.Plural.Of(Booking.SeatCount, "seat")} will be released.",
             accept: "Cancel booking",
             cancel: "Keep it");
         if (!confirmed) return;

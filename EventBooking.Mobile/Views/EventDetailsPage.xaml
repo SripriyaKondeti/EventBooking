@@ -9,7 +9,6 @@
              Title="{Binding Title}">
     <ContentPage.ToolbarItems>
         <controls:NotificationsToolbarItem />
-        <controls:AccountToolbarItem />
     </ContentPage.ToolbarItems>
     <Grid RowDefinitions="*,Auto">
         <ScrollView>
@@ -28,7 +27,7 @@
                             <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource PrimarySoft}">
                                 <Label Text="{Binding Event.Category.Name}" Style="{StaticResource ChipText}" TextColor="{StaticResource Primary}" />
                             </Border>
-                            <Border Style="{StaticResource Chip}" BackgroundColor="{Binding Event.Status, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
+                            <Border Style="{StaticResource Chip}" IsVisible="{Binding ShowStatus}" BackgroundColor="{Binding Event.Status, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
                                 <Label Text="{Binding Event.Status}" Style="{StaticResource ChipText}" TextColor="{Binding Event.Status, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
                             </Border>
                         </HorizontalStackLayout>
@@ -55,28 +54,6 @@
                             </Grid>
                         </VerticalStackLayout>
                     </Border>
-
-                    <!-- Numbers -->
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                        <Border Style="{StaticResource StatTile}" BackgroundColor="{StaticResource PrimarySoft}">
-                            <VerticalStackLayout Spacing="2">
-                                <Label Text="{Binding Event.Fee, Converter={StaticResource Money}}" Style="{StaticResource StatValue}" FontSize="20" TextColor="{StaticResource Primary}" />
-                                <Label Text="Per seat" Style="{StaticResource Muted}" />
-                            </VerticalStackLayout>
-                        </Border>
-                        <Border Grid.Column="1" Style="{StaticResource StatTile}">
-                            <VerticalStackLayout Spacing="2">
-                                <Label Text="{Binding Event.Capacity}" Style="{StaticResource StatValue}" FontSize="20" />
-                                <Label Text="Capacity" Style="{StaticResource Muted}" />
-                            </VerticalStackLayout>
-                        </Border>
-                        <Border Grid.Column="2" Style="{StaticResource StatTile}">
-                            <VerticalStackLayout Spacing="2">
-                                <Label Text="{Binding Event.AvailableSeats}" Style="{StaticResource StatValue}" FontSize="20" />
-                                <Label Text="Seats left" Style="{StaticResource Muted}" />
-                            </VerticalStackLayout>
-                        </Border>
-                    </Grid>
 
                     <!-- Booking state -->
                     <Border Style="{StaticResource InfoBanner}">

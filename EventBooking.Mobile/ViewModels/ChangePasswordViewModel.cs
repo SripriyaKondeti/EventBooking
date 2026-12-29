@@ -18,7 +18,7 @@ public partial class ChangePasswordViewModel : BaseViewModel
         _auth = auth;
         _navigation = navigation;
         _dialogs = dialogs;
-        Title = "Change password";
+        Title = "Change Password";
     }
 
     [ObservableProperty]

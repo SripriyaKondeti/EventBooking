@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Sidebar shared by the admin, organizer and user homes. On phones: three buttons with the links below. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
+             x:Class="EventBooking.Mobile.Controls.SectionNav"
+             x:DataType="vm:SectionedHomeViewModel">
+    <ContentView.Resources>
+        <DataTemplate x:Key="LinkTemplate" x:DataType="vm:ManagementLink">
+            <Border Style="{StaticResource NavRow}" SemanticProperties.Description="{Binding Title}">
+                <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenCommand}" /></Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Padding="12,0" MinimumHeightRequest="32">
+                    <Image Source="{Binding Icon}" WidthRequest="15" HeightRequest="15" VerticalOptions="Center" />
+                    <Label Grid.Column="1" Text="{Binding Title}" Style="{StaticResource RowTitle}" FontFamily="OpenSansRegular" FontSize="13" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </ContentView.Resources>
+    <Grid>
+        <Border Style="{StaticResource Card}" Padding="12" IsVisible="{OnIdiom Phone=False, Default=True}">
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                <!-- Who is signed in (filled in by the code-behind) -->
+                <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12,14">
+                    <Border.Background>
+                        <LinearGradientBrush EndPoint="1,1">
+                            <GradientStop Color="#3D5AFE" Offset="0" />
+                            <GradientStop Color="#6D4AFF" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Style="{StaticResource Avatar}" WidthRequest="40" HeightRequest="40" StrokeShape="RoundRectangle 20" BackgroundColor="White" VerticalOptions="Center">
+                            <Label x:Name="InitialsLabel" Style="{StaticResource AvatarText}" FontSize="15" TextColor="{StaticResource Primary}" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                            <Label x:Name="NameLabel" FontFamily="OpenSansSemibold" FontSize="15" TextColor="White" LineBreakMode="WordWrap" MaxLines="2" />
+                            <Label x:Name="RoleLabel" FontSize="12" TextColor="#DDE3FF" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <!-- Scrolls on its own: with the links open it can be taller than the window. -->
+                <ScrollView Grid.Row="1">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="MENU" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" Margin="14,0,0,4" />
+                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="Dashboard">
+                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ShowDashboardCommand}" /></Border.GestureRecognizers>
+                            <Grid>
+                                <!-- Own layer, so the hover state cannot leave the highlight on. -->
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#1D2847}"
+                                        InputTransparent="True" IsVisible="{Binding IsDashboardSelected}" />
+                                <Border WidthRequest="4" HeightRequest="22" StrokeThickness="0" StrokeShape="RoundRectangle 2" BackgroundColor="{StaticResource Primary}"
+                                        HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" IsVisible="{Binding IsDashboardSelected}" />
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
+                                    <Image Source="ic_calendar.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                    <Label Grid.Column="1" Text="Dashboard" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2">
+                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsDashboardSelected}" Value="True"><Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=White}" /></DataTrigger></Label.Triggers>
+                                    </Label>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="{Binding LinksTitle}">
+                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ToggleLinksCommand}" Tapped="OnLinksTapped" /></Border.GestureRecognizers>
+                            <Grid>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
+                                    <Image Source="{Binding LinksIcon}" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                    <Label Grid.Column="1" Text="{Binding LinksTitle}" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2" />
+                                    <Label Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" IsVisible="{Binding HasLinkGroup}">
+                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsLinksExpanded}" Value="True"><Setter Property="Rotation" Value="90" /></DataTrigger></Label.Triggers>
+                                    </Label>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <!-- The links, joined by a guide line -->
+                        <Grid ColumnDefinitions="1,*" ColumnSpacing="8" Margin="22,0,0,4" IsVisible="{Binding IsLinksExpanded}">
+                            <BoxView Color="{AppThemeBinding Light={StaticResource Hairline}, Dark=#253046}" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="1"
+                                                 BindableLayout.ItemsSource="{Binding Links}"
+                                                 BindableLayout.ItemTemplate="{StaticResource LinkTemplate}" />
+                        </Grid>
+                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="{Binding DetailTitle}">
+                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ShowDetailCommand}" /></Border.GestureRecognizers>
+                            <Grid>
+                                <!-- Own layer, so the hover state cannot leave the highlight on. -->
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#1D2847}"
+                                        InputTransparent="True" IsVisible="{Binding IsDetailSelected}" />
+                                <Border WidthRequest="4" HeightRequest="22" StrokeThickness="0" StrokeShape="RoundRectangle 2" BackgroundColor="{StaticResource Primary}"
+                                        HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" IsVisible="{Binding IsDetailSelected}" />
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
+                                    <Image Source="{Binding DetailIcon}" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                    <Label Grid.Column="1" Text="{Binding DetailTitle}" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2">
+                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsDetailSelected}" Value="True"><Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=White}" /></DataTrigger></Label.Triggers>
+                                    </Label>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="{Binding ExtraTitle}" IsVisible="{Binding HasExtra}">
+                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ShowExtraCommand}" /></Border.GestureRecognizers>
+                            <Grid>
+                                <!-- Own layer, so the hover state cannot leave the highlight on. -->
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#1D2847}"
+                                        InputTransparent="True" IsVisible="{Binding IsExtraSelected}" />
+                                <Border WidthRequest="4" HeightRequest="22" StrokeThickness="0" StrokeShape="RoundRectangle 2" BackgroundColor="{StaticResource Primary}"
+                                        HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" IsVisible="{Binding IsExtraSelected}" />
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
+                                    <Image Source="{Binding ExtraIcon}" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                    <Label Grid.Column="1" Text="{Binding ExtraTitle}" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2">
+                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsExtraSelected}" Value="True"><Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=White}" /></DataTrigger></Label.Triggers>
+                                    </Label>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+                </ScrollView>
+
+                <!-- Account: always in view at the bottom; opens in place like the links above -->
+                <VerticalStackLayout x:Name="AccountSection" Grid.Row="2" Spacing="2" x:DataType="vm:AccountMenuViewModel">
+                    <BoxView Style="{StaticResource Divider}" Margin="0,0,0,8" />
+                    <Border Style="{StaticResource NavRow}" SemanticProperties.Description="Account">
+                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnAccountTapped" /></Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Padding="9,0,12,0" MinimumHeightRequest="44">
+                            <Image Source="ic_account.png" WidthRequest="28" HeightRequest="28" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="Account" Style="{StaticResource RowTitle}" FontSize="14" />
+                            <Label x:Name="AccountChevron" Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" />
+                        </Grid>
+                    </Border>
+                    <VerticalStackLayout x:Name="AccountLinks" Spacing="2" IsVisible="False">
+                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="My Details">
+                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ViewDetailsCommand}" /></Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="36">
+                                <Image Source="ic_user.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="My Details" Style="{StaticResource RowTitle}" FontSize="14" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="Change Password">
+                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ChangePasswordCommand}" /></Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="36">
+                                <Image Source="ic_lock.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="Change Password" Style="{StaticResource RowTitle}" FontSize="14" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="Sign out">
+                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding SignOutCommand}" /></Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="36">
+                                <Image Source="ic_logout.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="Sign out" Style="{StaticResource RowTitle}" FontSize="14" TextColor="{StaticResource Danger}" />
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Grid>
+        </Border>
+        <VerticalStackLayout IsVisible="{OnIdiom Phone=True, Default=False}" Spacing="8">
+            <Grid ColumnDefinitions="*,*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6">
+            <Button Grid.Column="0" Text="Dashboard" Style="{StaticResource OutlineButton}" FontSize="12" Padding="6,8" LineBreakMode="TailTruncation" Command="{Binding ShowDashboardCommand}">
+                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsDashboardSelected}" Value="True"><Setter Property="BackgroundColor" Value="{StaticResource PrimarySoft}" /><Setter Property="TextColor" Value="{StaticResource Primary}" /></DataTrigger></Button.Triggers>
+            </Button>
+            <Button Grid.Column="1" Text="{Binding LinksTitle}" Style="{StaticResource OutlineButton}" FontSize="12" Padding="6,8" LineBreakMode="TailTruncation" Command="{Binding ToggleLinksCommand}">
+                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsLinksExpanded}" Value="True"><Setter Property="BackgroundColor" Value="{StaticResource PrimarySoft}" /><Setter Property="TextColor" Value="{StaticResource Primary}" /></DataTrigger></Button.Triggers>
+            </Button>
+            <Button Grid.Column="2" Text="{Binding DetailTitle}" Style="{StaticResource OutlineButton}" FontSize="12" Padding="6,8" LineBreakMode="TailTruncation" Command="{Binding ShowDetailCommand}">
+                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsDetailSelected}" Value="True"><Setter Property="BackgroundColor" Value="{StaticResource PrimarySoft}" /><Setter Property="TextColor" Value="{StaticResource Primary}" /></DataTrigger></Button.Triggers>
+            </Button>
+            <Button Grid.Row="1" Grid.ColumnSpan="3" Margin="0,6,0,0" IsVisible="{Binding HasExtra}" Text="{Binding ExtraTitle}" Style="{StaticResource OutlineButton}" FontSize="12" Padding="6,8" LineBreakMode="TailTruncation" Command="{Binding ShowExtraCommand}">
+                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsExtraSelected}" Value="True"><Setter Property="BackgroundColor" Value="{StaticResource PrimarySoft}" /><Setter Property="TextColor" Value="{StaticResource Primary}" /></DataTrigger></Button.Triggers>
+            </Button>
+            <ImageButton x:Name="PhoneAccountButton" Grid.Column="3" x:DataType="vm:AccountMenuViewModel" Source="ic_account.png" Command="{Binding OpenCommand}"
+                         BackgroundColor="Transparent" WidthRequest="44" HeightRequest="44" Padding="6" SemanticProperties.Description="Account" />
+            </Grid>
+            <VerticalStackLayout Spacing="6" IsVisible="{Binding IsLinksExpanded}"
+                                     BindableLayout.ItemsSource="{Binding Links}"
+                                     BindableLayout.ItemTemplate="{StaticResource LinkTemplate}" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentView>

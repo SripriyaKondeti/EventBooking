@@ -71,7 +71,7 @@ public sealed class BookingService(
                 UserId = actor.UserId,
                 Type = NotificationType.BookingConfirmed,
                 Title = "Booking confirmed",
-                Message = $"Your booking {booking.BookingReference} for \"{ev.Title}\" is confirmed ({request.SeatCount} seat(s)).",
+                Message = $"Your booking {booking.BookingReference} for \"{ev.Title}\" is confirmed ({Seats(request.SeatCount)}).",
                 EventId = ev.EventId,
                 Booking = booking,
                 CreatedAt = now,
@@ -189,8 +189,10 @@ public sealed class BookingService(
         var left = ev.AvailableSeats();
         return new ConflictException(left <= 0
             ? "This event is sold out."
-            : $"Not enough seats left. Only {left} seat(s) are available.");
+            : $"Not enough seats left. Only {Seats(left)} available.");
     }
+
+    private static string Seats(int count) => count == 1 ? "1 seat" : $"{count} seats";
 
     private async Task<string> GenerateUniqueReferenceAsync(DateTime now, CancellationToken ct)
     {

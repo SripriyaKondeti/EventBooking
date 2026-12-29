@@ -13,11 +13,13 @@ namespace EventBooking.Mobile.ViewModels;
 public partial class AttendeesViewModel : BaseViewModel, IQueryAttributable
 {
     private const int MaxReasonLength = 500;
+    private const string AllStatuses = "All statuses";
 
     private readonly IOrganizerService _organizer;
     private readonly IBookingService _bookings;
     private readonly IAuthService _auth;
     private readonly IDialogService _dialogs;
+    private IReadOnlyList<Attendee> _all = [];
 
     public AttendeesViewModel(IOrganizerService organizer, IBookingService bookings, IAuthService auth, IDialogService dialogs)
     {
@@ -37,7 +39,21 @@ public partial class AttendeesViewModel : BaseViewModel, IQueryAttributable
     [ObservableProperty]
     public partial EventStats? Stats { get; set; }
 
-    public ObservableCollection<Attendee> Attendees { get; } = [];
+    public PagedList<Attendee> Pager { get; } = new("attendee");
+
+    /// <summary>The attendees on the current page.</summary>
+    public ObservableCollection<Attendee> Attendees => Pager.Items;
+
+    /// <summary>"All statuses" plus each booking status.</summary>
+    public IReadOnlyList<string> StatusOptions { get; } = [AllStatuses, .. Enum.GetNames<BookingStatus>()];
+
+    [ObservableProperty]
+    public partial string? SearchText { get; set; }
+
+    [ObservableProperty]
+    public partial string? SelectedStatus { get; set; } = AllStatuses;
+
+    public string EmptyText => _all.Count == 0 ? "No one has booked this event yet." : "No attendees match these filters.";
 
     [ObservableProperty]
     public partial bool IsRefreshing { get; set; }
@@ -51,6 +67,9 @@ public partial class AttendeesViewModel : BaseViewModel, IQueryAttributable
         }
     }
 
+    partial void OnSearchTextChanged(string? value) => ApplyFilter(keepPage: false);
+    partial void OnSelectedStatusChanged(string? value) => ApplyFilter(keepPage: false);
+
     [RelayCommand]
     private async Task LoadAsync()
     {
@@ -63,13 +82,26 @@ public partial class AttendeesViewModel : BaseViewModel, IQueryAttributable
             Stats = statsTask.Result;
             Title = $"Attendees · {Stats.Title}";
 
-            Attendees.Clear();
             // Confirmed first, then newest booking first.
-            foreach (var a in attendeesTask.Result.OrderBy(a => a.Status).ThenByDescending(a => a.BookedAt))
-                Attendees.Add(a);
-            IsEmpty = Attendees.Count == 0;
+            _all = attendeesTask.Result.OrderBy(a => a.Status).ThenByDescending(a => a.BookedAt).ToList();
+            ApplyFilter(keepPage: true);
         });
         IsRefreshing = false;
+    }
+
+    private void ApplyFilter(bool keepPage)
+    {
+        IEnumerable<Attendee> matches = _all;
+        if (SearchText?.Trim() is { Length: > 0 } text)
+            matches = matches.Where(a => a.FullName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                                         a.Email.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                                         a.BookingReference.Contains(text, StringComparison.OrdinalIgnoreCase));
+        if (Enum.TryParse<BookingStatus>(SelectedStatus, out var status))
+            matches = matches.Where(a => a.Status == status);
+
+        Pager.SetSource(matches, keepPage);
+        IsEmpty = Pager.TotalCount == 0;
+        OnPropertyChanged(nameof(EmptyText));
     }
 
     /// <summary>Admin only: cancels one attendee's booking, frees its seats and notifies the attendee.</summary>
@@ -81,7 +113,7 @@ public partial class AttendeesViewModel : BaseViewModel, IQueryAttributable
         var confirmed = await _dialogs.ConfirmAsync(
             "Cancel booking",
             $"Cancel booking {attendee.BookingReference} for {attendee.FullName}? " +
-            $"Their {attendee.SeatCount} seat(s) will be released and they will be notified.",
+            $"Their {Helpers.Plural.Of(attendee.SeatCount, "seat")} will be released and they will be notified.",
             accept: "Cancel booking",
             cancel: "Keep it");
         if (!confirmed) return;
