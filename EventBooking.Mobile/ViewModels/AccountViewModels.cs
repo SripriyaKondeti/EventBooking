@@ -62,7 +62,7 @@ internal static class SignOut
     /// <summary>Asks first, then ends the session and opens Login.</summary>
     public static async Task ConfirmAsync(IAuthService auth, INavigationService navigation, IDialogService dialogs)
     {
-        if (!await dialogs.ConfirmAsync("Sign out", "Do you want to sign out?", accept: "Sign out", cancel: "Stay"))
+        if (!await dialogs.ConfirmAsync("Sign Out", "Do you want to sign out?", accept: "Sign Out", cancel: "Stay"))
             return;
 
         await auth.LogoutAsync();

@@ -13,13 +13,13 @@
     </ContentPage.ToolbarItems>
     <controls:CenteredGrid RowDefinitions="Auto,Auto,Auto,*" Padding="28,20,28,20" RowSpacing="0" ColumnWidth="1800" Style="{StaticResource PageGrid}">
         <Grid ColumnDefinitions="*,190,160,54" ColumnSpacing="12" HeightRequest="56">
-            <SearchBar Text="{Binding SearchText}" Placeholder="Search all events" SearchCommand="{Binding LoadCommand}" HeightRequest="56" VerticalOptions="Center" />
+            <SearchBar Text="{Binding SearchText}" Placeholder="Search All Events" SearchCommand="{Binding LoadCommand}" HeightRequest="56" VerticalOptions="Center" />
             <Picker Grid.Column="1" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
-                    HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter events by status" />
+                    HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter Events by Status" />
             <Button Grid.Column="2" Text="{Binding FilterToggleLabel}" Style="{StaticResource OutlineButton}"
                     Command="{Binding ToggleFilterPanelCommand}" HeightRequest="56" VerticalOptions="Center" />
-            <Button Grid.Column="3" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
-                    HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh events" />
+            <Button ToolTipProperties.Text="Refresh" Grid.Column="3" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
+                    HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh Events" />
         </Grid>
         <Border Grid.Row="1" Margin="0,12,0,0" IsVisible="{Binding IsFilterPanelVisible}" Style="{StaticResource Card}" Padding="16">
             <VerticalStackLayout Spacing="12">
@@ -27,36 +27,36 @@
                     <VerticalStackLayout Spacing="3">
                         <Label Text="Venue" Style="{StaticResource FieldLabel}" />
                         <Picker ItemsSource="{Binding VenueOptions}" ItemDisplayBinding="{Binding DisplayName, x:DataType=m:AdminVenueFilterOption}"
-                                SelectedItem="{Binding SelectedVenue}" HeightRequest="52" SemanticProperties.Description="Filter events by venue" />
+                                SelectedItem="{Binding SelectedVenue}" HeightRequest="52" SemanticProperties.Description="Filter Events by Venue" />
                     </VerticalStackLayout>
                     <VerticalStackLayout Grid.Column="{OnIdiom Phone=0, Default=1}" Grid.Row="{OnIdiom Phone=1, Default=0}" Spacing="3">
                         <HorizontalStackLayout Spacing="4">
                             <CheckBox IsChecked="{Binding UseStartDate}" VerticalOptions="Center" />
-                            <Label Text="From date" Style="{StaticResource FieldLabel}" VerticalOptions="Center" />
+                            <Label Text="From Date" Style="{StaticResource FieldLabel}" VerticalOptions="Center" />
                         </HorizontalStackLayout>
-                        <DatePicker Date="{Binding StartDateFrom}" IsEnabled="{Binding UseStartDate}" HeightRequest="52" SemanticProperties.Description="Filter events starting on or after this date" />
+                        <DatePicker Date="{Binding StartDateFrom}" IsEnabled="{Binding UseStartDate}" HeightRequest="52" SemanticProperties.Description="Filter Events Starting on or After This Date" />
                     </VerticalStackLayout>
                     <VerticalStackLayout Grid.Column="{OnIdiom Phone=0, Default=2}" Grid.Row="{OnIdiom Phone=2, Default=0}" Spacing="3">
                         <HorizontalStackLayout Spacing="4">
                             <CheckBox IsChecked="{Binding UseEndDate}" VerticalOptions="Center" />
-                            <Label Text="To date" Style="{StaticResource FieldLabel}" VerticalOptions="Center" />
+                            <Label Text="To Date" Style="{StaticResource FieldLabel}" VerticalOptions="Center" />
                         </HorizontalStackLayout>
-                        <DatePicker Date="{Binding StartDateTo}" IsEnabled="{Binding UseEndDate}" HeightRequest="52" SemanticProperties.Description="Filter events starting on or before this date" />
+                        <DatePicker Date="{Binding StartDateTo}" IsEnabled="{Binding UseEndDate}" HeightRequest="52" SemanticProperties.Description="Filter Events Starting on or Before This Date" />
                     </VerticalStackLayout>
                 </Grid>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                     <VerticalStackLayout Spacing="3">
-                        <Label Text="Minimum capacity" Style="{StaticResource FieldLabel}" />
-                        <Entry Text="{Binding MinSeatsText}" Keyboard="Numeric" Placeholder="Any minimum" HeightRequest="52" />
+                        <Label Text="Minimum Capacity" Style="{StaticResource FieldLabel}" />
+                        <Entry Text="{Binding MinSeatsText}" Keyboard="Numeric" Placeholder="Any Minimum" HeightRequest="52" />
                     </VerticalStackLayout>
                     <VerticalStackLayout Grid.Column="1" Spacing="3">
-                        <Label Text="Maximum capacity" Style="{StaticResource FieldLabel}" />
-                        <Entry Text="{Binding MaxSeatsText}" Keyboard="Numeric" Placeholder="Any maximum" HeightRequest="52" />
+                        <Label Text="Maximum Capacity" Style="{StaticResource FieldLabel}" />
+                        <Entry Text="{Binding MaxSeatsText}" Keyboard="Numeric" Placeholder="Any Maximum" HeightRequest="52" />
                     </VerticalStackLayout>
                 </Grid>
                 <HorizontalStackLayout Spacing="10" HorizontalOptions="End">
                     <Button Text="Clear" Style="{StaticResource OutlineButton}" Command="{Binding ClearFiltersCommand}" />
-                    <Button Text="Apply filters" Command="{Binding ApplyFiltersCommand}" />
+                    <Button Text="Apply Filters" Command="{Binding ApplyFiltersCommand}" />
                 </HorizontalStackLayout>
             </VerticalStackLayout>
         </Border>
@@ -72,11 +72,11 @@
                            HorizontalTextAlignment="End" IsVisible="{Binding LastUpdatedAt, Converter={StaticResource HasValue}}" />
                 </Grid>
                 <Grid Grid.Row="1" Style="{StaticResource TableHead}" ColumnDefinitions="{OnIdiom Phone='*,90,0,0,90,84', Default='2*,*,*,90,110,90'}">
-                    <Label Text="Event" Style="{StaticResource TableHeadText}" />
-                    <Label Grid.Column="1" Text="Date" Style="{StaticResource TableHeadText}" />
-                    <Label Grid.Column="2" Text="Venue" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
-                    <Label Grid.Column="3" Text="Booked" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
-                    <Label Grid.Column="4" Text="Status" Style="{StaticResource TableHeadText}" />
+                    <controls:SortHeader Title="Event" SortKey="Title" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
+                    <controls:SortHeader Grid.Column="1" Title="Date" SortKey="Date" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
+                    <controls:SortHeader Grid.Column="2" Title="Venue" SortKey="Venue" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <controls:SortHeader Grid.Column="3" Title="Booked" SortKey="Booked" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <controls:SortHeader Grid.Column="4" Title="Status" SortKey="Status" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
                     <Label Grid.Column="5" Text="Actions" Style="{StaticResource TableHeadText}" HorizontalTextAlignment="End" />
                 </Grid>
                 <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
@@ -124,7 +124,7 @@
                                                 <Label Text="{Binding StatusText}" Style="{StaticResource ChipText}" FontSize="11"
                                                        TextColor="{Binding StatusTone, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
                                             </Border>
-                                            <Label Text="★ Featured" Style="{StaticResource TableCellMuted}" TextColor="{StaticResource Primary}" IsVisible="{Binding IsFeatured}" />
+                                            <Label Text="★ Featured" Style="{StaticResource TableCellMuted}" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" IsVisible="{Binding IsFeatured}" />
                                         </VerticalStackLayout>
                                         <Button Grid.Column="5" Text="Manage" Style="{StaticResource TableButton}" HorizontalOptions="End"
                                                 Command="{Binding ManageCommand, Source={RelativeSource AncestorType={x:Type vm:AdminEventsViewModel}}, x:DataType=vm:AdminEventsViewModel}"
@@ -138,10 +138,10 @@
                 </RefreshView>
                     <Grid Grid.Row="3" Padding="14,8" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                         <Label Text="{Binding PageLabel}" Style="{StaticResource TableCellMuted}" VerticalOptions="Center" />
-                        <Button Grid.Column="1" Text="‹" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
-                                Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous page" />
-                        <Button Grid.Column="2" Text="›" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
-                                Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next page" />
+                        <Button Grid.Column="1" Text="‹" Style="{StaticResource PagerButton}"
+                                Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous Page" />
+                        <Button Grid.Column="2" Text="›" Style="{StaticResource PagerButton}"
+                                Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next Page" />
                     </Grid>
             </Grid>
         </Border>

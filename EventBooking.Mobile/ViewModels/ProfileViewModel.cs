@@ -29,12 +29,13 @@ public partial class ProfileViewModel : BaseViewModel
     [ObservableProperty]
     public partial bool IsEditing { get; set; }
 
+    /// <summary>Shows a message under each field that needs one; returns the first, or null when the form is valid.</summary>
     public string? Validate()
     {
-        var name = FullName.Trim();
-        if (name.Length is < 2 or > 100) return "Enter your full name (2 to 100 characters).";
-        if (!InputValidator.IsValidPhone(PhoneNumber)) return "Enter a valid phone number.";
-        return null;
+        Errors.Set(nameof(FullName), string.IsNullOrWhiteSpace(FullName) ? "Full name is required."
+            : FullName.Trim().Length is < 2 or > 100 ? "Enter 2 to 100 characters." : null);
+        Errors.Set(nameof(PhoneNumber), InputValidator.IsValidPhone(PhoneNumber) ? null : "Enter a valid phone number.");
+        return Errors.First;
     }
 
     [RelayCommand]
@@ -46,6 +47,7 @@ public partial class ProfileViewModel : BaseViewModel
         if (User is not null) Show(User);
         IsEditing = true;
         ErrorMessage = null;
+        Errors.ClearAll();
         SuccessMessage = null;
     }
 
@@ -55,13 +57,14 @@ public partial class ProfileViewModel : BaseViewModel
         if (User is not null) Show(User);
         IsEditing = false;
         ErrorMessage = null;
+        Errors.ClearAll();
     }
 
     [RelayCommand]
     private async Task SaveAsync()
     {
-        ErrorMessage = Validate();
-        if (HasError) return;
+        ErrorMessage = null;
+        if (Validate() is not null) return;
 
         var phone = string.IsNullOrWhiteSpace(PhoneNumber) ? null : PhoneNumber.Trim();
         var ok = await RunBusyAsync(async () =>

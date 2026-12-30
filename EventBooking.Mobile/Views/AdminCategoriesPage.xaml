@@ -14,12 +14,12 @@
     <Grid>
         <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="28,20,28,20" RowSpacing="0" ColumnWidth="1800" Style="{StaticResource PageGrid}">
             <Grid ColumnDefinitions="*,190,170,54" ColumnSpacing="12" HeightRequest="56">
-                <SearchBar Text="{Binding SearchText}" Placeholder="Search categories" HeightRequest="56" VerticalOptions="Center" />
+                <SearchBar Text="{Binding SearchText}" Placeholder="Search Categories" HeightRequest="56" VerticalOptions="Center" />
                 <Picker Grid.Column="1" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
-                        HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter categories by status" />
-                <Button Grid.Column="2" Text="＋  Add category" Command="{Binding NewCommand}" HeightRequest="56" VerticalOptions="Center" />
-                <Button Grid.Column="3" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
-                        HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh categories" />
+                        HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter Categories by Status" />
+                <Button Grid.Column="2" Text="＋  Add Category" Command="{Binding NewCommand}" HeightRequest="56" VerticalOptions="Center" />
+                <Button ToolTipProperties.Text="Refresh" Grid.Column="3" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
+                        HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh Categories" />
             </Grid>
             <controls:StatusBanner Grid.Row="1" Margin="0,12,0,0" RetryCommand="{Binding LoadCommand}" />
 
@@ -33,9 +33,9 @@
                                HorizontalTextAlignment="End" IsVisible="{Binding LastUpdatedAt, Converter={StaticResource HasValue}}" />
                     </Grid>
                     <Grid Grid.Row="1" Style="{StaticResource TableHead}" ColumnDefinitions="{OnIdiom Phone='*,0,80,150', Default='*,110,110,170'}">
-                        <Label Text="Category" Style="{StaticResource TableHeadText}" />
-                        <Label Grid.Column="1" Text="Events" Style="{StaticResource TableHeadText}" HorizontalTextAlignment="Center" IsVisible="{OnIdiom Phone=False, Default=True}" />
-                        <Label Grid.Column="2" Text="Status" Style="{StaticResource TableHeadText}" />
+                        <controls:SortHeader Title="Category" SortKey="Category" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
+                        <controls:SortHeader Grid.Column="1" Title="Events" SortKey="Events" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" HorizontalTextAlignment="Center" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                        <controls:SortHeader Grid.Column="2" Title="Status" SortKey="Status" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
                         <Label Grid.Column="3" Text="Actions" Style="{StaticResource TableHeadText}" HorizontalTextAlignment="End" />
                     </Grid>
                     <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
@@ -68,13 +68,13 @@
                                         </Border>
                                         <HorizontalStackLayout Grid.Column="3" Spacing="6" HorizontalOptions="End" VerticalOptions="Center">
                                             <Button Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Deactivate|Activate'}"
-                                                    Style="{StaticResource TableButton}" MinimumWidthRequest="82" FontSize="11"
+                                                    Style="{StaticResource TableButton}" MinimumWidthRequest="82"
                                                     Command="{Binding ToggleActiveCommand, Source={RelativeSource AncestorType={x:Type vm:AdminCategoriesViewModel}}, x:DataType=vm:AdminCategoriesViewModel}"
-                                                    CommandParameter="{Binding .}" SemanticProperties.Description="Change category status" />
-                                            <Button Text="Edit" Style="{StaticResource TableButton}" FontSize="11" MinimumWidthRequest="56"
+                                                    CommandParameter="{Binding .}" SemanticProperties.Description="Change Category Status" />
+                                            <Button Text="Edit" Style="{StaticResource TableButton}" MinimumWidthRequest="56"
                                                     Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:AdminCategoriesViewModel}}, x:DataType=vm:AdminCategoriesViewModel}"
                                                     CommandParameter="{Binding .}"
-                                                    SemanticProperties.Description="Edit category" />
+                                                    SemanticProperties.Description="Edit Category" />
                                         </HorizontalStackLayout>
                                     </Grid>
                                     <BoxView Style="{StaticResource TableDivider}" />
@@ -85,10 +85,10 @@
                     </RefreshView>
                     <Grid Grid.Row="3" Padding="14,8" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                         <Label Text="{Binding PageLabel}" Style="{StaticResource TableCellMuted}" VerticalOptions="Center" />
-                        <Button Grid.Column="1" Text="‹" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
-                                Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous page" />
-                        <Button Grid.Column="2" Text="›" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
-                                Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next page" />
+                        <Button Grid.Column="1" Text="‹" Style="{StaticResource PagerButton}"
+                                Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous Page" />
+                        <Button Grid.Column="2" Text="›" Style="{StaticResource PagerButton}"
+                                Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next Page" />
                     </Grid>
                 </Grid>
             </Border>
@@ -106,12 +106,15 @@
                 <VerticalStackLayout Spacing="10">
                     <Label Text="{Binding FormTitle}" Style="{StaticResource CardTitle}" FontSize="17" />
                     <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource Danger}" FontSize="13" IsVisible="{Binding HasError}" />
-                    <Label Text="Name" Style="{StaticResource FieldLabel}" Margin="0,0,0,-6" />
+                    <Label Text="Name *" Style="{StaticResource FieldLabel}" Margin="0,0,0,-6" />
                     <Entry Text="{Binding Name}" Placeholder="e.g. Technology" MaxLength="100" />
-                    <Label Text="Icon name" Style="{StaticResource FieldLabel}" Margin="0,0,0,-6" />
-                    <Entry Text="{Binding IconName}" Placeholder="Optional" MaxLength="50" />
-                    <Label Text="Description" Style="{StaticResource FieldLabel}" Margin="0,0,0,-6" />
-                    <Entry Text="{Binding Description}" Placeholder="Optional" MaxLength="500" />
+                    <controls:FieldError Text="{Binding Errors[Name]}" />
+                    <Label Text="Icon Name (Optional)" Style="{StaticResource FieldLabel}" Margin="0,0,0,-6" />
+                    <Entry Text="{Binding IconName}" Placeholder="e.g. music" MaxLength="50" />
+                    <controls:FieldError Text="{Binding Errors[IconName]}" />
+                    <Label Text="Description (Optional)" Style="{StaticResource FieldLabel}" Margin="0,0,0,-6" />
+                    <Entry Text="{Binding Description}" Placeholder="A short line about the category" MaxLength="500" />
+                    <controls:FieldError Text="{Binding Errors[Description]}" />
                     <HorizontalStackLayout Spacing="10" HorizontalOptions="End" Margin="0,6,0,0">
                         <Button Text="Cancel" Style="{StaticResource OutlineButton}" Command="{Binding CloseFormCommand}" />
                         <Button Text="Save" Command="{Binding SaveCommand}" />

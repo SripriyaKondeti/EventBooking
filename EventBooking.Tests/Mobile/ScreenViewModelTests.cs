@@ -107,9 +107,9 @@ public class ExploreViewModelTests
         sut.SelectedVenue = sut.Venues.Single(v => v.LocationId == 2);
         sut.SelectedCity = "Chennai";
 
-        Assert.Equal(["Any category", "Music"], sut.Categories.Select(c => c.Name));
+        Assert.Equal(["Any Category", "Music"], sut.Categories.Select(c => c.Name));
         Assert.Equal([ExploreViewModel.AnyCity, "Chennai", "Pune"], sut.Cities);
-        Assert.Equal(["Any venue", "Trade Centre"], sut.Venues.Select(v => v.VenueName));
+        Assert.Equal(["Any Venue", "Trade Centre"], sut.Venues.Select(v => v.VenueName));
         Assert.Same(ExploreViewModel.AnyVenue, sut.SelectedVenue);
         Assert.Equal("Chennai", sut.BuildQuery(1).City);
     }
@@ -302,7 +302,8 @@ public class ProfileViewModelTests
     private static readonly UserInfo User = new(1, "Priya Sharma", "p@example.com", null, UserRole.User);
 
     [Theory]
-    [InlineData("P", null, "Enter your full name (2 to 100 characters).")]
+    [InlineData("P", null, "Enter 2 to 100 characters.")]
+    [InlineData(" ", null, "Full name is required.")]
     [InlineData("Priya", "abc", "Enter a valid phone number.")]
     [InlineData("Priya", "+91 98765 43210", null)]
     public void Validates_name_and_phone(string name, string? phone, string? expected)
@@ -425,10 +426,11 @@ public class AccountMenuViewModelTests
 public class ChangePasswordViewModelTests
 {
     [Theory]
-    [InlineData("", "NewPassw0rd", "NewPassw0rd", "Enter your current password.")]
-    [InlineData("old", "short", "short", "The new password must be at least 8 characters.")]
-    [InlineData("SamePass1", "SamePass1", "SamePass1", "The new password must be different from the current one.")]
-    [InlineData("old", "NewPassw0rd", "Different1", "The new passwords do not match.")]
+    [InlineData("", "NewPassw0rd", "NewPassw0rd", "Current password is required.")]
+    [InlineData("old", "short", "short", "Use at least 8 characters.")]
+    [InlineData("SamePass1", "SamePass1", "SamePass1", "Must be different from your current password.")]
+    [InlineData("old", "NewPassw0rd", "Different1", "Passwords do not match.")]
+    [InlineData("old", "NewPassw0rd", "", "Please confirm your new password.")]
     [InlineData("old", "NewPassw0rd", "NewPassw0rd", null)]
     public void Validates(string current, string next, string confirm, string? expected)
     {
@@ -509,7 +511,10 @@ public class AdminViewModelTests
         var sut = new AdminCategoriesViewModel(admin, Substitute.For<IDialogService>()) { Name = "C" };
 
         await sut.SaveCommand.ExecuteAsync(null);
-        Assert.Equal("Name must be 2 to 100 characters.", sut.ErrorMessage);
+        Assert.Equal("Enter 2 to 100 characters.", sut.Errors["Name"]);
+
+        sut.Name = "Co";
+        Assert.Null(sut.Errors["Name"]); // editing the field clears its message
 
         sut.Name = " Comedy ";
         await sut.SaveCommand.ExecuteAsync(null);
@@ -550,16 +555,19 @@ public class AdminViewModelTests
 
         sut.NewCommand.Execute(null);
         Assert.True(sut.IsFormOpen);
-        Assert.Equal("Add venue", sut.FormTitle);
+        Assert.Equal("Add Venue", sut.FormTitle);
 
         await sut.SaveCommand.ExecuteAsync(null);
         Assert.True(sut.IsFormOpen);
-        Assert.Equal("City must be 2 to 100 characters.", sut.ErrorMessage);
+        Assert.Equal(("Venue name is required.", "City is required.", "Address is required."),
+            (sut.Errors["VenueName"], sut.Errors["City"], sut.Errors["Address"]));
+        Assert.Null(sut.Errors["State"]); // optional
 
         sut.City = "Pune";
+        Assert.Null(sut.Errors["City"]);
         sut.CloseFormCommand.Execute(null);
         Assert.False(sut.IsFormOpen);
-        Assert.Null(sut.ErrorMessage);
+        Assert.False(sut.Errors.HasAny);
         Assert.Equal(string.Empty, sut.City);
         await admin.DidNotReceive().CreateLocationAsync(Arg.Any<SaveLocationRequest>());
     }
@@ -604,7 +612,7 @@ public class DisplayHelperTests
 
     [Fact]
     public void Enum_names_become_words() =>
-        Assert.Equal("Booking confirmed", EnumToTextConverter.ToText(NotificationType.BookingConfirmed));
+        Assert.Equal("Booking Confirmed", EnumToTextConverter.ToText(NotificationType.BookingConfirmed));
 
     [Fact]
     public void Uploaded_banners_point_at_this_apps_api_host()
@@ -764,7 +772,7 @@ public class ForgotPasswordViewModelTests
 
         await sut.SendCommand.ExecuteAsync(null);
 
-        Assert.True(sut.HasError);
+        Assert.Equal("Enter the email address you sign in with.", sut.Errors["Email"]);
         Assert.False(sut.IsSent);
         await _auth.DidNotReceiveWithAnyArgs().RequestPasswordResetAsync(default!);
     }
@@ -827,7 +835,7 @@ public class AdminPasswordResetsViewModelTests
 
         await sut.CompleteCommand.ExecuteAsync(Ana);
 
-        await _dialogs.Received(1).ShowAlertAsync("Temporary password", Arg.Is<string>(m => m.Contains("Kq7m-Xp4r-Tz9w")), Arg.Any<string>());
+        await _dialogs.Received(1).ShowAlertAsync("Temporary Password", Arg.Is<string>(m => m.Contains("Kq7m-Xp4r-Tz9w")), Arg.Any<string>());
         await _admin.Received(1).GetPasswordResetsAsync(PasswordResetStatus.Pending);
         Assert.Contains("Ana Lee", sut.SuccessMessage);
     }
@@ -855,7 +863,7 @@ public class AdminPasswordResetsViewModelTests
 
         Assert.Equal("This request was already completed.", sut.ErrorMessage);
         await _admin.Received(1).GetPasswordResetsAsync(PasswordResetStatus.Pending);
-        await _dialogs.DidNotReceive().ShowAlertAsync("Temporary password", Arg.Any<string>(), Arg.Any<string>());
+        await _dialogs.DidNotReceive().ShowAlertAsync("Temporary Password", Arg.Any<string>(), Arg.Any<string>());
     }
 
     [Fact]

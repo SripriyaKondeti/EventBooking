@@ -3,11 +3,21 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:maui="using:Microsoft.Maui"
-    xmlns:local="using:EventBooking.Mobile.WinUI">
+    xmlns:local="using:EventBooking.Mobile.WinUI"
+    RequestedTheme="Dark">
 
     <!-- Rounded inputs and dialogs, to match the cards in AppStyles.xaml. -->
     <maui:MauiWinUIApplication.Resources>
         <ResourceDictionary>
+            <!-- RequestedTheme above: dropdown lists, switches, date and time pickers and dialogs are drawn dark too,
+                 matching the app (App.xaml.cs). Windows' own accent colour becomes the app's indigo. -->
+            <Color x:Key="SystemAccentColor">#6366F1</Color>
+            <Color x:Key="SystemAccentColorLight1">#818CF8</Color>
+            <Color x:Key="SystemAccentColorLight2">#A5B4FC</Color>
+            <Color x:Key="SystemAccentColorLight3">#C7D2FE</Color>
+            <Color x:Key="SystemAccentColorDark1">#4F46E5</Color>
+            <Color x:Key="SystemAccentColorDark2">#4338CA</Color>
+            <Color x:Key="SystemAccentColorDark3">#3730A3</Color>
             <CornerRadius x:Key="ControlCornerRadius">10</CornerRadius>
             <CornerRadius x:Key="OverlayCornerRadius">14</CornerRadius>
             <!-- Toolbar icons (profile, notifications) -->

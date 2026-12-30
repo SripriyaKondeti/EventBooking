@@ -34,19 +34,20 @@ public partial class LoginViewModel : BaseViewModel, IQueryAttributable
         query.Clear(); // don't show it again when coming back to this page
     }
 
-    /// <summary>Returns the first validation error, or null when the form is valid.</summary>
+    /// <summary>Shows a message under each field that needs one; returns the first, or null when the form is valid.</summary>
     public string? Validate()
     {
-        if (!InputValidator.IsValidEmail(Email)) return "Enter a valid email address.";
-        if (string.IsNullOrEmpty(Password)) return "Enter your password.";
-        return null;
+        Errors.Set(nameof(Email), string.IsNullOrWhiteSpace(Email) ? "Email is required."
+            : !InputValidator.IsValidEmail(Email) ? "Enter a valid email address." : null);
+        Errors.Set(nameof(Password), string.IsNullOrEmpty(Password) ? "Password is required." : null);
+        return Errors.First;
     }
 
     [RelayCommand]
     private async Task LoginAsync()
     {
-        ErrorMessage = Validate();
-        if (HasError) return;
+        ErrorMessage = null;
+        if (Validate() is not null) return;
 
         UserInfo? user = null;
         var ok = await RunBusyAsync(async () =>

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EventBooking.Mobile.Models;
+using EventBooking.Mobile.Helpers;
 using EventBooking.Mobile.Services;
 
 namespace EventBooking.Mobile.ViewModels;
@@ -13,7 +14,7 @@ namespace EventBooking.Mobile.ViewModels;
 /// </summary>
 public partial class MyEventsViewModel : BaseViewModel
 {
-    private const string AllStatuses = "All statuses";
+    private const string AllStatuses = "All Statuses";
 
     private readonly IOrganizerService _organizer;
     private readonly INavigationService _navigation;
@@ -30,10 +31,22 @@ public partial class MyEventsViewModel : BaseViewModel
 
     public PagedList<EventSummary> Pager { get; } = new("event");
 
+    /// <summary>Double-click a column header to sort; see Controls/SortHeader.</summary>
+    public TableSort Sort => field ??= new(() => ApplyFilter(keepPage: false));
+
+    private static readonly Dictionary<string, Func<EventSummary, object?>> SortColumns = new()
+    {
+        ["Event"] = e => e.Title,
+        ["Date"] = e => e.StartDateTime,
+        ["Venue"] = e => e.VenueName,
+        ["Booked"] = e => e.BookedSeats,
+        ["Status"] = e => e.StatusText,
+    };
+
     /// <summary>The events on the current page.</summary>
     public ObservableCollection<EventSummary> Events => Pager.Items;
 
-    /// <summary>"All statuses" plus each status.</summary>
+    /// <summary>"All Statuses" plus each status.</summary>
     public IReadOnlyList<string> StatusOptions { get; } = [AllStatuses, .. Enum.GetNames<EventStatus>()];
 
     [ObservableProperty]
@@ -75,15 +88,14 @@ public partial class MyEventsViewModel : BaseViewModel
 
     private void ApplyFilter(bool keepPage)
     {
-        IEnumerable<EventSummary> matches = _all;
-        if (SearchText?.Trim() is { Length: > 0 } text)
-            matches = matches.Where(e => e.Title.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                                         e.VenueName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                                         e.City.Contains(text, StringComparison.OrdinalIgnoreCase));
+        var terms = GlobalSearch.Terms(SearchText);
+        IEnumerable<EventSummary> matches = _all.Where(e => GlobalSearch.Matches(terms,
+            e.Title, e.CategoryName, e.VenueName, e.City, e.StatusText, GlobalSearch.Amount(e.Fee), e.IsFeatured ? "Featured" : null,
+            GlobalSearch.Date(e.StartDateTime)));
         if (Enum.TryParse<EventStatus>(SelectedStatus, out var status))
             matches = matches.Where(e => e.Status == status);
 
-        Pager.SetSource(matches, keepPage);
+        Pager.SetSource(Sort.Apply(matches, SortColumns), keepPage);
         IsEmpty = Pager.TotalCount == 0;
         OnPropertyChanged(nameof(EmptyText));
     }

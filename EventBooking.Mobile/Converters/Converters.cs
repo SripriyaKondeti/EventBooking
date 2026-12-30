@@ -90,15 +90,14 @@ public sealed class MoneyConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Enum name → words: "BookingConfirmed" → "Booking confirmed".</summary>
+/// <summary>Enum name → words in title case: "BookingConfirmed" → "Booking Confirmed".</summary>
 public sealed partial class EnumToTextConverter : IValueConverter
 {
     public static string ToText(object? value)
     {
         var name = value?.ToString() ?? string.Empty;
         name = DigitBoundaries().Replace(name, " ");
-        var words = SplitWords().Replace(name, " $1").Trim();
-        return words.Length == 0 ? words : words[0] + words[1..].ToLowerInvariant();
+        return SplitWords().Replace(name, " $1").Trim();
     }
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => ToText(value);
@@ -115,7 +114,7 @@ public sealed partial class EnumToTextConverter : IValueConverter
 
 /// <summary>
 /// Colour for a status (booking, event, role, active). Chips use parameter "soft" for the background
-/// and "text" for the label: a light tint with coloured text, or a solid chip with white text in dark mode.
+/// and "text" for the label: a light tint with coloured text, or a deep tint with bright text in dark mode.
 /// </summary>
 public sealed class StatusColorConverter : IValueConverter
 {
@@ -125,10 +124,19 @@ public sealed class StatusColorConverter : IValueConverter
     public static readonly Color Amber = Color.FromArgb("#B26A00");
     public static readonly Color Purple = Color.FromArgb("#512BD4");
 
-    public static readonly Color Blue = Color.FromArgb("#2F46D8");
+    public static readonly Color Blue = Color.FromArgb("#4F46E5");
 
-    public static Color Soft(Color color) => IsDark ? color : color.WithAlpha(0.11f);
-    public static Color OnSoft(Color color) => IsDark ? Colors.White : color;
+    public static Color Soft(Color color) => IsDark ? DarkTint(color).Background : color.WithAlpha(0.11f);
+    public static Color OnSoft(Color color) => IsDark ? DarkTint(color).Text : color;
+
+    // Dark theme: a deep solid tint with bright text, instead of a saturated block. Solid, so it reads on photos too.
+    private static (Color Background, Color Text) DarkTint(Color color) =>
+        color == Green ? (Color.FromArgb("#0F3B24"), Color.FromArgb("#4ADE80"))
+        : color == Red ? (Color.FromArgb("#451A1A"), Color.FromArgb("#FCA5A5"))
+        : color == Amber ? (Color.FromArgb("#3D2C0B"), Color.FromArgb("#FCD34D"))
+        : color == Purple ? (Color.FromArgb("#2E2452"), Color.FromArgb("#C4B5FD"))
+        : color == Blue ? (Color.FromArgb("#252B55"), Color.FromArgb("#A5B4FC"))
+        : (Color.FromArgb("#273449"), Color.FromArgb("#CBD5E1"));
 
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
 

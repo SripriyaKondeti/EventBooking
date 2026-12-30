@@ -9,7 +9,7 @@
              Shell.TabBarIsVisible="False"
              Title="{Binding Title}">
     <Grid RowDefinitions="*,Auto">
-        <ScrollView>
+        <ScrollView x:Name="FormScroll">
             <controls:CenteredStack Style="{StaticResource PageColumn}" ColumnWidth="760" Spacing="16">
                 <Border Style="{StaticResource ErrorBanner}" IsVisible="{Binding ReadOnlyReason, Converter={StaticResource HasValue}}">
                     <Label Text="{Binding ReadOnlyReason}" TextColor="{StaticResource Danger}" />
@@ -21,11 +21,13 @@
                             <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_note.png" WidthRequest="16" HeightRequest="16" /></Border>
                             <Label Text="Details" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
                         </HorizontalStackLayout>
-                        <Label Text="Title" Style="{StaticResource FieldLabel}" Margin="0" />
+                        <Label Text="Title *" Style="{StaticResource FieldLabel}" Margin="0" />
                         <Entry Text="{Binding EventTitle}" MaxLength="200" Placeholder="e.g. Tech Summit 2027" IsEnabled="{Binding CanEdit}" />
-                        <Label Text="Description" Style="{StaticResource FieldLabel}" />
+                        <controls:FieldError Text="{Binding Errors[EventTitle]}" />
+                        <Label Text="Description *" Style="{StaticResource FieldLabel}" />
                         <Editor Text="{Binding Description}" MaxLength="4000" AutoSize="TextChanges" MinimumHeightRequest="110"
                                 Placeholder="What will attendees experience? (at least 10 characters)" IsEnabled="{Binding CanEdit}" />
+                        <controls:FieldError Text="{Binding Errors[Description]}" />
                     </VerticalStackLayout>
                 </Border>
 
@@ -33,37 +35,41 @@
                     <VerticalStackLayout Spacing="8">
                         <HorizontalStackLayout Spacing="10" Margin="0,0,0,4">
                             <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_calendar.png" WidthRequest="16" HeightRequest="16" /></Border>
-                            <Label Text="When and where" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
+                            <Label Text="When and Where" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
                         </HorizontalStackLayout>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                             <VerticalStackLayout Spacing="8">
-                                <Label Text="Category" Style="{StaticResource FieldLabel}" Margin="0" />
+                                <Label Text="Category *" Style="{StaticResource FieldLabel}" Margin="0" />
                                 <Picker ItemsSource="{Binding Categories}" ItemDisplayBinding="{Binding Name, x:DataType=m:EventCategory}"
                                         SelectedItem="{Binding SelectedCategory}" Title="{OnPlatform Default='Choose a category', WinUI=''}" IsEnabled="{Binding CanEdit}" />
+                                <controls:FieldError Text="{Binding Errors[SelectedCategory]}" />
                             </VerticalStackLayout>
                             <VerticalStackLayout Grid.Column="1" Spacing="8">
-                                <Label Text="Venue" Style="{StaticResource FieldLabel}" Margin="0" />
+                                <Label Text="Venue *" Style="{StaticResource FieldLabel}" Margin="0" />
                                 <Picker ItemsSource="{Binding Locations}" ItemDisplayBinding="{Binding DisplayName, x:DataType=m:EventLocation}"
                                         SelectedItem="{Binding SelectedLocation}" Title="{OnPlatform Default='Choose a venue', WinUI=''}" IsEnabled="{Binding CanEdit}" />
+                                <controls:FieldError Text="{Binding Errors[SelectedLocation]}" />
                             </VerticalStackLayout>
                         </Grid>
                         <!-- One box per column: a date and a time side by side do not fit in half the card on Windows. -->
                         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
                             <VerticalStackLayout Spacing="8">
-                                <Label Text="Start date" Style="{StaticResource FieldLabel}" />
-                                <DatePicker Date="{Binding StartDate}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="Start date" />
+                                <Label Text="Start Date *" Style="{StaticResource FieldLabel}" />
+                                <DatePicker Date="{Binding StartDate}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="Start Date" />
+                                <controls:FieldError Text="{Binding Errors[Start]}" />
                             </VerticalStackLayout>
                             <VerticalStackLayout Grid.Column="1" Spacing="8">
-                                <Label Text="Start time" Style="{StaticResource FieldLabel}" />
-                                <TimePicker Time="{Binding StartTime}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="Start time" />
+                                <Label Text="Start Time *" Style="{StaticResource FieldLabel}" />
+                                <TimePicker Time="{Binding StartTime}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="Start Time" />
                             </VerticalStackLayout>
                             <VerticalStackLayout Grid.Row="1" Spacing="8">
-                                <Label Text="End date" Style="{StaticResource FieldLabel}" />
-                                <DatePicker Date="{Binding EndDate}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="End date" />
+                                <Label Text="End Date *" Style="{StaticResource FieldLabel}" />
+                                <DatePicker Date="{Binding EndDate}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="End Date" />
+                                <controls:FieldError Text="{Binding Errors[End]}" />
                             </VerticalStackLayout>
                             <VerticalStackLayout Grid.Row="1" Grid.Column="1" Spacing="8">
-                                <Label Text="End time" Style="{StaticResource FieldLabel}" />
-                                <TimePicker Time="{Binding EndTime}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="End time" />
+                                <Label Text="End Time *" Style="{StaticResource FieldLabel}" />
+                                <TimePicker Time="{Binding EndTime}" IsEnabled="{Binding CanEdit}" SemanticProperties.Description="End Time" />
                             </VerticalStackLayout>
                         </Grid>
                     </VerticalStackLayout>
@@ -73,16 +79,18 @@
                     <VerticalStackLayout Spacing="8">
                         <HorizontalStackLayout Spacing="10" Margin="0,0,0,4">
                             <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_ticket.png" WidthRequest="16" HeightRequest="16" /></Border>
-                            <Label Text="Seats and price" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
+                            <Label Text="Seats and Price" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
                         </HorizontalStackLayout>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                             <VerticalStackLayout Spacing="8">
-                                <Label Text="Capacity (seats)" Style="{StaticResource FieldLabel}" Margin="0" />
-                                <Entry Text="{Binding Capacity}" Keyboard="Numeric" IsEnabled="{Binding CanEdit}" />
+                                <Label Text="Capacity (Seats) *" Style="{StaticResource FieldLabel}" Margin="0" />
+                                <Entry Text="{Binding CapacityText}" Keyboard="Numeric" MaxLength="6" Placeholder="e.g. 300" IsEnabled="{Binding CanEdit}" />
+                                <controls:FieldError Text="{Binding Errors[CapacityText]}" />
                             </VerticalStackLayout>
                             <VerticalStackLayout Grid.Column="1" Spacing="8">
-                                <Label Text="Fee per seat (₹, 0 = free)" Style="{StaticResource FieldLabel}" Margin="0" />
-                                <Entry Text="{Binding Fee}" Keyboard="Numeric" IsEnabled="{Binding CanEdit}" />
+                                <Label Text="Fee per Seat (₹, 0 = Free) *" Style="{StaticResource FieldLabel}" Margin="0" />
+                                <Entry Text="{Binding FeeText}" Keyboard="Numeric" MaxLength="10" Placeholder="e.g. 499" IsEnabled="{Binding CanEdit}" />
+                                <controls:FieldError Text="{Binding Errors[FeeText]}" />
                             </VerticalStackLayout>
                         </Grid>
                         <Label Text="{Binding BookedSeats, Converter={StaticResource Plural}, ConverterParameter=seat, StringFormat='{0} already booked; capacity can not go below this.'}" Style="{StaticResource Muted}"
@@ -94,18 +102,19 @@
                     <VerticalStackLayout Spacing="8">
                         <HorizontalStackLayout Spacing="10" Margin="0,0,0,4">
                             <Border Style="{StaticResource RowIcon}" WidthRequest="32" HeightRequest="32"><Image Source="ic_image.png" WidthRequest="16" HeightRequest="16" /></Border>
-                            <Label Text="Banner image" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
+                            <Label Text="Banner Image" Style="{StaticResource CardTitle}" VerticalOptions="Center" />
                         </HorizontalStackLayout>
-                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{StaticResource Gray100}" HeightRequest="160">
+                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark=#1E293B}" HeightRequest="160">
                             <Image Source="{Binding BannerImageUrl, Converter={StaticResource ImageUrl}}" Aspect="AspectFill" />
                         </Border>
                         <Label Text="{Binding PendingBannerName, StringFormat='Will upload after saving: {0}'}" Style="{StaticResource Muted}"
                                IsVisible="{Binding PendingBannerName, Converter={StaticResource HasValue}}" />
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                            <Entry Text="{Binding BannerImageUrl}" Placeholder="Paste an image link (https://…)" Keyboard="Url" MaxLength="500" IsEnabled="{Binding CanEdit}" />
+                            <Entry Text="{Binding BannerImageUrl}" Placeholder="Optional: Paste an Image Link (https://…)" Keyboard="Url" MaxLength="500" IsEnabled="{Binding CanEdit}" />
                             <Button Grid.Column="1" Text="Upload" Style="{StaticResource OutlineButton}" Command="{Binding PickBannerCommand}" VerticalOptions="Center" />
                             <Button Grid.Column="2" Text="Remove" Style="{StaticResource DangerButton}" Command="{Binding RemoveBannerCommand}" IsEnabled="{Binding CanEdit}" IsVisible="{Binding HasBanner}" VerticalOptions="Center" />
                         </Grid>
+                        <controls:FieldError Text="{Binding Errors[BannerImageUrl]}" Margin="0" />
                     </VerticalStackLayout>
                 </Border>
 
@@ -129,8 +138,8 @@
             </Border.Shadow>
             <controls:CenteredGrid ColumnWidth="760" Padding="24,12" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto">
                 <controls:StatusBanner Grid.ColumnSpan="3" Margin="0,0,0,10" />
-                <Button Grid.Row="1" Text="Cancel event" Style="{StaticResource DangerButton}" Command="{Binding CancelEventCommand}" IsVisible="{Binding IsEditMode}" />
-                <Button Grid.Row="1" Grid.Column="2" Text="Save event" Command="{Binding SaveCommand}" AutomationId="SaveEvent" />
+                <Button Grid.Row="1" Text="Cancel Event" Style="{StaticResource DangerButton}" Command="{Binding CancelEventCommand}" IsVisible="{Binding IsEditMode}" />
+                <Button Grid.Row="1" Grid.Column="2" Text="Save Event" Command="{Binding SaveCommand}" AutomationId="SaveEvent" />
             </controls:CenteredGrid>
         </Border>
     </Grid>

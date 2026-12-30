@@ -49,6 +49,10 @@ public record AdminEventQuery
     public int? MaxSeats { get; init; }
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;
+
+    /// <summary>Null keeps the API's default order: newest start first.</summary>
+    public AdminEventSortBy? SortBy { get; init; }
+    public bool Descending { get; init; }
 }
 
 public record AdminDashboard(
@@ -65,10 +69,10 @@ public record AdminDashboard(
     decimal TotalRevenue,
     IReadOnlyList<CategoryBookingStats> CategoryStats)
 {
-    /// <summary>"Events (15 published, 1 draft)"; drafts and cancelled only when there are any.</summary>
-    public string EventsLabel => $"Events ({PublishedEvents} published" +
-        (DraftEvents > 0 ? $", {Helpers.Plural.Of(DraftEvents, "draft")}" : "") +
-        (CancelledEvents > 0 ? $", {CancelledEvents} cancelled" : "") + ")";
+    /// <summary>"Events (15 Published, 1 Draft)"; drafts and cancelled only when there are any.</summary>
+    public string EventsLabel => $"Events ({PublishedEvents} Published" +
+        (DraftEvents > 0 ? $", {Helpers.Plural.Of(DraftEvents, "Draft")}" : "") +
+        (CancelledEvents > 0 ? $", {CancelledEvents} Cancelled" : "") + ")";
 }
 
 /// Row in Admin > Password resets. Dates are UTC.

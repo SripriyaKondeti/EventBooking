@@ -20,25 +20,27 @@
                             </VerticalStackLayout>
                             <Border Grid.Column="1" WidthRequest="52" HeightRequest="52" Padding="8"
                                     StrokeThickness="0" StrokeShape="RoundRectangle 14"
-                                    BackgroundColor="{StaticResource PrimarySoft}" VerticalOptions="Center">
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#252B55}" VerticalOptions="Center">
                                 <Image Source="logo.png" Aspect="AspectFit"
-                                       SemanticProperties.Description="EventNest logo" />
+                                       SemanticProperties.Description="EventNest Logo" />
                             </Border>
                         </Grid>
                         <Border Style="{StaticResource InfoBanner}" IsVisible="{Binding InfoMessage, Converter={StaticResource HasValue}}">
                             <Label Text="{Binding InfoMessage}" />
                         </Border>
-                        <Label Text="Email Address" Style="{StaticResource FieldLabel}" />
+                        <Label Text="Email Address *" Style="{StaticResource FieldLabel}" />
                         <Entry Text="{Binding Email}" Keyboard="Email" Placeholder="you@example.com"
                                AutomationId="LoginEmail" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" ReturnType="Next" />
-                        <Label Text="Password" Style="{StaticResource FieldLabel}" />
-                        <Entry Text="{Binding Password}" IsPassword="True" Placeholder="Enter your password"
+                        <controls:FieldError Text="{Binding Errors[Email]}" />
+                        <Label Text="Password *" Style="{StaticResource FieldLabel}" />
+                        <Entry Text="{Binding Password}" IsPassword="True" Placeholder="Enter Your Password"
                                AutomationId="LoginPassword" ReturnType="Go" ReturnCommand="{Binding LoginCommand}" />
+                        <controls:FieldError Text="{Binding Errors[Password]}" />
                         <Button Text="Forgot Password?" Style="{StaticResource TextButton}" HorizontalOptions="End" Margin="0,-6,0,0"
                                 Command="{Binding GoToForgotPasswordCommand}" AutomationId="ForgotPassword" />
                         <controls:StatusBanner />
-                        <Button Text="Sign in" Margin="0,6,0,0" HeightRequest="48" Command="{Binding LoginCommand}" IsEnabled="{Binding IsNotBusy}" AutomationId="LoginButton" />
-                        <Button Text="Create an account" Style="{StaticResource OutlineButton}" Command="{Binding GoToRegisterCommand}" />
+                        <Button Text="Sign In" Margin="0,6,0,0" HeightRequest="48" Command="{Binding LoginCommand}" IsEnabled="{Binding IsNotBusy}" AutomationId="LoginButton" />
+                        <Button Text="Create an Account" Style="{StaticResource OutlineButton}" Command="{Binding GoToRegisterCommand}" />
                     </VerticalStackLayout>
                 </Border>
             </controls:CenteredStack>

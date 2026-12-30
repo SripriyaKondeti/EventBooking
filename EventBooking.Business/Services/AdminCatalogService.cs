@@ -127,7 +127,7 @@ public sealed class AdminCatalogService(
 
         var (items, total) = await events.SearchAllAsync(
             query.Keyword, query.Status, query.LocationId, query.StartDateFrom, query.StartDateTo,
-            query.MinSeats, query.MaxSeats, (page - 1) * pageSize, pageSize, ct);
+            query.MinSeats, query.MaxSeats, (page - 1) * pageSize, pageSize, query.SortBy, query.Descending, ct);
 
         return new PagedResult<EventSummaryDto>(items.Select(e => e.ToSummaryDto(now)).ToList(), page, pageSize, total);
     }

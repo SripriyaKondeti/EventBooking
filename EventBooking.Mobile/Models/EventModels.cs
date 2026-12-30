@@ -41,8 +41,11 @@ public record EventSummary(
     /// <summary>Share of the seats that is booked, 0 to 1, for the bar on the organizer dashboard.</summary>
     public double BookedFraction => Capacity > 0 ? (double)BookedSeats / Capacity : 0;
 
+    /// <summary>The booked share as text: "45%", or "&lt;1%" when a few seats out of many are booked.</summary>
+    public string BookedPercentText => BookedFraction is > 0 and < 0.01 ? "<1%" : $"{Math.Round(BookedFraction * 100):0}%";
+
     /// <summary>For short cards: says something only when seats are few or gone, otherwise null.</summary>
-    public string? SeatsNote => IsSoldOut ? "Sold out" : AvailableSeats <= 10 ? $"Only {AvailableSeats} left" : null;
+    public string? SeatsNote => IsSoldOut ? "Sold Out" : AvailableSeats <= 10 ? $"Only {AvailableSeats} Left" : null;
 
     /// <summary>Status column of the admin events table: Draft, Published, Ended or Cancelled.</summary>
     public string StatusText => Status switch

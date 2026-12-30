@@ -37,8 +37,9 @@ public partial class HomeViewModel : SectionedHomeViewModel
     public override string DetailIcon => "ic_star.png";
     public override string? ExtraTitle => "Upcoming Events";
     public override string ExtraIcon => "ic_clock.png";
-    // The only link: Explore opens from "See all" and the category shortcuts, the rest from the bell and Account.
+    // The only link; Explore Events has a row of its own below it. The rest open from the bell and Account.
     public override IReadOnlyList<ManagementLink> Links => field ??= [new(LinksTitle, LinksIcon, OpenMyBookingsCommand)];
+    public override ManagementLink? StandaloneLink => field ??= new("Explore Events", "ic_search.png", ExploreAllCommand);
 
     public ObservableCollection<EventSummary> FeaturedEvents { get; } = [];
     public ObservableCollection<EventSummary> UpcomingEvents { get; } = [];

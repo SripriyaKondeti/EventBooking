@@ -154,6 +154,13 @@ public static class DemoDataSeeder
         return user;
     }
 
+    // The seed times are local times in India (IST, UTC+05:30, no daylight saving).
+    // Events are stored in UTC, so convert them here.
+    private static readonly TimeSpan IndiaOffset = new(5, 30, 0);
+
+    private static DateTime IndiaTimeToUtc(int year, int month, int day, int hour, int minute) =>
+        new DateTimeOffset(year, month, day, hour, minute, 0, IndiaOffset).UtcDateTime;
+
     private static Event Event(
         string title,
         string description,
@@ -175,8 +182,8 @@ public static class DemoDataSeeder
             CategoryId = categoryId,
             LocationId = locationId,
             OrganizerId = organizerId,
-            StartDateTime = new DateTime(sy, sm, sd, sh, smin, 0, DateTimeKind.Utc),
-            EndDateTime = new DateTime(ey, em, ed, eh, emin, 0, DateTimeKind.Utc),
+            StartDateTime = IndiaTimeToUtc(sy, sm, sd, sh, smin),
+            EndDateTime = IndiaTimeToUtc(ey, em, ed, eh, emin),
             Capacity = capacity,
             BookedSeats = 0,
             Fee = fee,

@@ -43,6 +43,13 @@ public static class MauiProgram
         builder.Logging.AddDebug();
 #endif
 
+        Controls.SidebarHost.Install(); // the Home's sidebar beside the pages it opens, on desktop
+#if WINDOWS
+        // Pages change in place beside the sidebar, without sliding.
+        builder.ConfigureMauiHandlers(h => h.AddHandler<ShellSection, Helpers.StillShellSectionHandler>());
+        Helpers.StillLists.Install();
+#endif
+
         return builder.Build();
     }
 

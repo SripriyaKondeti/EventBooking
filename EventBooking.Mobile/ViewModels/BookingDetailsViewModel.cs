@@ -63,14 +63,14 @@ public partial class BookingDetailsViewModel : BaseViewModel, IQueryAttributable
     private async Task CancelBookingAsync()
     {
         var confirmed = await _dialogs.ConfirmAsync(
-            "Cancel booking",
+            "Cancel Booking",
             $"Cancel booking {Booking!.BookingReference}? Your {Helpers.Plural.Of(Booking.SeatCount, "seat")} will be released.",
-            accept: "Cancel booking",
-            cancel: "Keep it");
+            accept: "Cancel Booking",
+            cancel: "Keep It");
         if (!confirmed) return;
 
         // The reason is optional; null or empty is fine.
-        var reason = await _dialogs.PromptAsync("Reason (optional)", "Why are you cancelling? You can leave this empty.",
+        var reason = await _dialogs.PromptAsync("Reason (Optional)", "Why are you cancelling? You can leave this empty.",
             accept: "Continue", cancel: "Skip");
         reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         if (reason is { Length: > 500 }) reason = reason[..500];

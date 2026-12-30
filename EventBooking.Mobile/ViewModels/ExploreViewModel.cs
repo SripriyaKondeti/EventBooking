@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using EventBooking.Mobile.Helpers;
 using EventBooking.Mobile.Models;
 using EventBooking.Mobile.Services;
 
@@ -54,9 +55,9 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
     }
 
     /// <summary>First entry of each filter list: no filter.</summary>
-    public static readonly EventCategory AnyCategory = new(0, "Any category", null, null);
-    public const string AnyCity = "Any city";
-    public static readonly EventLocation AnyVenue = new(0, string.Empty, "Any venue", string.Empty, null);
+    public static readonly EventCategory AnyCategory = new(0, "Any Category", null, null);
+    public const string AnyCity = "Any City";
+    public static readonly EventLocation AnyVenue = new(0, string.Empty, "Any Venue", string.Empty, null);
 
     private static bool IsAny(string? city) => string.IsNullOrEmpty(city) || city == AnyCity;
 
@@ -105,7 +106,7 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
     [NotifyPropertyChangedFor(nameof(FilterToggleLabel))]
     public partial bool ShowFilters { get; set; }
 
-    public string FilterToggleLabel => ShowFilters ? "Less filters" : "More filters";
+    public string FilterToggleLabel => ShowFilters ? "Less Filters" : "More Filters";
 
     /// <summary>Bound to RefreshView.IsRefreshing.</summary>
     [ObservableProperty]
@@ -131,14 +132,21 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
         }
     }
 
+    private readonly Debouncer _searchDebounce = new(Debouncer.SearchDelay);
+    private bool _suppressSearch;
+
+    /// <summary>Search as you type: runs once typing pauses; Enter and Apply still search at once.</summary>
+    partial void OnSearchTextChanged(string? value)
+    {
+        if (!_suppressSearch && _lookupsLoaded)
+            _searchDebounce.Run(SearchAsync, () => IsBusy);
+    }
+
     partial void OnSelectedCityChanged(string? value)
     {
         var keep = SelectedVenue;
-        Venues.Clear();
-        Venues.Add(AnyVenue);
-        foreach (var l in _allLocations.Where(l => IsAny(value) || l.City == value).OrderBy(l => l.VenueName))
-            Venues.Add(l);
-        // Clearing the list makes the picker drop its selection; keep the venue if it is still listed.
+        ReplaceAfterAny(Venues, AnyVenue, _allLocations.Where(l => IsAny(value) || l.City == value).OrderBy(l => l.VenueName));
+        // Keep the venue if it is still listed.
         SelectedVenue = keep is not null && Venues.Contains(keep) ? keep : AnyVenue;
     }
 
@@ -159,6 +167,7 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
     [RelayCommand]
     private async Task SearchAsync()
     {
+        _searchDebounce.Cancel();
         var error = ValidateFilters();
         if (error is not null)
         {
@@ -190,7 +199,9 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
     [RelayCommand]
     private Task ClearFiltersAsync()
     {
+        _suppressSearch = true;
         SearchText = null;
+        _suppressSearch = false;
         SelectedCategory = AnyCategory;
         SelectedCity = AnyCity;
         SelectedVenue = AnyVenue;
@@ -266,6 +277,21 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
         _pendingCategoryId = null;
     }
 
+    /// <summary>
+    /// Refills a filter list but keeps its "Any" item in place. Clearing the whole list would blank the picker:
+    /// its selection ("Any") is put back as the same value, so the picker is never told to show it again.
+    /// </summary>
+    public static void ReplaceAfterAny<T>(ObservableCollection<T> list, T any, IEnumerable<T> items)
+    {
+        if (list.Count == 0 || !Equals(list[0], any))
+        {
+            list.Clear();
+            list.Add(any);
+        }
+        while (list.Count > 1) list.RemoveAt(list.Count - 1);
+        foreach (var item in items) list.Add(item);
+    }
+
     private async Task LoadLookupsAsync()
     {
         var categoriesTask = _events.GetCategoriesAsync();
@@ -273,16 +299,12 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
         await Task.WhenAll(categoriesTask, locationsTask);
 
         var category = SelectedCategory;
-        Categories.Clear();
-        Categories.Add(AnyCategory);
-        foreach (var c in categoriesTask.Result) Categories.Add(c);
+        ReplaceAfterAny(Categories, AnyCategory, categoriesTask.Result);
         SelectedCategory = Categories.FirstOrDefault(c => c.CategoryId == category?.CategoryId) ?? AnyCategory;
 
         _allLocations = locationsTask.Result;
         var city = SelectedCity;
-        Cities.Clear();
-        Cities.Add(AnyCity);
-        foreach (var name in _allLocations.Select(l => l.City).Distinct().Order()) Cities.Add(name);
+        ReplaceAfterAny(Cities, AnyCity, _allLocations.Select(l => l.City).Distinct().Order());
         SelectedCity = city is not null && Cities.Contains(city) ? city : AnyCity;
         OnSelectedCityChanged(SelectedCity);
         _lookupsLoaded = true;

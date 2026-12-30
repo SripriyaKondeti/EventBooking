@@ -10,6 +10,11 @@ namespace EventBooking.Mobile.ViewModels;
 /// </summary>
 public abstract partial class BaseViewModel : ObservableObject
 {
+    protected BaseViewModel() => Errors = new Helpers.FormErrors(this);
+
+    /// <summary>Messages under the form's fields (Controls/FieldError); the banner (ErrorMessage) is for the server's answers.</summary>
+    public Helpers.FormErrors Errors { get; }
+
     [ObservableProperty]
     public partial string Title { get; set; } = string.Empty;
 
@@ -56,7 +61,7 @@ public abstract partial class BaseViewModel : ObservableObject
 
     public string LastUpdatedLabel => LastUpdatedAt is { } updated
         ? $"Updated {updated.ToString("h:mm tt", CultureInfo.CurrentCulture)}"
-        : "Not yet synced";
+        : "Not Yet Synced";
 
     /// <summary>
     /// Runs an operation with IsBusy set and turns any failure into ErrorMessage,

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EventBooking.Mobile.Converters;
 using EventBooking.Mobile.Models;
+using EventBooking.Mobile.Helpers;
 using EventBooking.Mobile.Services;
 
 namespace EventBooking.Mobile.ViewModels;
@@ -14,7 +15,7 @@ namespace EventBooking.Mobile.ViewModels;
 public partial class AdminDashboardViewModel(IAdminService admin, IEventService events, INavigationService navigation) : SectionedHomeViewModel
 {
     public override string LinksTitle => "Management";
-    public override string DetailTitle => "Statistics by category";
+    public override string DetailTitle => "Statistics by Category";
     public override IReadOnlyList<ManagementLink> Links => field ??=
     [
         new("Users and Roles", "ic_users.png", OpenUsersCommand),
@@ -76,17 +77,29 @@ public partial class AdminDashboardViewModel(IAdminService admin, IEventService 
         item is null ? Task.CompletedTask : navigation.GoToAsync(AppRoutes.Attendees,
             new Dictionary<string, object> { [NavParams.EventId] = item.EventId });
 
-    [RelayCommand] private Task OpenUsersAsync() => navigation.GoToAsync(AppRoutes.AdminUsers);
-    [RelayCommand] private Task OpenCategoriesAsync() => navigation.GoToAsync(AppRoutes.AdminCategories);
-    [RelayCommand] private Task OpenLocationsAsync() => navigation.GoToAsync(AppRoutes.AdminLocations);
-    [RelayCommand] private Task OpenEventsAsync() => navigation.GoToAsync(AppRoutes.AdminEvents);
-    [RelayCommand] private Task OpenPasswordResetsAsync() => navigation.GoToAsync(AppRoutes.AdminPasswordResets);
+    // From the Home, and from the sidebar on another admin page: always Home, then that page, so the pages do not pile up.
+    [RelayCommand] private Task OpenUsersAsync() => navigation.GoToAsync(OnAdminHome(AppRoutes.AdminUsers));
+    [RelayCommand] private Task OpenCategoriesAsync() => navigation.GoToAsync(OnAdminHome(AppRoutes.AdminCategories));
+    [RelayCommand] private Task OpenLocationsAsync() => navigation.GoToAsync(OnAdminHome(AppRoutes.AdminLocations));
+    [RelayCommand] private Task OpenEventsAsync() => navigation.GoToAsync(OnAdminHome(AppRoutes.AdminEvents));
+    [RelayCommand] private Task OpenPasswordResetsAsync() => navigation.GoToAsync(OnAdminHome(AppRoutes.AdminPasswordResets));
+
+    private static string OnAdminHome(string route) => $"//{AppRoutes.AdminDashboard}/{route}";
     [RelayCommand] private Task OpenMyEventsAsync() => navigation.GoToAsync($"//{AppRoutes.MyEvents}");
     [RelayCommand] private Task OpenExploreAsync() => navigation.GoToAsync($"//{AppRoutes.Explore}");
 }
 
 /// <summary>A link in the sidebar of a Home, listed under Management.</summary>
-public sealed record ManagementLink(string Title, string Icon, System.Windows.Input.ICommand OpenCommand);
+public sealed partial class ManagementLink(string title, string icon, System.Windows.Input.ICommand openCommand) : ObservableObject
+{
+    public string Title { get; } = title;
+    public string Icon { get; } = icon;
+    public System.Windows.Input.ICommand OpenCommand { get; } = openCommand;
+
+    /// <summary>True in the sidebar of the page this link opens: it is highlighted.</summary>
+    [ObservableProperty]
+    public partial bool IsCurrent { get; set; }
+}
 
 /// <summary>
 /// Forgot-password requests. Completing one sets a temporary password, shown once, which the admin
@@ -95,9 +108,21 @@ public sealed record ManagementLink(string Title, string Icon, System.Windows.In
 public partial class AdminPasswordResetsViewModel(IAdminService admin, IDialogService dialogs) : BaseViewModel
 {
     private const int PageSize = 10;
+    private IReadOnlyList<PasswordResetRequestItem> _loaded = [];
     private IReadOnlyList<PasswordResetRequestItem> _filtered = [];
     private int _currentPage = 1;
     public const string PendingFilter = "Pending";
+
+    /// <summary>Double-click a column header to sort; see Controls/SortHeader.</summary>
+    public TableSort Sort => field ??= new(ShowSorted);
+
+    private static readonly Dictionary<string, Func<PasswordResetRequestItem, object?>> SortColumns = new()
+    {
+        ["User"] = r => r.FullName,
+        ["Email"] = r => r.Email,
+        ["Requested"] = r => r.RequestedAt,
+        ["Status"] = r => GlobalSearch.Text(r.Status),
+    };
     public const string AllFilter = "All";
 
     public ObservableCollection<PasswordResetRequestItem> Requests { get; } = [];
@@ -143,9 +168,9 @@ public partial class AdminPasswordResetsViewModel(IAdminService admin, IDialogSe
     private async Task CompleteAsync(PasswordResetRequestItem? item)
     {
         if (item is not { IsPending: true }) return;
-        if (!await dialogs.ConfirmAsync("Reset password",
+        if (!await dialogs.ConfirmAsync("Reset Password",
                 $"Reset the password for {item.FullName}?",
-                "Reset password", "Back"))
+                "Reset Password", "Back"))
             return;
 
         PasswordResetCompleted? result = null;
@@ -155,7 +180,7 @@ public partial class AdminPasswordResetsViewModel(IAdminService admin, IDialogSe
             return;
         }
 
-        await dialogs.ShowAlertAsync("Temporary password",
+        await dialogs.ShowAlertAsync("Temporary Password",
             $"{item.FullName}: {result!.TemporaryPassword}\n\nShown only once. Share it with the user.",
             "Done");
 
@@ -167,7 +192,7 @@ public partial class AdminPasswordResetsViewModel(IAdminService admin, IDialogSe
     private async Task RejectAsync(PasswordResetRequestItem? item)
     {
         if (item is not { IsPending: true }) return;
-        if (!await dialogs.ConfirmAsync("Reject request",
+        if (!await dialogs.ConfirmAsync("Reject Request",
                 $"Reject the request from {item.FullName}?", "Reject", "Back"))
             return;
 
@@ -184,8 +209,13 @@ public partial class AdminPasswordResetsViewModel(IAdminService admin, IDialogSe
     private async Task ReloadAsync()
     {
         var status = SelectedFilter == PendingFilter ? PasswordResetStatus.Pending : (PasswordResetStatus?)null;
-        var list = await admin.GetPasswordResetsAsync(status);
-        _filtered = list;
+        _loaded = await admin.GetPasswordResetsAsync(status);
+        ShowSorted();
+    }
+
+    private void ShowSorted()
+    {
+        _filtered = Sort.Apply(_loaded, SortColumns).ToList();
         _currentPage = 1;
         ShowPage();
     }
@@ -220,6 +250,18 @@ public partial class AdminUsersViewModel(IAdminService admin, IDialogService dia
     private IReadOnlyList<AdminUser> _filtered = [];
     private int _currentPage = 1;
 
+    /// <summary>Double-click a column header to sort; see Controls/SortHeader.</summary>
+    public TableSort Sort => field ??= new(ApplyFilter);
+
+    private static readonly Dictionary<string, Func<AdminUser, object?>> SortColumns = new()
+    {
+        ["Name"] = u => u.FullName,
+        ["Email"] = u => u.Email,
+        ["LastSignIn"] = u => u.LastLoginAt,
+        ["Role"] = u => GlobalSearch.Text(u.Role),
+        ["Status"] = u => GlobalSearch.Active(u.IsActive),
+    };
+
     public ObservableCollection<AdminUser> Users { get; } = [];
     public string ResultsSummary => _filtered.Count == 1 ? "1 user" : $"{_filtered.Count} users";
     public int CurrentPage => _currentPage;
@@ -227,17 +269,17 @@ public partial class AdminUsersViewModel(IAdminService admin, IDialogService dia
     public string PageLabel => $"Page {_currentPage} of {TotalPages}";
     public bool CanGoPrevious => _currentPage > 1;
     public bool CanGoNext => _currentPage < TotalPages;
-    public IReadOnlyList<string> RoleOptions { get; } = ["All roles", .. Enum.GetNames<UserRole>()];
-    public IReadOnlyList<string> StatusOptions { get; } = ["All statuses", "Active", "Inactive"];
+    public IReadOnlyList<string> RoleOptions { get; } = ["All Roles", .. Enum.GetNames<UserRole>()];
+    public IReadOnlyList<string> StatusOptions { get; } = ["All Statuses", "Active", "Inactive"];
 
     [ObservableProperty]
     public partial string? SearchText { get; set; }
 
     [ObservableProperty]
-    public partial string SelectedRole { get; set; } = "All roles";
+    public partial string SelectedRole { get; set; } = "All Roles";
 
     [ObservableProperty]
-    public partial string SelectedStatus { get; set; } = "All statuses";
+    public partial string SelectedStatus { get; set; } = "All Statuses";
 
     [ObservableProperty]
     public partial bool IsRefreshing { get; set; }
@@ -274,7 +316,7 @@ public partial class AdminUsersViewModel(IAdminService admin, IDialogService dia
         if (user is null) return;
         if (user.UserId == auth.CurrentUser?.UserId)
         {
-            await dialogs.ShowAlertAsync("Your account", "You can't change your own role or deactivate yourself.");
+            await dialogs.ShowAlertAsync("Your Account", "You can't change your own role or deactivate yourself.");
             return;
         }
 
@@ -295,14 +337,14 @@ public partial class AdminUsersViewModel(IAdminService admin, IDialogService dia
         if (user is null) return false;
         if (user.UserId == auth.CurrentUser?.UserId)
         {
-            await dialogs.ShowAlertAsync("Your account", "You can't deactivate your own account.");
+            await dialogs.ShowAlertAsync("Your Account", "You can't deactivate your own account.");
             return false;
         }
 
         var confirmed = isActive
-            ? await dialogs.ConfirmAsync("Activate account",
+            ? await dialogs.ConfirmAsync("Activate Account",
                 $"Activate {user.FullName}? They will be able to sign in again.", "Activate", "Cancel")
-            : await dialogs.ConfirmAsync("Deactivate account",
+            : await dialogs.ConfirmAsync("Deactivate Account",
                 $"{user.FullName} will be signed out and can't sign in until reactivated.", "Deactivate", "Cancel");
         if (!confirmed) return false;
 
@@ -329,16 +371,15 @@ public partial class AdminUsersViewModel(IAdminService admin, IDialogService dia
 
     private void ApplyFilter()
     {
-        var text = SearchText?.Trim();
-        IEnumerable<AdminUser> matches = _all;
-        if (!string.IsNullOrEmpty(text))
-            matches = matches.Where(u => u.FullName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                                         u.Email.Contains(text, StringComparison.OrdinalIgnoreCase));
-        if (SelectedRole != "All roles" && Enum.TryParse<UserRole>(SelectedRole, out var role))
+        var terms = GlobalSearch.Terms(SearchText);
+        IEnumerable<AdminUser> matches = _all.Where(u => GlobalSearch.Matches(terms,
+            u.FullName, u.Email, u.PhoneNumber, GlobalSearch.Text(u.Role), GlobalSearch.Active(u.IsActive),
+            GlobalSearch.Date(u.CreatedAt), GlobalSearch.Date(u.LastLoginAt)));
+        if (SelectedRole != "All Roles" && Enum.TryParse<UserRole>(SelectedRole, out var role))
             matches = matches.Where(u => u.Role == role);
         if (SelectedStatus == "Active") matches = matches.Where(u => u.IsActive);
         if (SelectedStatus == "Inactive") matches = matches.Where(u => !u.IsActive);
-        _filtered = matches.ToList();
+        _filtered = Sort.Apply(matches, SortColumns).ToList();
         _currentPage = 1;
         ShowPage();
     }
@@ -363,6 +404,16 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
     private const int PageSize = 7;
     private IReadOnlyList<AdminCategory> _all = [];
     private IReadOnlyList<AdminCategory> _filtered = [];
+
+    /// <summary>Double-click a column header to sort; see Controls/SortHeader.</summary>
+    public TableSort Sort => field ??= new(ApplyFilter);
+
+    private static readonly Dictionary<string, Func<AdminCategory, object?>> SortColumns = new()
+    {
+        ["Category"] = c => c.Name,
+        ["Events"] = c => c.EventCount,
+        ["Status"] = c => GlobalSearch.Active(c.IsActive),
+    };
     private int _currentPage = 1;
     public ObservableCollection<AdminCategory> Categories { get; } = [];
     public string ResultsSummary => _filtered.Count == 1 ? "1 category" : $"{_filtered.Count} categories";
@@ -371,10 +422,10 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
     public string PageLabel => $"Page {_currentPage} of {TotalPages}";
     public bool CanGoPrevious => _currentPage > 1;
     public bool CanGoNext => _currentPage < TotalPages;
-    public IReadOnlyList<string> StatusOptions { get; } = ["All statuses", "Active", "Inactive"];
+    public IReadOnlyList<string> StatusOptions { get; } = ["All Statuses", "Active", "Inactive"];
 
     [ObservableProperty] public partial string? SearchText { get; set; }
-    [ObservableProperty] public partial string SelectedStatus { get; set; } = "All statuses";
+    [ObservableProperty] public partial string SelectedStatus { get; set; } = "All Statuses";
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
     partial void OnSelectedStatusChanged(string value) => ApplyFilter();
 
@@ -393,7 +444,7 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
     [NotifyPropertyChangedFor(nameof(FormTitle))]
     public partial AdminCategory? Editing { get; set; }
 
-    public string FormTitle => Editing is null ? "Add category" : $"Edit {Editing.Name}";
+    public string FormTitle => Editing is null ? "Add Category" : $"Edit {Editing.Name}";
 
     /// <summary>True while the add / edit pop-up is shown over the table.</summary>
     [ObservableProperty] public partial bool IsFormOpen { get; set; }
@@ -403,12 +454,14 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
     [ObservableProperty] public partial string? IconName { get; set; }
     [ObservableProperty] public partial bool IsRefreshing { get; set; }
 
+    /// <summary>Shows a message under each field that needs one; returns the first, or null when the form is valid.</summary>
     public string? Validate()
     {
-        if (Name.Trim().Length is < 2 or > 100) return "Name must be 2 to 100 characters.";
-        if (Description?.Trim().Length > 500) return "Description can't be longer than 500 characters.";
-        if (IconName?.Trim().Length > 50) return "Icon name can't be longer than 50 characters.";
-        return null;
+        Errors.Set(nameof(Name), string.IsNullOrWhiteSpace(Name) ? "Name is required."
+            : Name.Trim().Length is < 2 or > 100 ? "Enter 2 to 100 characters." : null);
+        Errors.Set(nameof(IconName), IconName?.Trim().Length > 50 ? "Use no more than 50 characters." : null);
+        Errors.Set(nameof(Description), Description?.Trim().Length > 500 ? "Use no more than 500 characters." : null);
+        return Errors.First;
     }
 
     [RelayCommand]
@@ -444,6 +497,7 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
         Description = category?.Description;
         IconName = category?.IconName;
         ErrorMessage = null;
+        Errors.ClearAll();
     }
 
     [RelayCommand]
@@ -452,8 +506,8 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
     [RelayCommand]
     private async Task SaveAsync()
     {
-        ErrorMessage = Validate();
-        if (HasError) return;
+        ErrorMessage = null;
+        if (Validate() is not null) return;
 
         var request = new SaveCategoryRequest(Name.Trim(), Blank(Description), Blank(IconName));
         var editing = Editing;
@@ -477,9 +531,9 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
         if (category is null) return;
         var isActivating = !category.IsActive;
         var confirmed = isActivating
-            ? await dialogs.ConfirmAsync("Activate category",
+            ? await dialogs.ConfirmAsync("Activate Category",
                 $"Make {category.Name} available for new events?", "Activate", "Cancel")
-            : await dialogs.ConfirmAsync("Deactivate category",
+            : await dialogs.ConfirmAsync("Deactivate Category",
                 $"{category.Name} will be hidden from new events. Existing events keep it.",
                 "Deactivate", "Cancel");
         if (!confirmed)
@@ -507,14 +561,12 @@ public partial class AdminCategoriesViewModel(IAdminService admin, IDialogServic
 
     private void ApplyFilter()
     {
-        IEnumerable<AdminCategory> matches = _all;
-        var text = SearchText?.Trim();
-        if (!string.IsNullOrEmpty(text))
-            matches = matches.Where(c => c.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                                         (c.Description?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false));
+        var terms = GlobalSearch.Terms(SearchText);
+        IEnumerable<AdminCategory> matches = _all.Where(c => GlobalSearch.Matches(terms,
+            c.Name, c.Description, c.IconName, GlobalSearch.Number(c.EventCount), GlobalSearch.Active(c.IsActive)));
         if (SelectedStatus == "Active") matches = matches.Where(c => c.IsActive);
         if (SelectedStatus == "Inactive") matches = matches.Where(c => !c.IsActive);
-        _filtered = matches.ToList();
+        _filtered = Sort.Apply(matches, SortColumns).ToList();
         _currentPage = 1;
         ShowPage();
     }
@@ -541,6 +593,18 @@ public partial class AdminLocationsViewModel(IAdminService admin, IDialogService
     private const int PageSize = 7;
     private IReadOnlyList<AdminLocation> _all = [];
     private IReadOnlyList<AdminLocation> _filtered = [];
+
+    /// <summary>Double-click a column header to sort; see Controls/SortHeader.</summary>
+    public TableSort Sort => field ??= new(ApplyFilter);
+
+    private static readonly Dictionary<string, Func<AdminLocation, object?>> SortColumns = new()
+    {
+        ["Venue"] = l => l.VenueName,
+        ["City"] = l => l.City,
+        ["State"] = l => l.State,
+        ["Events"] = l => l.EventCount,
+        ["Status"] = l => GlobalSearch.Active(l.IsActive),
+    };
     private int _currentPage = 1;
     public ObservableCollection<AdminLocation> Locations { get; } = [];
     public string ResultsSummary => _filtered.Count == 1 ? "1 venue" : $"{_filtered.Count} venues";
@@ -549,10 +613,10 @@ public partial class AdminLocationsViewModel(IAdminService admin, IDialogService
     public string PageLabel => $"Page {_currentPage} of {TotalPages}";
     public bool CanGoPrevious => _currentPage > 1;
     public bool CanGoNext => _currentPage < TotalPages;
-    public IReadOnlyList<string> StatusOptions { get; } = ["All statuses", "Active", "Inactive"];
+    public IReadOnlyList<string> StatusOptions { get; } = ["All Statuses", "Active", "Inactive"];
 
     [ObservableProperty] public partial string? SearchText { get; set; }
-    [ObservableProperty] public partial string SelectedStatus { get; set; } = "All statuses";
+    [ObservableProperty] public partial string SelectedStatus { get; set; } = "All Statuses";
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
     partial void OnSelectedStatusChanged(string value) => ApplyFilter();
 
@@ -570,7 +634,7 @@ public partial class AdminLocationsViewModel(IAdminService admin, IDialogService
     [NotifyPropertyChangedFor(nameof(FormTitle))]
     public partial AdminLocation? Editing { get; set; }
 
-    public string FormTitle => Editing is null ? "Add venue" : $"Edit {Editing.VenueName}";
+    public string FormTitle => Editing is null ? "Add Venue" : $"Edit {Editing.VenueName}";
 
     /// <summary>True while the add / edit pop-up is shown over the table.</summary>
     [ObservableProperty] public partial bool IsFormOpen { get; set; }
@@ -581,13 +645,18 @@ public partial class AdminLocationsViewModel(IAdminService admin, IDialogService
     [ObservableProperty] public partial string? State { get; set; }
     [ObservableProperty] public partial bool IsRefreshing { get; set; }
 
+    /// <summary>Shows a message under each field that needs one (in the form's order); returns the first, or null when the form is valid.</summary>
     public string? Validate()
     {
-        if (City.Trim().Length is < 2 or > 100) return "City must be 2 to 100 characters.";
-        if (VenueName.Trim().Length is < 2 or > 150) return "Venue name must be 2 to 150 characters.";
-        if (Address.Trim().Length is < 2 or > 300) return "Address must be 2 to 300 characters.";
-        if (State?.Trim().Length > 100) return "State can't be longer than 100 characters.";
-        return null;
+        Errors.Set(nameof(VenueName), Required(VenueName, "Venue name", 150));
+        Errors.Set(nameof(City), Required(City, "City", 100));
+        Errors.Set(nameof(Address), Required(Address, "Address", 300));
+        Errors.Set(nameof(State), State?.Trim().Length > 100 ? "Use no more than 100 characters." : null);
+        return Errors.First;
+
+        static string? Required(string value, string name, int max) =>
+            string.IsNullOrWhiteSpace(value) ? $"{name} is required."
+            : value.Trim().Length < 2 || value.Trim().Length > max ? $"Enter 2 to {max} characters." : null;
     }
 
     [RelayCommand]
@@ -624,6 +693,7 @@ public partial class AdminLocationsViewModel(IAdminService admin, IDialogService
         Address = location?.Address ?? string.Empty;
         State = location?.State;
         ErrorMessage = null;
+        Errors.ClearAll();
     }
 
     [RelayCommand]
@@ -632,8 +702,8 @@ public partial class AdminLocationsViewModel(IAdminService admin, IDialogService
     [RelayCommand]
     private async Task SaveAsync()
     {
-        ErrorMessage = Validate();
-        if (HasError) return;
+        ErrorMessage = null;
+        if (Validate() is not null) return;
 
         var request = new SaveLocationRequest(City.Trim(), VenueName.Trim(), Address.Trim(),
             string.IsNullOrWhiteSpace(State) ? null : State.Trim());
@@ -658,9 +728,9 @@ public partial class AdminLocationsViewModel(IAdminService admin, IDialogService
         if (location is null) return;
         var isActivating = !location.IsActive;
         var confirmed = isActivating
-            ? await dialogs.ConfirmAsync("Activate venue",
+            ? await dialogs.ConfirmAsync("Activate Venue",
                 $"Make {location.VenueName} available for new events?", "Activate", "Cancel")
-            : await dialogs.ConfirmAsync("Deactivate venue",
+            : await dialogs.ConfirmAsync("Deactivate Venue",
                 $"{location.VenueName} will be hidden from new events. Existing events keep it.",
                 "Deactivate", "Cancel");
         if (!confirmed)
@@ -688,15 +758,12 @@ public partial class AdminLocationsViewModel(IAdminService admin, IDialogService
 
     private void ApplyFilter()
     {
-        IEnumerable<AdminLocation> matches = _all;
-        var text = SearchText?.Trim();
-        if (!string.IsNullOrEmpty(text))
-            matches = matches.Where(l => l.VenueName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                                         l.City.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                                         (l.State?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false));
+        var terms = GlobalSearch.Terms(SearchText);
+        IEnumerable<AdminLocation> matches = _all.Where(l => GlobalSearch.Matches(terms,
+            l.VenueName, l.City, l.State, l.Address, GlobalSearch.Number(l.EventCount), GlobalSearch.Active(l.IsActive)));
         if (SelectedStatus == "Active") matches = matches.Where(l => l.IsActive);
         if (SelectedStatus == "Inactive") matches = matches.Where(l => !l.IsActive);
-        _filtered = matches.OrderBy(l => l.City).ThenBy(l => l.VenueName).ToList();
+        _filtered = Sort.Apply(matches.OrderBy(l => l.City).ThenBy(l => l.VenueName), SortColumns).ToList();
         _currentPage = 1;
         ShowPage();
     }
@@ -721,9 +788,16 @@ public partial class AdminEventsViewModel(IAdminService admin, INavigationServic
     public const int PageSize = 7;
     private int _page;
     private bool _suppressStatusReload;
+    private readonly Debouncer _searchDebounce = new(Debouncer.SearchDelay);
+
+    /// <summary>
+    /// Double-click a column header to sort; see Controls/SortHeader. Sorted by the API, so the order
+    /// holds across every page, not just the rows on screen.
+    /// </summary>
+    public TableSort Sort => field ??= new(() => _ = RunBusyAsync(() => LoadPageAsync(1)));
 
     public ObservableCollection<EventSummary> Events { get; } = [];
-    public ObservableCollection<AdminVenueFilterOption> VenueOptions { get; } = [new(null, "All venues")];
+    public ObservableCollection<AdminVenueFilterOption> VenueOptions { get; } = [new(null, "All Venues")];
     public int TotalCount { get; private set; }
     public int CurrentPage => _page;
     public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
@@ -731,14 +805,14 @@ public partial class AdminEventsViewModel(IAdminService admin, INavigationServic
     public bool CanGoPrevious => _page > 1;
     public bool CanGoNext => _page < TotalPages;
     public string ResultsSummary => HasError && LastUpdatedAt is null
-        ? "Events unavailable"
+        ? "Events Unavailable"
         : TotalCount == Events.Count ? Helpers.Plural.Of(TotalCount, "event") : $"Showing {Events.Count} of {TotalCount} events";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FilterToggleLabel))]
     public partial bool IsFilterPanelVisible { get; set; }
 
-    public string FilterToggleLabel => IsFilterPanelVisible ? "Hide filters" : "More filters";
+    public string FilterToggleLabel => IsFilterPanelVisible ? "Hide Filters" : "More Filters";
 
     [ObservableProperty] public partial AdminVenueFilterOption? SelectedVenue { get; set; }
     [ObservableProperty] public partial bool UseStartDate { get; set; }
@@ -748,9 +822,9 @@ public partial class AdminEventsViewModel(IAdminService admin, INavigationServic
     [ObservableProperty] public partial string? MinSeatsText { get; set; }
     [ObservableProperty] public partial string? MaxSeatsText { get; set; }
 
-    private const string AllStatuses = "All statuses";
+    private const string AllStatuses = "All Statuses";
 
-    /// <summary>"All statuses" plus each status.</summary>
+    /// <summary>"All Statuses" plus each status.</summary>
     public IReadOnlyList<string> StatusOptions { get; } = [AllStatuses, .. Enum.GetNames<EventStatus>()];
 
     [ObservableProperty] public partial string? SearchText { get; set; }
@@ -766,6 +840,13 @@ public partial class AdminEventsViewModel(IAdminService admin, INavigationServic
             LoadCommand.Execute(null);
     }
 
+    /// <summary>Search as you type: runs once typing pauses.</summary>
+    partial void OnSearchTextChanged(string? value)
+    {
+        if (!_suppressStatusReload)
+            _searchDebounce.Run(() => RunBusyAsync(() => LoadPageAsync(1)), () => IsBusy);
+    }
+
     [RelayCommand]
     private async Task LoadAsync()
     {
@@ -773,10 +854,9 @@ public partial class AdminEventsViewModel(IAdminService admin, INavigationServic
         await RunBusyAsync(async () =>
         {
             var locations = await admin.GetLocationsAsync();
-            VenueOptions.Clear();
-            VenueOptions.Add(new AdminVenueFilterOption(null, "All venues"));
-            foreach (var location in locations.OrderBy(x => x.City).ThenBy(x => x.VenueName))
-                VenueOptions.Add(new AdminVenueFilterOption(location.LocationId, location.DisplayName));
+            // Keeps "All Venues" in place, so the picker does not go blank (see ExploreViewModel.ReplaceAfterAny).
+            ExploreViewModel.ReplaceAfterAny(VenueOptions, VenueOptions.FirstOrDefault() ?? new AdminVenueFilterOption(null, "All Venues"),
+                locations.OrderBy(x => x.City).ThenBy(x => x.VenueName).Select(x => new AdminVenueFilterOption(x.LocationId, x.DisplayName)));
             SelectedVenue = VenueOptions[0];
             await LoadPageAsync(1);
         });
@@ -806,10 +886,11 @@ public partial class AdminEventsViewModel(IAdminService admin, INavigationServic
     [RelayCommand]
     private async Task ClearFiltersAsync()
     {
-        SearchText = null;
         _suppressStatusReload = true;
+        SearchText = null;
         SelectedStatus = AllStatuses;
         _suppressStatusReload = false;
+        _searchDebounce.Cancel();
         SelectedVenue = VenueOptions.FirstOrDefault();
         UseStartDate = false;
         UseEndDate = false;
@@ -832,8 +913,8 @@ public partial class AdminEventsViewModel(IAdminService admin, INavigationServic
     {
         if (item is null) return;
 
-        const string view = "View details", edit = "Edit or cancel", attendees = "Attendees and stats";
-        var feature = item.IsFeatured ? "Remove from featured" : "Feature on Home";
+        const string view = "View Details", edit = "Edit or Cancel", attendees = "Attendees and Stats";
+        var feature = item.IsFeatured ? "Remove From Featured" : "Feature on Home";
         // Only published, not-finished events can be featured; un-featuring is always allowed.
         string[] options = (item.Status == EventStatus.Published && !item.IsCompleted) || item.IsFeatured
             ? [view, edit, attendees, feature]
@@ -877,6 +958,8 @@ public partial class AdminEventsViewModel(IAdminService admin, INavigationServic
             MaxSeats = maxSeats,
             Page = page,
             PageSize = PageSize,
+            SortBy = Enum.TryParse<AdminEventSortBy>(Sort.Key, out var sortBy) ? sortBy : null,
+            Descending = Sort.Descending,
         });
         Events.Clear();
         foreach (var e in result.Items) Events.Add(e);

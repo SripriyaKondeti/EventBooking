@@ -22,7 +22,7 @@
             <controls:MenuButton Text="My Details" ImageSource="ic_user.png" Style="{StaticResource MenuRow}" AutomationId="MenuProfile" Clicked="OnProfileClicked" />
             <controls:MenuButton Text="Change Password" ImageSource="ic_lock.png" Style="{StaticResource MenuRow}" AutomationId="MenuChangePassword" Clicked="OnChangePasswordClicked" />
             <BoxView Style="{StaticResource Divider}" Margin="0,6" />
-            <controls:MenuButton Text="Sign out" ImageSource="ic_logout.png" Style="{StaticResource MenuRow}" TextColor="{StaticResource Danger}" AutomationId="SignOut" Clicked="OnSignOutClicked" />
+            <controls:MenuButton Text="Sign Out" ImageSource="ic_logout.png" Style="{StaticResource MenuRow}" TextColor="{StaticResource Danger}" AutomationId="SignOut" Clicked="OnSignOutClicked" />
         </VerticalStackLayout>
     </Border>
 </controls:OverlayPage>

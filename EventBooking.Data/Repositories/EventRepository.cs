@@ -1,4 +1,6 @@
 using EventBooking.Data.Context;
+using System.Text.RegularExpressions;
+using EventBooking.Models.DTOs.Admin;
 using EventBooking.Models.DTOs.Events;
 using EventBooking.Models.Entities;
 using EventBooking.Models.Enums;
@@ -6,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EventBooking.Data.Repositories;
 
-public sealed class EventRepository(AppDbContext context) : IEventRepository
+public sealed partial class EventRepository(AppDbContext context) : IEventRepository
 {
     public async Task<(IReadOnlyList<Event> Items, int TotalCount)> SearchAsync(
         EventQueryParameters query, DateTime utcNow, CancellationToken ct = default)
@@ -15,11 +17,7 @@ public sealed class EventRepository(AppDbContext context) : IEventRepository
             .AsNoTracking()
             .Where(e => e.Status == EventStatus.Published && e.EndDateTime > utcNow);
 
-        if (!string.IsNullOrWhiteSpace(query.Keyword))
-        {
-            var keyword = query.Keyword.Trim();
-            events = events.Where(e => e.Title.Contains(keyword));
-        }
+        events = WhereKeyword(events, query.Keyword);
 
         if (query.CategoryId is int categoryId)
             events = events.Where(e => e.CategoryId == categoryId);
@@ -59,15 +57,12 @@ public sealed class EventRepository(AppDbContext context) : IEventRepository
 
     public async Task<(IReadOnlyList<Event> Items, int TotalCount)> SearchAllAsync(
         string? keyword, EventStatus? status, int? locationId, DateTime? startDateFrom, DateTime? startDateTo,
-        int? minSeats, int? maxSeats, int skip, int take, CancellationToken ct = default)
+        int? minSeats, int? maxSeats, int skip, int take,
+        AdminEventSortBy sortBy = AdminEventSortBy.Date, bool descending = true, CancellationToken ct = default)
     {
         var events = context.Events.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(keyword))
-        {
-            var trimmed = keyword.Trim();
-            events = events.Where(e => e.Title.Contains(trimmed));
-        }
+        events = WhereKeyword(events, keyword);
 
         if (status is EventStatus s)
             events = events.Where(e => e.Status == s);
@@ -84,17 +79,89 @@ public sealed class EventRepository(AppDbContext context) : IEventRepository
             events = events.Where(e => e.Capacity <= maximum);
 
         var totalCount = await events.CountAsync(ct);
-        var items = await events
+        var items = await SortForAdmin(events, sortBy, descending)
             .Include(e => e.Category)
             .Include(e => e.Location)
-            .OrderByDescending(e => e.StartDateTime)
-            .ThenByDescending(e => e.EventId)
             .Skip(skip)
             .Take(take)
             .ToListAsync(ct);
 
         return (items, totalCount);
     }
+
+    /// <summary>
+    /// Global search: the keyword is split into words, and an event matches when every word appears in
+    /// its title, description, category, venue, city, state, address or organizer name.
+    /// </summary>
+    private static IQueryable<Event> WhereKeyword(IQueryable<Event> events, string? keyword)
+    {
+        foreach (var term in KeywordTerms(keyword))
+        {
+            // Words that name a property rather than text: "free", "featured", or a status like "draft".
+            var isFree = term.Equals("free", StringComparison.OrdinalIgnoreCase);
+            var isFeatured = term.Equals("featured", StringComparison.OrdinalIgnoreCase);
+            var isStatus = Enum.TryParse<EventStatus>(term, ignoreCase: true, out var status) && !int.TryParse(term, out _);
+
+            // Apostrophes are ignored on both sides, so "new years" finds "New Year's".
+            events = events.Where(e =>
+                e.Title.Replace("'", "").Replace("\u2019", "").Contains(term) ||
+                e.Description.Replace("'", "").Replace("\u2019", "").Contains(term) ||
+                e.Category.Name.Replace("'", "").Contains(term) ||
+                e.Location.VenueName.Replace("'", "").Contains(term) ||
+                e.Location.City.Contains(term) ||
+                (e.Location.State != null && e.Location.State.Contains(term)) ||
+                e.Location.Address.Contains(term) ||
+                e.Organizer.FullName.Replace("'", "").Contains(term) ||
+                e.Fee.ToString().Contains(term) ||
+                (isFree && e.Fee == 0) ||
+                (isFeatured && e.IsFeatured) ||
+                (isStatus && e.Status == status));
+        }
+
+        return events;
+    }
+
+    /// <summary>
+    /// The words of a keyword: apostrophes dropped, thousands separators in numbers dropped ("1,499" → "1499"),
+    /// then split on spaces and punctuation ("street-food" → "street", "food").
+    /// </summary>
+    internal static IEnumerable<string> KeywordTerms(string? keyword)
+    {
+        if (string.IsNullOrWhiteSpace(keyword))
+            return [];
+
+        var text = keyword.Replace("'", "").Replace("\u2019", "");
+        text = DigitGroupSeparator().Replace(text, "");
+        return NonWordCharacters().Split(text)
+            .Where(t => t.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(MaxKeywordTerms);
+    }
+
+    [GeneratedRegex(@"(?<=\d),(?=\d)")]
+    private static partial Regex DigitGroupSeparator();
+
+    [GeneratedRegex(@"[^\p{L}\p{N}]+")]
+    private static partial Regex NonWordCharacters();
+
+    /// <summary>Sorting for the admin table; ties fall back to the event id so paging stays stable.</summary>
+    private static IQueryable<Event> SortForAdmin(IQueryable<Event> events, AdminEventSortBy sortBy, bool descending)
+    {
+        var sorted = sortBy switch
+        {
+            AdminEventSortBy.Title => descending ? events.OrderByDescending(e => e.Title) : events.OrderBy(e => e.Title),
+            AdminEventSortBy.Venue => descending
+                ? events.OrderByDescending(e => e.Location.VenueName).ThenByDescending(e => e.Location.City)
+                : events.OrderBy(e => e.Location.VenueName).ThenBy(e => e.Location.City),
+            AdminEventSortBy.Booked => descending ? events.OrderByDescending(e => e.BookedSeats) : events.OrderBy(e => e.BookedSeats),
+            AdminEventSortBy.Status => descending ? events.OrderByDescending(e => e.Status) : events.OrderBy(e => e.Status),
+            _ => descending ? events.OrderByDescending(e => e.StartDateTime) : events.OrderBy(e => e.StartDateTime),
+        };
+        return descending ? sorted.ThenByDescending(e => e.EventId) : sorted.ThenBy(e => e.EventId);
+    }
+
+    /// <summary>Caps the words of one search so a long keyword can't build a very large query.</summary>
+    private const int MaxKeywordTerms = 8;
 
     public Task<Event?> GetDetailsAsync(int eventId, CancellationToken ct = default) =>
         context.Events

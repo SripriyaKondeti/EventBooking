@@ -13,13 +13,13 @@
     </ContentPage.ToolbarItems>
     <controls:CenteredGrid RowDefinitions="Auto,Auto,*" Padding="28,20,28,20" RowSpacing="0" ColumnWidth="1800" Style="{StaticResource PageGrid}">
         <Grid ColumnDefinitions="*,170,170,54" ColumnSpacing="10" HeightRequest="56">
-            <SearchBar Text="{Binding SearchText}" Placeholder="Search by name or email" HeightRequest="56" VerticalOptions="Center" />
+            <SearchBar Text="{Binding SearchText}" Placeholder="Search Users" HeightRequest="56" VerticalOptions="Center" />
             <Picker Grid.Column="1" ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding SelectedRole}"
-                    HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter users by role" />
+                    HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter Users by Role" />
             <Picker Grid.Column="2" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
-                    HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter users by status" />
-            <Button Grid.Column="3" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
-                    HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh users" />
+                    HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter Users by Status" />
+            <Button ToolTipProperties.Text="Refresh" Grid.Column="3" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
+                    HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh Users" />
         </Grid>
         <controls:StatusBanner Grid.Row="1" Margin="0,12,0,0" RetryCommand="{Binding LoadCommand}" />
 
@@ -33,11 +33,11 @@
                            HorizontalTextAlignment="End" IsVisible="{Binding LastUpdatedAt, Converter={StaticResource HasValue}}" />
                 </Grid>
                 <Grid Grid.Row="1" Style="{StaticResource TableHead}" ColumnDefinitions="{OnIdiom Phone='*,0,0,90,0,170', Default='2*,2*,*,110,90,215'}">
-                    <Label Text="Name" Style="{StaticResource TableHeadText}" />
-                    <Label Grid.Column="1" Text="Email" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
-                    <Label Grid.Column="2" Text="Last sign-in" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
-                    <Label Grid.Column="3" Text="Role" Style="{StaticResource TableHeadText}" />
-                    <Label Grid.Column="4" Text="Status" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <controls:SortHeader Title="Name" SortKey="Name" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
+                    <controls:SortHeader Grid.Column="1" Title="Email" SortKey="Email" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <controls:SortHeader Grid.Column="2" Title="Last Sign-In" SortKey="LastSignIn" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <controls:SortHeader Grid.Column="3" Title="Role" SortKey="Role" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
+                    <controls:SortHeader Grid.Column="4" Title="Status" SortKey="Status" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
                     <Label Grid.Column="5" Text="Actions" Style="{StaticResource TableHeadText}" HorizontalTextAlignment="End" />
                 </Grid>
                 <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
@@ -73,14 +73,14 @@
                                         </Border>
                                         <HorizontalStackLayout Grid.Column="5" Spacing="6" HorizontalOptions="End" VerticalOptions="Center" IsVisible="{Binding IsMe, Converter={StaticResource Not}}">
                                             <Button Text="{Binding IsActive, Converter={StaticResource BoolText}, ConverterParameter='Deactivate|Activate'}"
-                                                    Style="{StaticResource TableButton}" MinimumWidthRequest="82" FontSize="11"
+                                                    Style="{StaticResource TableButton}" MinimumWidthRequest="82"
                                                     Command="{Binding ToggleActiveCommand, Source={RelativeSource AncestorType={x:Type vm:AdminUsersViewModel}}, x:DataType=vm:AdminUsersViewModel}"
-                                                    CommandParameter="{Binding .}" SemanticProperties.Description="Change account status" />
-                                            <Button Text="Change role" Style="{StaticResource TableButton}" MinimumWidthRequest="88" FontSize="11"
+                                                    CommandParameter="{Binding .}" SemanticProperties.Description="Change Account Status" />
+                                            <Button Text="Change Role" Style="{StaticResource TableButton}" MinimumWidthRequest="88"
                                                     Command="{Binding ManageCommand, Source={RelativeSource AncestorType={x:Type vm:AdminUsersViewModel}}, x:DataType=vm:AdminUsersViewModel}"
-                                                    CommandParameter="{Binding .}" SemanticProperties.Description="Change user role" />
+                                                    CommandParameter="{Binding .}" SemanticProperties.Description="Change User Role" />
                                         </HorizontalStackLayout>
-                                        <Label Grid.Column="5" Text="Your account" Style="{StaticResource TableCellMuted}" HorizontalTextAlignment="End" IsVisible="{Binding IsMe}" />
+                                        <Label Grid.Column="5" Text="Your Account" Style="{StaticResource TableCellMuted}" HorizontalTextAlignment="End" IsVisible="{Binding IsMe}" />
                                     </Grid>
                                     <BoxView Style="{StaticResource TableDivider}" />
                                 </VerticalStackLayout>
@@ -90,10 +90,10 @@
                 </RefreshView>
                 <Grid Grid.Row="3" Padding="14,8" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                     <Label Text="{Binding PageLabel}" Style="{StaticResource TableCellMuted}" VerticalOptions="Center" />
-                    <Button Grid.Column="1" Text="‹" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
-                            Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous page" />
-                    <Button Grid.Column="2" Text="›" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
-                            Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next page" />
+                    <Button Grid.Column="1" Text="‹" Style="{StaticResource PagerButton}"
+                            Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous Page" />
+                    <Button Grid.Column="2" Text="›" Style="{StaticResource PagerButton}"
+                            Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next Page" />
                 </Grid>
             </Grid>
         </Border>

@@ -7,9 +7,9 @@
              x:DataType="vm:Pager">
     <Grid Padding="14,8" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
         <Label Text="{Binding PageLabel}" Style="{StaticResource TableCellMuted}" VerticalOptions="Center" />
-        <Button Grid.Column="1" Text="‹" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
-                Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous page" />
-        <Button Grid.Column="2" Text="›" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
-                Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next page" />
+        <Button Grid.Column="1" Text="‹" Style="{StaticResource PagerButton}"
+                Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous Page" />
+        <Button Grid.Column="2" Text="›" Style="{StaticResource PagerButton}"
+                Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next Page" />
     </Grid>
 </ContentView>

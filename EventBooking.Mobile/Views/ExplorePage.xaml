@@ -19,7 +19,7 @@
                 <Grid ColumnDefinitions="{OnIdiom Phone='*,*,*', Default='2.5*,1.25*,1.05*,1.2*,Auto,Auto,Auto'}"
                       RowDefinitions="{OnIdiom Phone='Auto,Auto,Auto', Default='Auto'}" ColumnSpacing="8" RowSpacing="6">
                     <SearchBar Grid.ColumnSpan="{OnIdiom Phone=3, Default=1}" Text="{Binding SearchText}"
-                               Placeholder="Search events by name or keyword" SearchCommand="{Binding SearchCommand}"
+                               Placeholder="Search Events" SearchCommand="{Binding SearchCommand}"
                                HeightRequest="44" VerticalOptions="End" />
                     <VerticalStackLayout Grid.Row="{OnIdiom Phone=1, Default=0}" Grid.Column="{OnIdiom Phone=0, Default=1}" Spacing="4" VerticalOptions="End">
                         <Label Text="Category" Style="{StaticResource FieldLabel}" FontSize="11" Margin="0" />
@@ -65,14 +65,14 @@
                                     SelectedItem="{Binding SelectedVenue}" FontSize="13" />
                         </VerticalStackLayout>
                         <VerticalStackLayout Grid.Column="1" Spacing="0">
-                            <Label Text="Sort by" Style="{StaticResource FieldLabel}" FontSize="11" />
+                            <Label Text="Sort By" Style="{StaticResource FieldLabel}" FontSize="11" />
                             <Picker x:DataType="{x:Null}" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SortBy}"
                                     ItemDisplayBinding="{Binding ., Converter={StaticResource EnumText}}" FontSize="13" />
                         </VerticalStackLayout>
                     </Grid>
                     <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
                         <Switch IsToggled="{Binding FreeOnly}" />
-                        <Label Text="Free events only" VerticalOptions="Center" />
+                        <Label Text="Free Events Only" VerticalOptions="Center" />
                     </HorizontalStackLayout>
                 </VerticalStackLayout>
             </VerticalStackLayout>
@@ -98,17 +98,17 @@
                         <VerticalStackLayout Padding="24,48" Spacing="8" IsVisible="{Binding IsEmpty}">
                             <Label Text="No events match your search." HorizontalTextAlignment="Center" FontFamily="OpenSansSemibold" />
                             <Label Text="Try another keyword, date or city, or clear the filters." Style="{StaticResource Muted}" HorizontalTextAlignment="Center" />
-                            <Button Text="Clear filters" Style="{StaticResource OutlineButton}" Command="{Binding ClearFiltersCommand}" HorizontalOptions="Center" Margin="0,6,0,0" />
+                            <Button Text="Clear Filters" Style="{StaticResource OutlineButton}" Command="{Binding ClearFiltersCommand}" HorizontalOptions="Center" Margin="0,6,0,0" />
                         </VerticalStackLayout>
                     </VerticalStackLayout>
                 </ScrollView>
             </RefreshView>
             <Grid Grid.Row="1" Padding="0,4" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-                <Button Grid.Column="1" Text="‹" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
-                        Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous page" />
+                <Button Grid.Column="1" Text="‹" Style="{StaticResource PagerButton}"
+                        Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoPrevious}" SemanticProperties.Description="Previous Page" />
                 <Label Grid.Column="2" Text="{Binding PageLabel}" Style="{StaticResource Muted}" VerticalOptions="Center" />
-                <Button Grid.Column="3" Text="›" Style="{StaticResource OutlineButton}" FontSize="20" Padding="12,2"
-                        Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next page" />
+                <Button Grid.Column="3" Text="›" Style="{StaticResource PagerButton}"
+                        Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoNext}" SemanticProperties.Description="Next Page" />
             </Grid>
         </Grid>
     </controls:CenteredGrid>

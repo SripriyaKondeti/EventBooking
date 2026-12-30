@@ -12,14 +12,14 @@
             <Border Style="{StaticResource Card}" Padding="22">
                 <VerticalStackLayout Spacing="4">
                     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-                        <Label Text="Create your account" Style="{StaticResource PageTitle}" FontSize="24" VerticalOptions="Center" />
+                        <Label Text="Create Your Account" Style="{StaticResource PageTitle}" FontSize="24" VerticalOptions="Center" />
                         <Border Grid.Column="1" WidthRequest="36" HeightRequest="36" Padding="6"
                                 StrokeThickness="0" StrokeShape="RoundRectangle 10"
-                                BackgroundColor="{StaticResource PrimarySoft}" VerticalOptions="Center">
-                            <Image Source="logo.png" Aspect="AspectFit" SemanticProperties.Description="EventNest logo" />
+                                BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#252B55}" VerticalOptions="Center">
+                            <Image Source="logo.png" Aspect="AspectFit" SemanticProperties.Description="EventNest Logo" />
                         </Border>
                     </Grid>
-                    <Label Text="Full name *" Style="{StaticResource FieldLabel}" Margin="0" />
+                    <Label Text="Full Name *" Style="{StaticResource FieldLabel}" Margin="0" />
                     <Entry Text="{Binding FullName}" Placeholder="Priya Sharma" MaxLength="100" />
                     <Label Text="{Binding FullNameError}" IsVisible="{Binding FullNameError, Converter={StaticResource HasValue}}"
                            TextColor="{StaticResource Danger}" FontSize="12" Margin="0,-4,0,0" />
@@ -30,17 +30,17 @@
                     <Label Text="{Binding EmailError}" IsVisible="{Binding EmailError, Converter={StaticResource HasValue}}"
                            TextColor="{StaticResource Danger}" FontSize="12" Margin="0,-4,0,0" />
 
-                    <Label Text="Phone (optional)" Style="{StaticResource FieldLabel}" />
+                    <Label Text="Phone (Optional)" Style="{StaticResource FieldLabel}" />
                     <Entry Text="{Binding PhoneNumber}" Keyboard="Telephone" Placeholder="+91 98765 43210" MaxLength="20" />
                     <Label Text="{Binding PhoneNumberError}" IsVisible="{Binding PhoneNumberError, Converter={StaticResource HasValue}}"
                            TextColor="{StaticResource Danger}" FontSize="12" Margin="0,-4,0,0" />
 
                     <Label Text="Password *" Style="{StaticResource FieldLabel}" />
-                    <Entry Text="{Binding Password}" IsPassword="True" MaxLength="100" Placeholder="8+ characters" />
+                    <Entry Text="{Binding Password}" IsPassword="True" MaxLength="100" Placeholder="8+ Characters" />
                     <Label Text="{Binding PasswordError}" IsVisible="{Binding PasswordError, Converter={StaticResource HasValue}}"
                            TextColor="{StaticResource Danger}" FontSize="12" Margin="0,-4,0,0" />
 
-                    <Label Text="Confirm password *" Style="{StaticResource FieldLabel}" />
+                    <Label Text="Confirm Password *" Style="{StaticResource FieldLabel}" />
                     <Entry Text="{Binding ConfirmPassword}" IsPassword="True" MaxLength="100"
                            ReturnType="Go" ReturnCommand="{Binding RegisterCommand}" />
                     <Label Text="{Binding ConfirmPasswordError}" IsVisible="{Binding ConfirmPasswordError, Converter={StaticResource HasValue}}"
@@ -48,10 +48,10 @@
 
                     <controls:StatusBanner />
 
-                    <Button Text="Create account" Command="{Binding RegisterCommand}" IsEnabled="{Binding IsNotBusy}" HeightRequest="48" Margin="0,6,0,0" />
+                    <Button Text="Create Account" Command="{Binding RegisterCommand}" IsEnabled="{Binding IsNotBusy}" HeightRequest="48" Margin="0,6,0,0" />
                     <HorizontalStackLayout HorizontalOptions="Center" Spacing="2">
-                        <Label Text="Already have an account?" Style="{StaticResource Muted}" VerticalOptions="Center" />
-                        <Button Text="Sign in" Style="{StaticResource TextButton}" Command="{Binding GoToLoginCommand}" />
+                        <Label Text="Already Have an Account?" Style="{StaticResource Muted}" VerticalOptions="Center" />
+                        <Button Text="Sign In" Style="{StaticResource TextButton}" Command="{Binding GoToLoginCommand}" />
                     </HorizontalStackLayout>
                 </VerticalStackLayout>
             </Border>

@@ -62,7 +62,17 @@ public record SetActiveRequest
     public bool? IsActive { get; init; }
 }
 
-/// Query string for GET /admin/events: every event, any status, newest start first.
+/// Column the admin events table is sorted by.
+public enum AdminEventSortBy
+{
+    Date,
+    Title,
+    Venue,
+    Booked,
+    Status
+}
+
+/// Query string for GET /admin/events: every event, any status. Newest start first unless SortBy is given.
 public class AdminEventQueryParameters : IValidatableObject
 {
     [StringLength(100)]
@@ -87,6 +97,11 @@ public class AdminEventQueryParameters : IValidatableObject
 
     [Range(1, 50)]
     public int PageSize { get; set; } = 20;
+
+    public AdminEventSortBy SortBy { get; set; } = AdminEventSortBy.Date;
+
+    /// <summary>Defaults to true, so the default order stays newest start first.</summary>
+    public bool Descending { get; set; } = true;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

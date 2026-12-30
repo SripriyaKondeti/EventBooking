@@ -1,5 +1,5 @@
-<?xml version="1.0" encoding="utf-8" ?>
-<!-- Sidebar shared by the admin, organizer and user homes. On phones: three buttons with the links below. -->
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<!-- Sidebar shared by the admin, organizer and user homes, and on desktop the pages they open (Controls/SidebarHost). On phones: three buttons with the links below. -->
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:EventBooking.Mobile.ViewModels"
@@ -9,62 +9,65 @@
         <DataTemplate x:Key="LinkTemplate" x:DataType="vm:ManagementLink">
             <Border Style="{StaticResource NavRow}" SemanticProperties.Description="{Binding Title}">
                 <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenCommand}" /></Border.GestureRecognizers>
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Padding="12,0" MinimumHeightRequest="32">
-                    <Image Source="{Binding Icon}" WidthRequest="15" HeightRequest="15" VerticalOptions="Center" />
-                    <Label Grid.Column="1" Text="{Binding Title}" Style="{StaticResource RowTitle}" FontFamily="OpenSansRegular" FontSize="13" />
+                <Grid Padding="12,0" MinimumHeightRequest="32">
+                    <Label Text="{Binding Title}" Style="{StaticResource RowTitle}" FontFamily="OpenSansRegular" FontSize="13" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="SideLinkTemplate" x:DataType="vm:ManagementLink">
+            <Border Style="{StaticResource SideNavRow}" SemanticProperties.Description="{Binding Title}">
+                <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenCommand}" /></Border.GestureRecognizers>
+                <Grid>
+                    <!-- The page this link opened: highlighted, on its own layer like the rows below -->
+                    <Border StrokeThickness="0" StrokeShape="RoundRectangle 8" BackgroundColor="{StaticResource SidebarRaised}"
+                            InputTransparent="True" IsVisible="{Binding IsCurrent}" />
+                    <Grid Padding="12,0" MinimumHeightRequest="32">
+                        <Label Text="{Binding Title}" Style="{StaticResource SideNavText}" TextColor="{StaticResource SidebarMuted}" FontFamily="OpenSansRegular" FontSize="13">
+                            <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsCurrent}" Value="True"><Setter Property="TextColor" Value="White" /><Setter Property="FontFamily" Value="OpenSansSemibold" /></DataTrigger></Label.Triggers>
+                        </Label>
+                    </Grid>
                 </Grid>
             </Border>
         </DataTemplate>
     </ContentView.Resources>
     <Grid>
-        <Border Style="{StaticResource Card}" Padding="12" IsVisible="{OnIdiom Phone=False, Default=True}">
-            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
-                <!-- Who is signed in (filled in by the code-behind) -->
-                <Border StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12,14">
-                    <Border.Background>
-                        <LinearGradientBrush EndPoint="1,1">
-                            <GradientStop Color="#3D5AFE" Offset="0" />
-                            <GradientStop Color="#6D4AFF" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <Border Style="{StaticResource Avatar}" WidthRequest="40" HeightRequest="40" StrokeShape="RoundRectangle 20" BackgroundColor="White" VerticalOptions="Center">
-                            <Label x:Name="InitialsLabel" Style="{StaticResource AvatarText}" FontSize="15" TextColor="{StaticResource Primary}" />
-                        </Border>
-                        <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
-                            <Label x:Name="NameLabel" FontFamily="OpenSansSemibold" FontSize="15" TextColor="White" LineBreakMode="WordWrap" MaxLines="2" />
-                            <Label x:Name="RoleLabel" FontSize="12" TextColor="#DDE3FF" />
-                        </VerticalStackLayout>
-                    </Grid>
-                </Border>
-
+        <!-- Desktop sidebar. The ☰ next to the page title slides it out and back in; see the code-behind.
+             The content keeps its full width and the border clips it, so nothing reflows while it slides.
+             The 20 right margin is the gap to the page content, and goes away with the sidebar. -->
+        <Border x:Name="Sidebar" Style="{StaticResource Card}" Padding="12" BackgroundColor="{StaticResource SidebarBg}" Stroke="{StaticResource SidebarLine}" StrokeThickness="1.5" WidthRequest="248" Margin="0,0,20,0"
+                HorizontalOptions="Start" IsVisible="{OnIdiom Phone=False, Default=True}">
+            <Grid x:Name="ExpandedContent" RowDefinitions="*,Auto" RowSpacing="12" WidthRequest="224" HorizontalOptions="Start">
                 <!-- Scrolls on its own: with the links open it can be taller than the window. -->
-                <ScrollView Grid.Row="1">
+                <ScrollView>
                     <VerticalStackLayout Spacing="4">
-                        <Label Text="MENU" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" Margin="14,0,0,4" />
-                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="Dashboard">
+                        <Label Text="MENU" Style="{StaticResource Eyebrow}" TextColor="{StaticResource SidebarMuted}" Margin="14,0,0,4" />
+                        <Border Style="{StaticResource SideNavRow}" SemanticProperties.Description="Dashboard">
                             <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ShowDashboardCommand}" /></Border.GestureRecognizers>
                             <Grid>
                                 <!-- Own layer, so the hover state cannot leave the highlight on. -->
-                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#1D2847}"
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{StaticResource SidebarRaised}"
                                         InputTransparent="True" IsVisible="{Binding IsDashboardSelected}" />
-                                <Border WidthRequest="4" HeightRequest="22" StrokeThickness="0" StrokeShape="RoundRectangle 2" BackgroundColor="{StaticResource Primary}"
+                                <Border WidthRequest="4" HeightRequest="22" StrokeThickness="0" StrokeShape="RoundRectangle 2" BackgroundColor="{StaticResource SidebarAccent}"
                                         HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" IsVisible="{Binding IsDashboardSelected}" />
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
-                                    <Image Source="ic_calendar.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
-                                    <Label Grid.Column="1" Text="Dashboard" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2">
-                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsDashboardSelected}" Value="True"><Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=White}" /></DataTrigger></Label.Triggers>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
+                                    <Label Text="Dashboard" Style="{StaticResource SideNavText}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2">
+                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsDashboardSelected}" Value="True"><Setter Property="TextColor" Value="White" /></DataTrigger></Label.Triggers>
                                     </Label>
                                 </Grid>
                             </Grid>
                         </Border>
-                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="{Binding LinksTitle}">
+                        <Border Style="{StaticResource SideNavRow}" SemanticProperties.Description="{Binding LinksTitle}">
                             <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ToggleLinksCommand}" Tapped="OnLinksTapped" /></Border.GestureRecognizers>
                             <Grid>
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
-                                    <Image Source="{Binding LinksIcon}" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
-                                    <Label Grid.Column="1" Text="{Binding LinksTitle}" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2" />
-                                    <Label Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" IsVisible="{Binding HasLinkGroup}">
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{StaticResource SidebarRaised}"
+                                        InputTransparent="True" IsVisible="{Binding IsLinksRowCurrent}" />
+                                <Border WidthRequest="4" HeightRequest="22" StrokeThickness="0" StrokeShape="RoundRectangle 2" BackgroundColor="{StaticResource SidebarAccent}"
+                                        HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" IsVisible="{Binding IsLinksRowCurrent}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
+                                    <Label Text="{Binding LinksTitle}" Style="{StaticResource SideNavText}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2">
+                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsLinksRowCurrent}" Value="True"><Setter Property="TextColor" Value="White" /></DataTrigger></Label.Triggers>
+                                    </Label>
+                                    <Label Grid.Column="1" Style="{StaticResource SideChevron}" FontSize="18" IsVisible="{Binding HasLinkGroup}">
                                         <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsLinksExpanded}" Value="True"><Setter Property="Rotation" Value="90" /></DataTrigger></Label.Triggers>
                                     </Label>
                                 </Grid>
@@ -72,39 +75,52 @@
                         </Border>
                         <!-- The links, joined by a guide line -->
                         <Grid ColumnDefinitions="1,*" ColumnSpacing="8" Margin="22,0,0,4" IsVisible="{Binding IsLinksExpanded}">
-                            <BoxView Color="{AppThemeBinding Light={StaticResource Hairline}, Dark=#253046}" />
+                            <BoxView Color="{StaticResource SidebarLine}" />
                             <VerticalStackLayout Grid.Column="1" Spacing="1"
                                                  BindableLayout.ItemsSource="{Binding Links}"
-                                                 BindableLayout.ItemTemplate="{StaticResource LinkTemplate}" />
+                                                 BindableLayout.ItemTemplate="{StaticResource SideLinkTemplate}" />
                         </Grid>
-                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="{Binding DetailTitle}">
-                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ShowDetailCommand}" /></Border.GestureRecognizers>
+                        <!-- A link with a row of its own (the user's Explore Events) -->
+                        <Border Style="{StaticResource SideNavRow}" IsVisible="{Binding HasStandaloneLink}" SemanticProperties.Description="{Binding StandaloneLink.Title, FallbackValue=''}">
+                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding StandaloneLink.OpenCommand}" /></Border.GestureRecognizers>
                             <Grid>
-                                <!-- Own layer, so the hover state cannot leave the highlight on. -->
-                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#1D2847}"
-                                        InputTransparent="True" IsVisible="{Binding IsDetailSelected}" />
-                                <Border WidthRequest="4" HeightRequest="22" StrokeThickness="0" StrokeShape="RoundRectangle 2" BackgroundColor="{StaticResource Primary}"
-                                        HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" IsVisible="{Binding IsDetailSelected}" />
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
-                                    <Image Source="{Binding DetailIcon}" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
-                                    <Label Grid.Column="1" Text="{Binding DetailTitle}" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2">
-                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsDetailSelected}" Value="True"><Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=White}" /></DataTrigger></Label.Triggers>
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{StaticResource SidebarRaised}"
+                                        InputTransparent="True" IsVisible="{Binding StandaloneLink.IsCurrent, FallbackValue=False}" />
+                                <Border WidthRequest="4" HeightRequest="22" StrokeThickness="0" StrokeShape="RoundRectangle 2" BackgroundColor="{StaticResource SidebarAccent}"
+                                        HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" IsVisible="{Binding StandaloneLink.IsCurrent, FallbackValue=False}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
+                                    <Label Text="{Binding StandaloneLink.Title, FallbackValue=''}" Style="{StaticResource SideNavText}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2">
+                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding StandaloneLink.IsCurrent, FallbackValue=False}" Value="True"><Setter Property="TextColor" Value="White" /></DataTrigger></Label.Triggers>
                                     </Label>
                                 </Grid>
                             </Grid>
                         </Border>
-                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="{Binding ExtraTitle}" IsVisible="{Binding HasExtra}">
+                        <Border Style="{StaticResource SideNavRow}" SemanticProperties.Description="{Binding DetailTitle}">
+                            <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ShowDetailCommand}" /></Border.GestureRecognizers>
+                            <Grid>
+                                <!-- Own layer, so the hover state cannot leave the highlight on. -->
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{StaticResource SidebarRaised}"
+                                        InputTransparent="True" IsVisible="{Binding IsDetailSelected}" />
+                                <Border WidthRequest="4" HeightRequest="22" StrokeThickness="0" StrokeShape="RoundRectangle 2" BackgroundColor="{StaticResource SidebarAccent}"
+                                        HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" IsVisible="{Binding IsDetailSelected}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
+                                    <Label Text="{Binding DetailTitle}" Style="{StaticResource SideNavText}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2">
+                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsDetailSelected}" Value="True"><Setter Property="TextColor" Value="White" /></DataTrigger></Label.Triggers>
+                                    </Label>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SideNavRow}" SemanticProperties.Description="{Binding ExtraTitle}" IsVisible="{Binding HasExtra}">
                             <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ShowExtraCommand}" /></Border.GestureRecognizers>
                             <Grid>
                                 <!-- Own layer, so the hover state cannot leave the highlight on. -->
-                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#1D2847}"
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{StaticResource SidebarRaised}"
                                         InputTransparent="True" IsVisible="{Binding IsExtraSelected}" />
-                                <Border WidthRequest="4" HeightRequest="22" StrokeThickness="0" StrokeShape="RoundRectangle 2" BackgroundColor="{StaticResource Primary}"
+                                <Border WidthRequest="4" HeightRequest="22" StrokeThickness="0" StrokeShape="RoundRectangle 2" BackgroundColor="{StaticResource SidebarAccent}"
                                         HorizontalOptions="Start" VerticalOptions="Center" InputTransparent="True" IsVisible="{Binding IsExtraSelected}" />
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
-                                    <Image Source="{Binding ExtraIcon}" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
-                                    <Label Grid.Column="1" Text="{Binding ExtraTitle}" Style="{StaticResource RowTitle}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2">
-                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsExtraSelected}" Value="True"><Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=White}" /></DataTrigger></Label.Triggers>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="44">
+                                    <Label Text="{Binding ExtraTitle}" Style="{StaticResource SideNavText}" FontSize="14" LineBreakMode="WordWrap" MaxLines="2">
+                                        <Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding IsExtraSelected}" Value="True"><Setter Property="TextColor" Value="White" /></DataTrigger></Label.Triggers>
                                     </Label>
                                 </Grid>
                             </Grid>
@@ -113,36 +129,45 @@
                 </ScrollView>
 
                 <!-- Account: always in view at the bottom; opens in place like the links above -->
-                <VerticalStackLayout x:Name="AccountSection" Grid.Row="2" Spacing="2" x:DataType="vm:AccountMenuViewModel">
-                    <BoxView Style="{StaticResource Divider}" Margin="0,0,0,8" />
-                    <Border Style="{StaticResource NavRow}" SemanticProperties.Description="Account">
+                <VerticalStackLayout x:Name="AccountSection" Grid.Row="1" Spacing="2" x:DataType="vm:AccountMenuViewModel">
+                    <BoxView Style="{StaticResource Divider}" Color="{StaticResource SidebarRaised}" Margin="0,0,0,8" />
+                    <!-- Who is signed in (filled in by the code-behind); opens the account links -->
+                    <Border Style="{StaticResource SideNavRow}" SemanticProperties.Description="Account">
                         <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnAccountTapped" /></Border.GestureRecognizers>
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Padding="9,0,12,0" MinimumHeightRequest="44">
-                            <Image Source="ic_account.png" WidthRequest="28" HeightRequest="28" VerticalOptions="Center" />
-                            <Label Grid.Column="1" Text="Account" Style="{StaticResource RowTitle}" FontSize="14" />
-                            <Label x:Name="AccountChevron" Grid.Column="2" Style="{StaticResource Chevron}" FontSize="18" />
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Padding="8,6,12,6" MinimumHeightRequest="52">
+                            <Border Style="{StaticResource Avatar}" WidthRequest="34" HeightRequest="34" StrokeShape="RoundRectangle 17" BackgroundColor="{StaticResource Primary}" VerticalOptions="Center">
+                                <Label x:Name="InitialsLabel" Style="{StaticResource AvatarText}" FontSize="13" TextColor="White" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
+                                <Label x:Name="NameLabel" Style="{StaticResource SideNavText}" TextColor="White" LineBreakMode="TailTruncation" />
+                                <Label x:Name="RoleLabel" FontSize="12" TextColor="{StaticResource SidebarMuted}" />
+                            </VerticalStackLayout>
+                            <Label x:Name="AccountChevron" Grid.Column="2" Style="{StaticResource SideChevron}" FontSize="18" />
                         </Grid>
                     </Border>
                     <VerticalStackLayout x:Name="AccountLinks" Spacing="2" IsVisible="False">
-                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="My Details">
+                        <Border Style="{StaticResource SideNavRow}" SemanticProperties.Description="My Details">
                             <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ViewDetailsCommand}" /></Border.GestureRecognizers>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="36">
-                                <Image Source="ic_user.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
-                                <Label Grid.Column="1" Text="My Details" Style="{StaticResource RowTitle}" FontSize="14" />
+                            <Grid>
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{StaticResource SidebarRaised}" InputTransparent="True" IsVisible="False" x:Name="DetailsHighlight" />
+                                <Grid Padding="52,0,12,0" MinimumHeightRequest="36">
+                                    <Label x:Name="DetailsText" Text="My Details" Style="{StaticResource SideNavText}" FontSize="14" />
+                                </Grid>
                             </Grid>
                         </Border>
-                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="Change Password">
+                        <Border Style="{StaticResource SideNavRow}" SemanticProperties.Description="Change Password">
                             <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding ChangePasswordCommand}" /></Border.GestureRecognizers>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="36">
-                                <Image Source="ic_lock.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
-                                <Label Grid.Column="1" Text="Change Password" Style="{StaticResource RowTitle}" FontSize="14" />
+                            <Grid>
+                                <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" BackgroundColor="{StaticResource SidebarRaised}" InputTransparent="True" IsVisible="False" x:Name="PasswordHighlight" />
+                                <Grid Padding="52,0,12,0" MinimumHeightRequest="36">
+                                    <Label x:Name="PasswordText" Text="Change Password" Style="{StaticResource SideNavText}" FontSize="14" />
+                                </Grid>
                             </Grid>
                         </Border>
-                        <Border Style="{StaticResource NavRow}" SemanticProperties.Description="Sign out">
+                        <Border Style="{StaticResource SideNavRow}" SemanticProperties.Description="Sign Out">
                             <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding SignOutCommand}" /></Border.GestureRecognizers>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="14,0,12,0" MinimumHeightRequest="36">
-                                <Image Source="ic_logout.png" WidthRequest="18" HeightRequest="18" VerticalOptions="Center" />
-                                <Label Grid.Column="1" Text="Sign out" Style="{StaticResource RowTitle}" FontSize="14" TextColor="{StaticResource Danger}" />
+                            <Grid Padding="52,0,12,0" MinimumHeightRequest="36">
+                                <Label Text="Sign Out" Style="{StaticResource SideNavText}" FontSize="14" TextColor="#F87171" />
                             </Grid>
                         </Border>
                     </VerticalStackLayout>
@@ -152,16 +177,16 @@
         <VerticalStackLayout IsVisible="{OnIdiom Phone=True, Default=False}" Spacing="8">
             <Grid ColumnDefinitions="*,*,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6">
             <Button Grid.Column="0" Text="Dashboard" Style="{StaticResource OutlineButton}" FontSize="12" Padding="6,8" LineBreakMode="TailTruncation" Command="{Binding ShowDashboardCommand}">
-                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsDashboardSelected}" Value="True"><Setter Property="BackgroundColor" Value="{StaticResource PrimarySoft}" /><Setter Property="TextColor" Value="{StaticResource Primary}" /></DataTrigger></Button.Triggers>
+                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsDashboardSelected}" Value="True"><Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#252B55}" /><Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" /></DataTrigger></Button.Triggers>
             </Button>
             <Button Grid.Column="1" Text="{Binding LinksTitle}" Style="{StaticResource OutlineButton}" FontSize="12" Padding="6,8" LineBreakMode="TailTruncation" Command="{Binding ToggleLinksCommand}">
-                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsLinksExpanded}" Value="True"><Setter Property="BackgroundColor" Value="{StaticResource PrimarySoft}" /><Setter Property="TextColor" Value="{StaticResource Primary}" /></DataTrigger></Button.Triggers>
+                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsLinksExpanded}" Value="True"><Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#252B55}" /><Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" /></DataTrigger></Button.Triggers>
             </Button>
             <Button Grid.Column="2" Text="{Binding DetailTitle}" Style="{StaticResource OutlineButton}" FontSize="12" Padding="6,8" LineBreakMode="TailTruncation" Command="{Binding ShowDetailCommand}">
-                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsDetailSelected}" Value="True"><Setter Property="BackgroundColor" Value="{StaticResource PrimarySoft}" /><Setter Property="TextColor" Value="{StaticResource Primary}" /></DataTrigger></Button.Triggers>
+                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsDetailSelected}" Value="True"><Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#252B55}" /><Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" /></DataTrigger></Button.Triggers>
             </Button>
             <Button Grid.Row="1" Grid.ColumnSpan="3" Margin="0,6,0,0" IsVisible="{Binding HasExtra}" Text="{Binding ExtraTitle}" Style="{StaticResource OutlineButton}" FontSize="12" Padding="6,8" LineBreakMode="TailTruncation" Command="{Binding ShowExtraCommand}">
-                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsExtraSelected}" Value="True"><Setter Property="BackgroundColor" Value="{StaticResource PrimarySoft}" /><Setter Property="TextColor" Value="{StaticResource Primary}" /></DataTrigger></Button.Triggers>
+                <Button.Triggers><DataTrigger TargetType="Button" Binding="{Binding IsExtraSelected}" Value="True"><Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#252B55}" /><Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" /></DataTrigger></Button.Triggers>
             </Button>
             <ImageButton x:Name="PhoneAccountButton" Grid.Column="3" x:DataType="vm:AccountMenuViewModel" Source="ic_account.png" Command="{Binding OpenCommand}"
                          BackgroundColor="Transparent" WidthRequest="44" HeightRequest="44" Padding="6" SemanticProperties.Description="Account" />

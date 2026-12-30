@@ -34,14 +34,19 @@ public partial class ForgotPasswordViewModel : BaseViewModel, IQueryAttributable
             Email = text;
     }
 
+    /// <summary>Shows a message under the email if it needs one; returns it, or null when the form is valid.</summary>
+    public string? Validate()
+    {
+        Errors.Set(nameof(Email), string.IsNullOrWhiteSpace(Email) ? "Email is required."
+            : !InputValidator.IsValidEmail(Email) ? "Enter the email address you sign in with." : null);
+        return Errors.First;
+    }
+
     [RelayCommand]
     private async Task SendAsync()
     {
-        if (!InputValidator.IsValidEmail(Email))
-        {
-            ErrorMessage = "Enter the email address you sign in with.";
-            return;
-        }
+        ErrorMessage = null;
+        if (Validate() is not null) return;
 
         // The API answers the same way for unknown emails, so this message doesn't say whether the account exists.
         if (await RunBusyAsync(() => _auth.RequestPasswordResetAsync(Email.Trim().ToLowerInvariant())))

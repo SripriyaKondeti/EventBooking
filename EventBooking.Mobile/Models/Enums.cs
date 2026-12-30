@@ -24,6 +24,16 @@ public enum EventSortBy
     Fee
 }
 
+/// Column the admin events table is sorted by; matches the API's AdminEventSortBy.
+public enum AdminEventSortBy
+{
+    Date,
+    Title,
+    Venue,
+    Booked,
+    Status
+}
+
 public enum BookingStatus
 {
     Confirmed,

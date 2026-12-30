@@ -40,7 +40,7 @@ public partial class OrganizerDashboardViewModel : SectionedHomeViewModel
 
     public override string LinksTitle => "Management";
     public override string LinksIcon => "ic_ticket.png";
-    public override string DetailTitle => "Statistics by category";
+    public override string DetailTitle => "Statistics by Category";
     public override IReadOnlyList<ManagementLink> Links => field ??=
     [
         new("My Events", "ic_calendar.png", OpenMyEventsCommand),

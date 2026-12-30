@@ -20,9 +20,9 @@
                     <Border Style="{StaticResource RowIcon}" WidthRequest="56" HeightRequest="56" StrokeShape="RoundRectangle 12">
                         <VerticalStackLayout Spacing="-2" VerticalOptions="Center">
                             <Label Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='dd'}" FontFamily="OpenSansSemibold" FontSize="20"
-                                   TextColor="{StaticResource Primary}" HorizontalTextAlignment="Center" />
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" HorizontalTextAlignment="Center" />
                             <Label Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='MMM'}" FontFamily="OpenSansSemibold" FontSize="11"
-                                   TextTransform="Uppercase" TextColor="{StaticResource Primary}" HorizontalTextAlignment="Center" />
+                                   TextTransform="Uppercase" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" HorizontalTextAlignment="Center" />
                         </VerticalStackLayout>
                     </Border>
                     <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
@@ -38,7 +38,7 @@
                         </Label>
                     </VerticalStackLayout>
                     <VerticalStackLayout Grid.Column="2" Spacing="2" VerticalOptions="Center">
-                        <Label Text="{Binding Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" FontSize="15" TextColor="{StaticResource Primary}" HorizontalTextAlignment="End" />
+                        <Label Text="{Binding Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" FontSize="15" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" HorizontalTextAlignment="End" />
                         <Label Text="{Binding SeatsNote}" FontSize="12" TextColor="{StaticResource Danger}" HorizontalTextAlignment="End"
                                IsVisible="{Binding SeatsNote, Converter={StaticResource HasValue}}" />
                     </VerticalStackLayout>
@@ -50,55 +50,56 @@
         <controls:NotificationsToolbarItem />
     </ContentPage.ToolbarItems>
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
-        <Grid ColumnDefinitions="{OnIdiom Phone='*', Default='248,*'}" RowDefinitions="{OnIdiom Phone='Auto,*', Default='*'}"
-              ColumnSpacing="20" RowSpacing="12" Padding="24,12,24,20">
+        <Grid ColumnDefinitions="{OnIdiom Phone='*', Default='Auto,*'}" RowDefinitions="{OnIdiom Phone='Auto,*', Default='*'}"
+              ColumnSpacing="0" RowSpacing="12" Padding="24,12,24,20">
             <controls:SectionNav />
             <ScrollView x:Name="ContentScroll" Grid.Column="{OnIdiom Phone=0, Default=1}" Grid.Row="{OnIdiom Phone=1, Default=0}">
                 <controls:CenteredStack ColumnWidth="1800" Padding="0,0,0,8" Spacing="14">
                     <controls:StatusBanner RetryCommand="{Binding LoadCommand}" />
 
                     <VerticalStackLayout IsVisible="{Binding IsDashboardSelected}" Spacing="14">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,0,0,-4">
-                            <VerticalStackLayout Spacing="0" VerticalOptions="Center">
-                                <Label Text="YOUR PLANS" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" />
-                                <Label Text="{Binding LastUpdatedLabel}" Style="{StaticResource TableCellMuted}" FontSize="11" />
-                            </VerticalStackLayout>
-                            <Button Grid.Column="1" Text="Refresh" Style="{StaticResource OutlineButton}" HeightRequest="40"
-                                    Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh your overview" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,0,0,4">
+                            <controls:WelcomeHeader Subtitle="Your Plans" VerticalOptions="Center" />
+                            <HorizontalStackLayout Grid.Column="1" Spacing="12" VerticalOptions="Center">
+                                <Label Text="{Binding LastUpdatedLabel}" Style="{StaticResource TableCellMuted}" FontSize="12" VerticalOptions="Center" />
+                                <Button Text="↻" Clicked="OnRefreshClicked" Style="{StaticResource OutlineButton}" FontSize="20" Padding="0"
+                                    HeightRequest="40" WidthRequest="40" MinimumWidthRequest="40" VerticalOptions="Center"
+                                    ToolTipProperties.Text="Refresh" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh Your Overview" />
+                            </HorizontalStackLayout>
                         </Grid>
                         <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Default='*,*,*'}" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="14">
-                            <Border Grid.Column="{OnIdiom Phone=0, Default=0}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource TapCard}" SemanticProperties.Description="Open upcoming bookings">
+                            <Border Grid.Column="{OnIdiom Phone=0, Default=0}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource TapCard}" SemanticProperties.Description="Open Upcoming Bookings">
                                 <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenBookingsTabCommand}" CommandParameter="{x:Static m:BookingDisplayStatus.Upcoming}" /></Border.GestureRecognizers>
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                    <Border Style="{StaticResource RowIcon}" WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 14"><Image Source="ic_calendar.png" WidthRequest="22" HeightRequest="22" /></Border>
+                                    <Border Style="{StaticResource TileViolet}" WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 14"><Image Source="stat_calendar.png" WidthRequest="22" HeightRequest="22" /></Border>
                                     <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
                                         <Label Text="{Binding UpcomingBookings}" Style="{StaticResource StatValue}" />
-                                        <Label Text="Upcoming bookings" Style="{StaticResource Muted}" />
+                                        <Label Text="Upcoming Bookings" Style="{StaticResource Muted}" />
                                     </VerticalStackLayout>
                                 </Grid>
                             </Border>
-                            <Border Grid.Column="{OnIdiom Phone=1, Default=1}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource TapCard}" SemanticProperties.Description="Open completed bookings">
+                            <Border Grid.Column="{OnIdiom Phone=1, Default=1}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource TapCard}" SemanticProperties.Description="Open Completed Bookings">
                                 <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenBookingsTabCommand}" CommandParameter="{x:Static m:BookingDisplayStatus.Completed}" /></Border.GestureRecognizers>
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                    <Border Style="{StaticResource RowIcon}" WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 14"><Image Source="ic_ticket.png" WidthRequest="22" HeightRequest="22" /></Border>
+                                    <Border Style="{StaticResource TileSky}" WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 14"><Image Source="stat_ticket.png" WidthRequest="22" HeightRequest="22" /></Border>
                                     <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
                                         <Label Text="{Binding CompletedBookings}" Style="{StaticResource StatValue}" />
-                                        <Label Text="Completed bookings" Style="{StaticResource Muted}" />
+                                        <Label Text="Completed Bookings" Style="{StaticResource Muted}" />
                                     </VerticalStackLayout>
                                 </Grid>
                             </Border>
-                            <Border Grid.Column="{OnIdiom Phone=0, Default=2}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource TapCard}" SemanticProperties.Description="Open cancelled bookings">
+                            <Border Grid.Column="{OnIdiom Phone=0, Default=2}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource TapCard}" SemanticProperties.Description="Open Cancelled Bookings">
                                 <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenBookingsTabCommand}" CommandParameter="{x:Static m:BookingDisplayStatus.Cancelled}" /></Border.GestureRecognizers>
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                    <Border Style="{StaticResource RowIcon}" WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 14"><Image Source="ic_info.png" WidthRequest="22" HeightRequest="22" /></Border>
+                                    <Border Style="{StaticResource TileRose}" WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 14"><Image Source="stat_info.png" WidthRequest="22" HeightRequest="22" /></Border>
                                     <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
                                         <Label Text="{Binding CancelledBookings}" Style="{StaticResource StatValue}" />
-                                        <Label Text="Cancelled bookings" Style="{StaticResource Muted}" />
+                                        <Label Text="Cancelled Bookings" Style="{StaticResource Muted}" />
                                     </VerticalStackLayout>
                                 </Grid>
                             </Border>
                         </Grid>
-                        <Border Style="{StaticResource TintCard}" BackgroundColor="{StaticResource AccentSoft}" IsVisible="{Binding NextBooking, Converter={StaticResource HasValue}}">
+                        <Border Style="{StaticResource TintCard}" BackgroundColor="{AppThemeBinding Light={StaticResource AccentSoft}, Dark=#2B1D17}" IsVisible="{Binding NextBooking, Converter={StaticResource HasValue}}">
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding OpenNextBookingCommand}" />
                             </Border.GestureRecognizers>
@@ -116,7 +117,7 @@
                         <VerticalStackLayout Spacing="8" IsVisible="{Binding HasSuggestions}">
                             <Grid ColumnDefinitions="*,Auto">
                                 <Label Text="Book Your Next Event" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-                                <Button Grid.Column="1" Text="More events  ›" Style="{StaticResource TextButton}" Command="{Binding ShowExtraCommand}" VerticalOptions="Center" />
+                                <Button Grid.Column="1" Text="More Events  ›" Style="{StaticResource TextButton}" Command="{Binding ShowExtraCommand}" VerticalOptions="Center" />
                             </Grid>
                             <controls:CardGrid BindableLayout.ItemsSource="{Binding SuggestedEvents}" BindableLayout.ItemTemplate="{StaticResource ShortEventCard}" />
                         </VerticalStackLayout>
@@ -161,7 +162,7 @@
                                                 <Label Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='ddd, dd MMM · h:mm tt'}" Style="{StaticResource Muted}" />
                                                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                                     <Label Text="{Binding City}" Style="{StaticResource Muted}" />
-                                                    <Label Grid.Column="1" Text="{Binding Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" TextColor="{StaticResource Primary}" />
+                                                    <Label Grid.Column="1" Text="{Binding Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" />
                                                 </Grid>
                                             </VerticalStackLayout>
                                         </Grid>
@@ -175,7 +176,7 @@
                     <VerticalStackLayout IsVisible="{Binding IsExtraSelected}" Spacing="12">
                         <Grid ColumnDefinitions="*,Auto">
                             <Label Text="Upcoming Events" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-                            <Button Grid.Column="1" Text="See all  ›" Style="{StaticResource TextButton}" Command="{Binding ExploreAllCommand}" VerticalOptions="Center" />
+                            <Button Grid.Column="1" Text="See All  ›" Style="{StaticResource TextButton}" Command="{Binding ExploreAllCommand}" VerticalOptions="Center" />
                         </Grid>
                         <Label Text="No upcoming events yet. Check back soon." Style="{StaticResource Muted}" IsVisible="{Binding IsEmpty}" />
                         <controls:CardGrid BindableLayout.ItemsSource="{Binding UpcomingEvents}" BindableLayout.ItemTemplate="{StaticResource ShortEventCard}" />

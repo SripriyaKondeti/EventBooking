@@ -55,8 +55,12 @@ public class PagedTableTests
     {
         var sut = await LoadEventsAsync(2);
 
-        sut.SearchText = " event 2 ";
-        Assert.Equal([2], sut.Events.Select(e => e.EventId));
+        // Global search: words can match different fields (category, city), in any case.
+        sut.SearchText = " MUSIC  hyderabad ";
+        Assert.Equal([1, 2], sut.Events.Select(e => e.EventId).Order());
+
+        sut.SearchText = "music pune";
+        Assert.True(sut.ShowEmptyState);
 
         sut.SearchText = "nothing";
         Assert.True(sut.ShowEmptyState);
@@ -160,9 +164,9 @@ public class PagedTableTests
         Assert.Equal(expected, EventBooking.Mobile.Helpers.Plural.Of(count, "seat"));
 
     [Theory]
-    [InlineData(0, "Sold out")]
-    [InlineData(1, "Only 1 left")]
-    [InlineData(10, "Only 10 left")]
+    [InlineData(0, "Sold Out")]
+    [InlineData(1, "Only 1 Left")]
+    [InlineData(10, "Only 10 Left")]
     [InlineData(11, null)]
     public void Seats_are_mentioned_only_when_few_are_left(int available, string? expected) =>
         Assert.Equal(expected, (TestData.EventSummary(1, DateTime.UtcNow) with { AvailableSeats = available }).SeatsNote);
@@ -205,6 +209,38 @@ public class PagedTableTests
     }
 
     [Fact]
+    public async Task Admin_events_sort_is_done_by_the_api_from_page_one()
+    {
+        var admin = Substitute.For<IAdminService>();
+        admin.GetLocationsAsync().Returns([]);
+        admin.GetEventsAsync(Arg.Any<AdminEventQuery>())
+            .Returns(new PagedResult<EventSummary>([TestData.EventSummary(1, DateTime.UtcNow)], 1, 7, 1, 1, false));
+        var sut = new AdminEventsViewModel(admin, _navigation, Substitute.For<IDialogService>());
+        await sut.LoadCommand.ExecuteAsync(null);
+        await admin.Received(1).GetEventsAsync(Arg.Is<AdminEventQuery>(q => q.SortBy == null)); // default order
+
+        sut.Sort.Toggle("Title");
+        await admin.Received(1).GetEventsAsync(Arg.Is<AdminEventQuery>(q => q.SortBy == AdminEventSortBy.Title && !q.Descending && q.Page == 1));
+
+        sut.Sort.Toggle("Title");
+        await admin.Received(1).GetEventsAsync(Arg.Is<AdminEventQuery>(q => q.SortBy == AdminEventSortBy.Title && q.Descending));
+    }
+
+    [Fact]
+    public async Task My_events_sort_by_a_column_and_reverse_on_the_next_double_click()
+    {
+        var sut = await LoadEventsAsync(3);
+
+        sut.Sort.Toggle("Date");
+        var ascending = sut.Pager.Items.Select(e => e.EventId).ToList();
+        sut.Sort.Toggle("Date");
+        var descending = sut.Pager.Items.Select(e => e.EventId).ToList();
+
+        Assert.Equal(ascending.AsEnumerable().Reverse(), descending);
+        Assert.Equal(sut.Pager.Items.OrderByDescending(e => e.StartDateTime).Select(e => e.EventId), descending);
+    }
+
+    [Fact]
     public async Task Home_reload_touches_only_the_rows_that_changed()
     {
         var events = Substitute.For<IEventService>();
@@ -243,7 +279,7 @@ public class PagedTableTests
 
         Assert.Equal((1, true, false), (sut.PendingResets, sut.HasPendingResets, sut.HasNoUpcoming));
         Assert.Equal([3], sut.UpcomingEvents.Select(e => e.EventId));
-        Assert.Equal("Events (5 published, 1 draft)", sut.Dashboard!.EventsLabel);
+        Assert.Equal("Events (5 Published, 1 Draft)", sut.Dashboard!.EventsLabel);
         await _navigation.Received(1).GoToAsync(AppRoutes.Attendees, Arg.Is<IDictionary<string, object>>(p => (int)p[NavParams.EventId] == 3));
     }
 

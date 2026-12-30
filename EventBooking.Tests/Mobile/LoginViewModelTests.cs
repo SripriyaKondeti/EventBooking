@@ -14,10 +14,10 @@ public class LoginViewModelTests
     private LoginViewModel CreateSut() => new(_auth, _navigation);
 
     [Theory]
-    [InlineData("", "secret", "Enter a valid email address.")]
-    [InlineData("not-an-email", "secret", "Enter a valid email address.")]
-    [InlineData("a@b.com", "", "Enter your password.")]
-    public async Task Invalid_input_shows_error_and_does_not_call_the_api(string email, string password, string expected)
+    [InlineData("", "secret", "Email", "Email is required.")]
+    [InlineData("not-an-email", "secret", "Email", "Enter a valid email address.")]
+    [InlineData("a@b.com", "", "Password", "Password is required.")]
+    public async Task Invalid_input_shows_error_and_does_not_call_the_api(string email, string password, string field, string expected)
     {
         var sut = CreateSut();
         sut.Email = email;
@@ -25,7 +25,8 @@ public class LoginViewModelTests
 
         await sut.LoginCommand.ExecuteAsync(null);
 
-        Assert.Equal(expected, sut.ErrorMessage);
+        Assert.Equal(expected, sut.Errors[field]); // under the field, as on Create Account
+        Assert.False(sut.HasError);
         await _auth.DidNotReceiveWithAnyArgs().LoginAsync(default!);
     }
 

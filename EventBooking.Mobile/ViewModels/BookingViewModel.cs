@@ -82,8 +82,8 @@ public partial class BookingViewModel : BaseViewModel, IQueryAttributable
         }
 
         // Review step before anything is booked.
-        var ok = await _dialogs.ConfirmAsync("Confirm booking",
-            $"{Event!.Title}\n{Helpers.Plural.Of(SeatCount, "seat")} · {TotalText}", accept: "Book now", cancel: "Back");
+        var ok = await _dialogs.ConfirmAsync("Confirm Booking",
+            $"{Event!.Title}\n{Helpers.Plural.Of(SeatCount, "seat")} · {TotalText}", accept: "Book Now", cancel: "Back");
         if (!ok) return;
 
         BookingDetails? booking = null;

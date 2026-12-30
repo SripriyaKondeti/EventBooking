@@ -10,14 +10,14 @@
 
         <Border Style="{StaticResource ErrorBanner}" IsVisible="{Binding HasError}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Label Text="{Binding ErrorMessage}" TextColor="#8E1B1B" VerticalOptions="Center" />
+                <Label Text="{Binding ErrorMessage}" TextColor="{AppThemeBinding Light=#8E1B1B, Dark=#FCA5A5}" VerticalOptions="Center" />
                 <Button x:Name="RetryButton" Grid.Column="1" Text="Retry" Padding="12,4" HeightRequest="36"
                         Clicked="OnRetryClicked" IsVisible="False" />
             </Grid>
         </Border>
 
         <Border Style="{StaticResource SuccessBanner}" IsVisible="{Binding HasSuccess}">
-            <Label Text="{Binding SuccessMessage}" TextColor="#1B5E20" />
+            <Label Text="{Binding SuccessMessage}" TextColor="{AppThemeBinding Light=#1B5E20, Dark=#86EFAC}" />
         </Border>
     </VerticalStackLayout>
 </ContentView>

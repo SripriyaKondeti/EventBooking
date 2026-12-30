@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EventBooking.Mobile.Models;
+using EventBooking.Mobile.Helpers;
 using EventBooking.Mobile.Services;
 
 namespace EventBooking.Mobile.ViewModels;
@@ -23,6 +24,19 @@ public partial class MyBookingsViewModel : BaseViewModel, IQueryAttributable
     public IReadOnlyList<BookingDisplayStatus> Filters { get; } = Enum.GetValues<BookingDisplayStatus>();
 
     public PagedList<BookingSummary> Pager { get; } = new("booking");
+
+    /// <summary>Double-click a column header to sort; see Controls/SortHeader.</summary>
+    public TableSort Sort => field ??= new(() => ApplyFilter(keepPage: false));
+
+    private static readonly Dictionary<string, Func<BookingSummary, object?>> SortColumns = new()
+    {
+        ["Event"] = b => b.EventTitle,
+        ["Date"] = b => b.StartDateTime,
+        ["Venue"] = b => b.VenueName,
+        ["Seats"] = b => b.SeatCount,
+        ["Amount"] = b => b.TotalAmount,
+        ["Status"] = b => GlobalSearch.Text(b.Status),
+    };
 
     /// <summary>Bookings for the selected tab, on the current page.</summary>
     public ObservableCollection<BookingSummary> Bookings => Pager.Items;
@@ -94,19 +108,17 @@ public partial class MyBookingsViewModel : BaseViewModel, IQueryAttributable
 
     private void ApplyFilter(bool keepPage)
     {
-        var matches = _all.Where(b => b.DisplayStatus == SelectedFilter);
-        if (SearchText?.Trim() is { Length: > 0 } text)
-            matches = matches.Where(b => b.EventTitle.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                                         b.VenueName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                                         b.City.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                                         b.BookingReference.Contains(text, StringComparison.OrdinalIgnoreCase));
+        var terms = GlobalSearch.Terms(SearchText);
+        var matches = _all.Where(b => b.DisplayStatus == SelectedFilter && GlobalSearch.Matches(terms,
+            b.EventTitle, b.VenueName, b.City, b.BookingReference, GlobalSearch.Number(b.SeatCount), GlobalSearch.Amount(b.TotalAmount),
+            GlobalSearch.Text(b.Status), GlobalSearch.Date(b.StartDateTime)));
 
         // Upcoming: soonest first. Completed and Cancelled: most recent first.
         matches = SelectedFilter == BookingDisplayStatus.Upcoming
             ? matches.OrderBy(b => b.StartDateTime)
             : matches.OrderByDescending(b => b.StartDateTime);
 
-        Pager.SetSource(matches, keepPage);
+        Pager.SetSource(Sort.Apply(matches, SortColumns), keepPage);
         IsEmpty = Pager.TotalCount == 0;
         OnPropertyChanged(nameof(EmptyText));
     }

@@ -36,16 +36,36 @@ public partial class AppShell : Shell
 
         if (CurrentPage is not { } page) return;
 
+        // A section chosen in the sidebar of another page: the Home opens on it.
+        if (page.BindingContext is SectionedHomeViewModel home && Helpers.SidebarState.PendingSection is { } section)
+        {
+            Helpers.SidebarState.PendingSection = null;
+            home.Select(section);
+        }
+
         // Coming back to a page: keep the header it already has.
         if (args.Source is ShellNavigationSource.Pop or ShellNavigationSource.PopToRoot) return;
 
+        // On desktop the pages the sidebar opens show it too, with the Home's header (☰ and the app name) instead of Back.
+        if (SidebarHost.TryAttach(page))
+        {
+            SetBackButtonBehavior(page, new BackButtonBehavior { IsVisible = false });
+            SetTitleView(page, new BackTitleView(page, back: null));
+            return;
+        }
+
         if (Navigation.NavigationStack.Count > 1)
         {
-            // Pages that deliberately have no way back (Booking confirmation) keep it that way.
-            if (GetBackButtonBehavior(page) is { IsVisible: false }) return;
+            // Pages that deliberately have no way back (Booking confirmation) keep it that way,
+            // with the title centred like the other pushed pages.
+            if (GetBackButtonBehavior(page) is { IsVisible: false })
+            {
+                SetTitleView(page, new BackTitleView(page, back: null, centerTitle: true));
+                return;
+            }
 
             SetBackButtonBehavior(page, new BackButtonBehavior { IsVisible = false }); // replaced by the button below
-            SetTitleView(page, new BackTitleView(page, new Command(async () => await GoToAsync(".."))));
+            SetTitleView(page, new BackTitleView(page, new Command(async () => await GoToAsync("..", ShellNavigationService.Animate))));
         }
         else
         {
@@ -53,7 +73,7 @@ public partial class AppShell : Shell
             {
                 StartupPage or LoginPage => null,
                 HomePage or OrganizerDashboardPage or AdminDashboardPage => new BackTitleView(page, back: null),
-                _ => new BackTitleView(page, new Command(async () => await GoToAsync(_viewModel.HomeRoute))),
+                _ => new BackTitleView(page, new Command(async () => await GoToAsync(_viewModel.HomeRoute, ShellNavigationService.Animate))),
             });
         }
     }

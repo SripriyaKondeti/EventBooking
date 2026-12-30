@@ -127,7 +127,8 @@ public sealed class AdminService(IApiClient api) : IAdminService
             .Add("keyword", q.Keyword).Add("status", q.Status).Add("locationId", q.LocationId)
             .Add("startDateFrom", q.StartDateFrom).Add("startDateTo", q.StartDateTo)
             .Add("minSeats", q.MinSeats).Add("maxSeats", q.MaxSeats)
-            .Add("page", q.Page).Add("pageSize", q.PageSize), ct);
+            .Add("page", q.Page).Add("pageSize", q.PageSize)
+            .Add("sortBy", q.SortBy).Add("descending", q.SortBy is null ? null : q.Descending), ct);
 
     public Task<EventDetails> SetFeaturedAsync(int eventId, bool isFeatured, CancellationToken ct = default) =>
         api.PutAsync<EventDetails>($"admin/events/{eventId}/featured", new SetFeaturedRequest(isFeatured), ct);

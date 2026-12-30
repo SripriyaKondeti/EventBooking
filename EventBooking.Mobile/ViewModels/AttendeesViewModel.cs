@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using EventBooking.Mobile.Models;
+using EventBooking.Mobile.Helpers;
 using EventBooking.Mobile.Services;
 
 namespace EventBooking.Mobile.ViewModels;
@@ -13,7 +14,7 @@ namespace EventBooking.Mobile.ViewModels;
 public partial class AttendeesViewModel : BaseViewModel, IQueryAttributable
 {
     private const int MaxReasonLength = 500;
-    private const string AllStatuses = "All statuses";
+    private const string AllStatuses = "All Statuses";
 
     private readonly IOrganizerService _organizer;
     private readonly IBookingService _bookings;
@@ -41,10 +42,23 @@ public partial class AttendeesViewModel : BaseViewModel, IQueryAttributable
 
     public PagedList<Attendee> Pager { get; } = new("attendee");
 
+    /// <summary>Double-click a column header to sort; see Controls/SortHeader.</summary>
+    public TableSort Sort => field ??= new(() => ApplyFilter(keepPage: false));
+
+    private static readonly Dictionary<string, Func<Attendee, object?>> SortColumns = new()
+    {
+        ["Name"] = a => a.FullName,
+        ["Contact"] = a => a.Email,
+        ["Reference"] = a => a.BookingReference,
+        ["Seats"] = a => a.SeatCount,
+        ["Amount"] = a => a.TotalAmount,
+        ["Status"] = a => GlobalSearch.Text(a.Status),
+    };
+
     /// <summary>The attendees on the current page.</summary>
     public ObservableCollection<Attendee> Attendees => Pager.Items;
 
-    /// <summary>"All statuses" plus each booking status.</summary>
+    /// <summary>"All Statuses" plus each booking status.</summary>
     public IReadOnlyList<string> StatusOptions { get; } = [AllStatuses, .. Enum.GetNames<BookingStatus>()];
 
     [ObservableProperty]
@@ -91,15 +105,14 @@ public partial class AttendeesViewModel : BaseViewModel, IQueryAttributable
 
     private void ApplyFilter(bool keepPage)
     {
-        IEnumerable<Attendee> matches = _all;
-        if (SearchText?.Trim() is { Length: > 0 } text)
-            matches = matches.Where(a => a.FullName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                                         a.Email.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                                         a.BookingReference.Contains(text, StringComparison.OrdinalIgnoreCase));
+        var terms = GlobalSearch.Terms(SearchText);
+        IEnumerable<Attendee> matches = _all.Where(a => GlobalSearch.Matches(terms,
+            a.FullName, a.Email, a.PhoneNumber, a.BookingReference, GlobalSearch.Number(a.SeatCount), GlobalSearch.Amount(a.TotalAmount),
+            GlobalSearch.Text(a.Status), GlobalSearch.Date(a.BookedAt)));
         if (Enum.TryParse<BookingStatus>(SelectedStatus, out var status))
             matches = matches.Where(a => a.Status == status);
 
-        Pager.SetSource(matches, keepPage);
+        Pager.SetSource(Sort.Apply(matches, SortColumns), keepPage);
         IsEmpty = Pager.TotalCount == 0;
         OnPropertyChanged(nameof(EmptyText));
     }
@@ -111,14 +124,14 @@ public partial class AttendeesViewModel : BaseViewModel, IQueryAttributable
         if (attendee is not { CanCancel: true } || !IsAdmin) return;
 
         var confirmed = await _dialogs.ConfirmAsync(
-            "Cancel booking",
+            "Cancel Booking",
             $"Cancel booking {attendee.BookingReference} for {attendee.FullName}? " +
             $"Their {Helpers.Plural.Of(attendee.SeatCount, "seat")} will be released and they will be notified.",
-            accept: "Cancel booking",
-            cancel: "Keep it");
+            accept: "Cancel Booking",
+            cancel: "Keep It");
         if (!confirmed) return;
 
-        var reason = await _dialogs.PromptAsync("Reason (optional)",
+        var reason = await _dialogs.PromptAsync("Reason (Optional)",
             "Why is this booking being cancelled? The attendee sees this in their booking details.",
             accept: "Continue", cancel: "Skip");
         reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();

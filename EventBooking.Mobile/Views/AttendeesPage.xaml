@@ -13,11 +13,11 @@
     </ContentPage.ToolbarItems>
     <controls:CenteredGrid RowDefinitions="Auto,Auto,Auto,*" Padding="28,20,28,20" RowSpacing="0" Style="{StaticResource PageGrid}">
         <Grid ColumnDefinitions="{OnIdiom Phone='*,54', Default='*,190,54'}" RowDefinitions="{OnIdiom Phone='Auto,Auto', Default='Auto'}" ColumnSpacing="12" RowSpacing="8">
-            <SearchBar Text="{Binding SearchText}" Placeholder="Search by name, email or reference" HeightRequest="56" VerticalOptions="Center" />
+            <SearchBar Text="{Binding SearchText}" Placeholder="Search Attendees" HeightRequest="56" VerticalOptions="Center" />
             <Picker Grid.Column="{OnIdiom Phone=0, Default=1}" Grid.Row="{OnIdiom Phone=1, Default=0}" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
-                    HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter attendees by status" />
-            <Button Grid.Column="{OnIdiom Phone=1, Default=2}" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
-                    HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh attendees" />
+                    HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter Attendees by Status" />
+            <Button ToolTipProperties.Text="Refresh" Grid.Column="{OnIdiom Phone=1, Default=2}" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
+                    HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh Attendees" />
         </Grid>
         <Grid Grid.Row="1" Margin="0,12,0,0" IsVisible="{Binding Stats, Converter={StaticResource HasValue}}" ColumnSpacing="10" RowSpacing="8"
               ColumnDefinitions="{OnIdiom Phone='*,*,*', Default='*,*,*,*,*,*'}" RowDefinitions="{OnIdiom Phone='Auto,Auto', Default='Auto'}">
@@ -68,12 +68,12 @@
                     <Label Grid.Column="1" Text="{Binding LastUpdatedLabel}" Style="{StaticResource TableCellMuted}" HorizontalTextAlignment="End" />
                 </Grid>
                 <Grid Grid.Row="1" Style="{StaticResource TableHead}" ColumnDefinitions="{OnIdiom Phone='*,0,0,50,0,120', Default='1.4*,2*,1.2*,70,100,130'}">
-                    <Label Grid.Column="0" Text="Name" Style="{StaticResource TableHeadText}" />
-                    <Label Grid.Column="1" Text="Contact" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
-                    <Label Grid.Column="2" Text="Reference" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
-                    <Label Grid.Column="3" Text="Seats" Style="{StaticResource TableHeadText}" />
-                    <Label Grid.Column="4" Text="Amount" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
-                    <Label Grid.Column="5" Text="Status" Style="{StaticResource TableHeadText}" />
+                    <controls:SortHeader Grid.Column="0" Title="Name" SortKey="Name" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
+                    <controls:SortHeader Grid.Column="1" Title="Contact" SortKey="Contact" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <controls:SortHeader Grid.Column="2" Title="Reference" SortKey="Reference" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <controls:SortHeader Grid.Column="3" Title="Seats" SortKey="Seats" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
+                    <controls:SortHeader Grid.Column="4" Title="Amount" SortKey="Amount" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <controls:SortHeader Grid.Column="5" Title="Status" SortKey="Status" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
                 </Grid>
                 <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
                     <CollectionView ItemsSource="{Binding Attendees}">
@@ -105,7 +105,7 @@
                                         </Border>
                                             <!-- Admins only: the outer view hides the button for everyone else. -->
                                             <ContentView IsVisible="{Binding IsAdmin, Source={RelativeSource AncestorType={x:Type vm:AttendeesViewModel}}, x:DataType=vm:AttendeesViewModel}">
-                                            <Button Text="Cancel booking" Style="{StaticResource TableButton}" FontSize="11" TextColor="{StaticResource Danger}" HorizontalOptions="Start" IsVisible="{Binding CanCancel}" AutomationId="AdminCancelBooking"
+                                            <Button Text="Cancel Booking" Style="{StaticResource TableDangerButton}" HorizontalOptions="Start" IsVisible="{Binding CanCancel}" AutomationId="AdminCancelBooking"
                                                 Command="{Binding CancelBookingCommand, Source={RelativeSource AncestorType={x:Type vm:AttendeesViewModel}}, x:DataType=vm:AttendeesViewModel}" CommandParameter="{Binding .}" />
                                             </ContentView>
                                         </VerticalStackLayout>

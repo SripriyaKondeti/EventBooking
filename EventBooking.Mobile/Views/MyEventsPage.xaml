@@ -13,22 +13,22 @@
     </ContentPage.ToolbarItems>
     <controls:CenteredGrid RowDefinitions="Auto,Auto,Auto,*" Padding="28,20,28,20" RowSpacing="0" Style="{StaticResource PageGrid}">
         <Grid ColumnDefinitions="{OnIdiom Phone='*,54', Default='*,190,Auto,54'}" RowDefinitions="{OnIdiom Phone='Auto,Auto', Default='Auto'}" ColumnSpacing="12" RowSpacing="8">
-            <SearchBar Text="{Binding SearchText}" Placeholder="Search my events" HeightRequest="56" VerticalOptions="Center" />
+            <SearchBar Text="{Binding SearchText}" Placeholder="Search My Events" HeightRequest="56" VerticalOptions="Center" />
             <Picker Grid.Column="{OnIdiom Phone=0, Default=1}" Grid.Row="{OnIdiom Phone=1, Default=0}" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
-                    HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter events by status" />
-            <Button Grid.Column="{OnIdiom Phone=1, Default=2}" Grid.Row="{OnIdiom Phone=1, Default=0}" Text="{OnIdiom Phone='＋', Default='＋  New event'}"
-                    Command="{Binding CreateEventCommand}" HeightRequest="56" VerticalOptions="Center" AutomationId="NewEvent" SemanticProperties.Description="New event" />
-            <Button Grid.Column="{OnIdiom Phone=1, Default=3}" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
-                    HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh events" />
+                    HeightRequest="56" VerticalOptions="Center" SemanticProperties.Description="Filter Events by Status" />
+            <Button Grid.Column="{OnIdiom Phone=1, Default=2}" Grid.Row="{OnIdiom Phone=1, Default=0}" Text="{OnIdiom Phone='＋', Default='＋  New Event'}"
+                    Command="{Binding CreateEventCommand}" HeightRequest="56" VerticalOptions="Center" AutomationId="NewEvent" SemanticProperties.Description="New Event" />
+            <Button ToolTipProperties.Text="Refresh" Grid.Column="{OnIdiom Phone=1, Default=3}" Text="↻" Style="{StaticResource OutlineButton}" FontSize="22" Padding="4,0"
+                    HeightRequest="56" Command="{Binding LoadCommand}" SemanticProperties.Description="Refresh Events" />
         </Grid>
         <!-- Admins only: totals for the events they organize themselves (their Home shows the whole platform). -->
         <VerticalStackLayout Grid.Row="1" Margin="0,12,0,0" Spacing="6" IsVisible="{Binding ShowSummary}">
-            <Label Text="YOUR EVENTS ONLY" Style="{StaticResource Eyebrow}" TextColor="{StaticResource InkMuted}" />
+            <Label Text="YOUR EVENTS ONLY" Style="{StaticResource Eyebrow}" TextColor="{AppThemeBinding Light={StaticResource InkMuted}, Dark=#94A3B8}" />
             <Grid ColumnDefinitions="{OnIdiom Phone='*,*', Default='*,*,*,*'}" RowDefinitions="{OnIdiom Phone='Auto,Auto', Default='Auto'}" ColumnSpacing="10" RowSpacing="10">
                 <Border Grid.Column="{OnIdiom Phone=0, Default=0}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource StatTile}">
                     <VerticalStackLayout Spacing="2">
                         <Label Text="{Binding Summary.TotalEvents}" Style="{StaticResource StatValue}" FontSize="20" />
-                        <Label Text="{Binding Summary.PublishedEvents, StringFormat='My events ({0} published)'}" Style="{StaticResource Muted}" FontSize="12" />
+                        <Label Text="{Binding Summary.PublishedEvents, StringFormat='My Events ({0} Published)'}" Style="{StaticResource Muted}" FontSize="12" />
                     </VerticalStackLayout>
                 </Border>
                 <Border Grid.Column="{OnIdiom Phone=1, Default=1}" Grid.Row="{OnIdiom Phone=0, Default=0}" Style="{StaticResource StatTile}">
@@ -40,7 +40,7 @@
                 <Border Grid.Column="{OnIdiom Phone=0, Default=2}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource StatTile}">
                     <VerticalStackLayout Spacing="2">
                         <Label Text="{Binding Summary.TotalBookings}" Style="{StaticResource StatValue}" FontSize="20" />
-                        <Label Text="{Binding Summary.TotalSeatsBooked, StringFormat='Bookings ({0} seats)'}" Style="{StaticResource Muted}" FontSize="12" />
+                        <Label Text="{Binding Summary.TotalSeatsBooked, StringFormat='Bookings ({0} Seats)'}" Style="{StaticResource Muted}" FontSize="12" />
                     </VerticalStackLayout>
                 </Border>
                 <Border Grid.Column="{OnIdiom Phone=1, Default=3}" Grid.Row="{OnIdiom Phone=1, Default=0}" Style="{StaticResource StatTile}">
@@ -61,11 +61,11 @@
                     <Label Grid.Column="1" Text="{Binding LastUpdatedLabel}" Style="{StaticResource TableCellMuted}" HorizontalTextAlignment="End" />
                 </Grid>
                 <Grid Grid.Row="1" Style="{StaticResource TableHead}" ColumnDefinitions="{OnIdiom Phone='*,90,0,0,90,0', Default='2*,*,*,90,110,190'}">
-                    <Label Grid.Column="0" Text="Event" Style="{StaticResource TableHeadText}" />
-                    <Label Grid.Column="1" Text="Date" Style="{StaticResource TableHeadText}" />
-                    <Label Grid.Column="2" Text="Venue" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
-                    <Label Grid.Column="3" Text="Booked" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
-                    <Label Grid.Column="4" Text="Status" Style="{StaticResource TableHeadText}" />
+                    <controls:SortHeader Grid.Column="0" Title="Event" SortKey="Event" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
+                    <controls:SortHeader Grid.Column="1" Title="Date" SortKey="Date" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
+                    <controls:SortHeader Grid.Column="2" Title="Venue" SortKey="Venue" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <controls:SortHeader Grid.Column="3" Title="Booked" SortKey="Booked" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" IsVisible="{OnIdiom Phone=False, Default=True}" />
+                    <controls:SortHeader Grid.Column="4" Title="Status" SortKey="Status" Sort="{Binding Sort}" Style="{StaticResource TableHeadText}" />
                     <Label Grid.Column="5" Text="Actions" Style="{StaticResource TableHeadText}" HorizontalTextAlignment="End" IsVisible="{OnIdiom Phone=False, Default=True}" />
                 </Grid>
                 <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
@@ -82,9 +82,9 @@
                                             <Label Text="{Binding Title}" Style="{StaticResource TableCellStrong}" />
                                             <Label Text="{Binding CategoryName}" Style="{StaticResource TableCellMuted}" />
                                             <HorizontalStackLayout Spacing="6" Margin="0,4,0,0" IsVisible="{OnIdiom Phone=True, Default=False}">
-                                            <Button Text="Edit" Style="{StaticResource TableButton}" FontSize="11" MinimumWidthRequest="60"
+                                            <Button Text="Edit" Style="{StaticResource TableButton}" MinimumWidthRequest="60"
                                                 Command="{Binding EditEventCommand, Source={RelativeSource AncestorType={x:Type vm:MyEventsViewModel}}, x:DataType=vm:MyEventsViewModel}" CommandParameter="{Binding .}" />
-                                            <Button Text="Attendees" Style="{StaticResource TableButton}" FontSize="11" MinimumWidthRequest="84"
+                                            <Button Text="Attendees" Style="{StaticResource TableButton}" MinimumWidthRequest="84"
                                                 Command="{Binding ViewAttendeesCommand, Source={RelativeSource AncestorType={x:Type vm:MyEventsViewModel}}, x:DataType=vm:MyEventsViewModel}" CommandParameter="{Binding .}" />
                                             </HorizontalStackLayout>
                                         </VerticalStackLayout>
@@ -103,9 +103,9 @@
                                             <Label Text="{Binding StatusText}" Style="{StaticResource ChipText}" FontSize="11" TextColor="{Binding StatusTone, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
                                         </Border>
                                         <HorizontalStackLayout Grid.Column="5" Spacing="6" HorizontalOptions="End" VerticalOptions="Center" IsVisible="{OnIdiom Phone=False, Default=True}">
-                                            <Button Text="Edit" Style="{StaticResource TableButton}" FontSize="11" MinimumWidthRequest="60"
+                                            <Button Text="Edit" Style="{StaticResource TableButton}" MinimumWidthRequest="60"
                                                 Command="{Binding EditEventCommand, Source={RelativeSource AncestorType={x:Type vm:MyEventsViewModel}}, x:DataType=vm:MyEventsViewModel}" CommandParameter="{Binding .}" />
-                                            <Button Text="Attendees" Style="{StaticResource TableButton}" FontSize="11" MinimumWidthRequest="84"
+                                            <Button Text="Attendees" Style="{StaticResource TableButton}" MinimumWidthRequest="84"
                                                 Command="{Binding ViewAttendeesCommand, Source={RelativeSource AncestorType={x:Type vm:MyEventsViewModel}}, x:DataType=vm:MyEventsViewModel}" CommandParameter="{Binding .}" />
                                         </HorizontalStackLayout>
                                     </Grid>

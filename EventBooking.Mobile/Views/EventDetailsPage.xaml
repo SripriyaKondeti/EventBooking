@@ -17,15 +17,15 @@
 
                 <VerticalStackLayout IsVisible="{Binding Event, Converter={StaticResource HasValue}}" Spacing="16">
                     <!-- Banner -->
-                    <Border StrokeThickness="0" StrokeShape="RoundRectangle 18" BackgroundColor="{StaticResource PrimarySoft}" HeightRequest="200">
+                    <Border StrokeThickness="0" StrokeShape="RoundRectangle 18" BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#252B55}" HeightRequest="200">
                         <Image Source="{Binding Event.BannerImageUrl, Converter={StaticResource ImageUrl}}" Aspect="AspectFill" />
                     </Border>
 
                     <!-- Title -->
                     <VerticalStackLayout Spacing="6">
                         <HorizontalStackLayout Spacing="8">
-                            <Border Style="{StaticResource Chip}" BackgroundColor="{StaticResource PrimarySoft}">
-                                <Label Text="{Binding Event.Category.Name}" Style="{StaticResource ChipText}" TextColor="{StaticResource Primary}" />
+                            <Border Style="{StaticResource Chip}" BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark=#252B55}">
+                                <Label Text="{Binding Event.Category.Name}" Style="{StaticResource ChipText}" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" />
                             </Border>
                             <Border Style="{StaticResource Chip}" IsVisible="{Binding ShowStatus}" BackgroundColor="{Binding Event.Status, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
                                 <Label Text="{Binding Event.Status}" Style="{StaticResource ChipText}" TextColor="{Binding Event.Status, Converter={StaticResource StatusColor}, ConverterParameter=text}" />
@@ -59,15 +59,15 @@
                     <Border Style="{StaticResource InfoBanner}">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <Label Text="{Binding BookingStatusText}" FontFamily="OpenSansSemibold" VerticalOptions="Center" />
-                            <Button Grid.Column="1" Text="View my booking  ›" Style="{StaticResource TextButton}" Command="{Binding ViewMyBookingCommand}" IsVisible="{Binding HasMyBooking}" />
+                            <Button Grid.Column="1" Text="View My Booking  ›" Style="{StaticResource TextButton}" Command="{Binding ViewMyBookingCommand}" IsVisible="{Binding HasMyBooking}" />
                         </Grid>
                     </Border>
 
                     <!-- About -->
-                    <Label Text="About this event" Style="{StaticResource SectionTitle}" />
-                    <Label Text="{Binding Event.Description}" FontSize="15" LineHeight="1.4" TextColor="{StaticResource Gray600}" />
+                    <Label Text="About This Event" Style="{StaticResource SectionTitle}" />
+                    <Label Text="{Binding Event.Description}" FontSize="15" LineHeight="1.4" TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark=#CBD5E1}" />
 
-                    <Button Text="Manage event" Style="{StaticResource OutlineButton}" HorizontalOptions="Start" Command="{Binding ManageEventCommand}" IsVisible="{Binding CanManage}" />
+                    <Button Text="Manage Event" Style="{StaticResource OutlineButton}" HorizontalOptions="Start" Command="{Binding ManageEventCommand}" IsVisible="{Binding CanManage}" />
                 </VerticalStackLayout>
             </controls:CenteredStack>
         </ScrollView>
@@ -79,10 +79,10 @@
             </Border.Shadow>
             <controls:CenteredGrid ColumnWidth="880" Padding="24,12" ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <VerticalStackLayout VerticalOptions="Center" Spacing="0">
-                    <Label Text="{Binding Event.Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" FontSize="17" TextColor="{StaticResource Ink}" />
+                    <Label Text="{Binding Event.Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" FontSize="17" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" />
                     <Label Text="{Binding SeatsText}" Style="{StaticResource Muted}" />
                 </VerticalStackLayout>
-                <Button Grid.Column="1" Text="Book now" Command="{Binding BookNowCommand}" AutomationId="BookNow" VerticalOptions="Center"
+                <Button Grid.Column="1" Text="Book Now" Command="{Binding BookNowCommand}" AutomationId="BookNow" VerticalOptions="Center"
                         IsVisible="{Binding IsAttendee}" />
             </controls:CenteredGrid>
         </Border>

@@ -1,4 +1,5 @@
 using EventBooking.Mobile.Controls;
+using EventBooking.Mobile.Helpers;
 using EventBooking.Mobile.ViewModels;
 
 namespace EventBooking.Mobile.Views;
@@ -25,5 +26,11 @@ public partial class HomePage : ContentPage
     {
         base.OnAppearing();
         if (!OverlayPage.IsClosing) _viewModel.LoadCommand.Execute(null);
+    }
+
+    // The data reload runs through the button's Command; this only shows that it happened.
+    private async void OnRefreshClicked(object? sender, EventArgs e)
+    {
+        await RefreshFeedback.PlayAsync(ContentScroll);
     }
 }

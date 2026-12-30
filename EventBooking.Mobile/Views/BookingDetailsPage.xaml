@@ -19,7 +19,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <VerticalStackLayout Spacing="2">
                             <Label Text="BOOKING REFERENCE" Style="{StaticResource Eyebrow}" />
-                            <Label Text="{Binding Booking.BookingReference}" FontSize="22" FontFamily="OpenSansSemibold" TextColor="{StaticResource Ink}" CharacterSpacing="1" />
+                            <Label Text="{Binding Booking.BookingReference}" FontSize="22" FontFamily="OpenSansSemibold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" CharacterSpacing="1" />
                             <Label Text="{Binding Booking.BookedAt, Converter={StaticResource LocalTime}, StringFormat='Booked on {0}'}" Style="{StaticResource Muted}" />
                         </VerticalStackLayout>
                         <Border Grid.Column="1" Style="{StaticResource Chip}" VerticalOptions="Start" BackgroundColor="{Binding Booking.DisplayStatus, Converter={StaticResource StatusColor}, ConverterParameter=soft}">
@@ -38,7 +38,7 @@
                             <Border Style="{StaticResource RowIcon}"><Image Source="ic_ticket.png" WidthRequest="18" HeightRequest="18" /></Border>
                             <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                 <Label Text="{Binding Booking.EventTitle}" Style="{StaticResource RowTitle}" />
-                                <Label Text="View event" Style="{StaticResource Muted}" TextColor="{StaticResource Primary}" />
+                                <Label Text="View Event" Style="{StaticResource Muted}" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" />
                             </VerticalStackLayout>
                             <Label Grid.Column="2" Style="{StaticResource Chevron}" />
                         </Grid>
@@ -66,13 +66,13 @@
                             <Label Grid.Column="1" Text="{Binding Booking.SeatCount}" />
                         </Grid>
                         <Grid ColumnDefinitions="*,Auto">
-                            <Label Text="Price per seat" Style="{StaticResource Muted}" FontSize="14" />
+                            <Label Text="Price per Seat" Style="{StaticResource Muted}" FontSize="14" />
                             <Label Grid.Column="1" Text="{Binding Booking.UnitPrice, Converter={StaticResource Money}}" />
                         </Grid>
                         <BoxView Style="{StaticResource Divider}" />
                         <Grid ColumnDefinitions="*,Auto">
                             <Label Text="Total" FontFamily="OpenSansSemibold" />
-                            <Label Grid.Column="1" Text="{Binding Booking.TotalAmount, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" FontSize="17" TextColor="{StaticResource Ink}" />
+                            <Label Grid.Column="1" Text="{Binding Booking.TotalAmount, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" FontSize="17" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" />
                         </Grid>
                     </VerticalStackLayout>
                 </Border>
@@ -87,7 +87,7 @@
 
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <Label Text="{Binding CancelRuleText}" Style="{StaticResource Muted}" VerticalOptions="Center" />
-                    <Button Grid.Column="1" Text="Cancel booking" Style="{StaticResource DangerButton}" Command="{Binding CancelBookingCommand}"
+                    <Button Grid.Column="1" Text="Cancel Booking" Style="{StaticResource DangerButton}" Command="{Binding CancelBookingCommand}"
                             IsVisible="{Binding Booking.CanCancel}" AutomationId="CancelBooking" VerticalOptions="Center" />
                 </Grid>
             </VerticalStackLayout>

@@ -7,6 +7,7 @@ public partial class App : Application
     public App(AppShell shell)
     {
         InitializeComponent();
+        UserAppTheme = AppTheme.Dark; // the app uses the dark slate theme everywhere, to match the sidebar
         _shell = shell;
     }
 

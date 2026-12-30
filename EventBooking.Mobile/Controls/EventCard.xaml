@@ -29,7 +29,7 @@
                     </Label.FormattedText>
                 </Label>
                 <HorizontalStackLayout Spacing="8" Margin="0,3,0,0">
-                    <Label Text="{Binding Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" TextColor="{StaticResource Primary}" FontSize="14" />
+                    <Label Text="{Binding Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" FontSize="14" />
                     <Label x:Name="SeatsLabel" FontSize="13" TextColor="{StaticResource Danger}" />
                     <Border x:Name="StatusChip" Style="{StaticResource Chip}" Padding="8,1" IsVisible="False">
                         <Label x:Name="StatusText" Style="{StaticResource ChipText}" FontSize="11" />

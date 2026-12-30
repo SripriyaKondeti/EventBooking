@@ -14,9 +14,9 @@
             <Border Style="{StaticResource RowIcon}" WidthRequest="56" HeightRequest="56" StrokeShape="RoundRectangle 12" VerticalOptions="Center">
                 <VerticalStackLayout Spacing="-2" VerticalOptions="Center">
                     <Label Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='dd'}" FontFamily="OpenSansSemibold" FontSize="20"
-                           TextColor="{StaticResource Primary}" HorizontalTextAlignment="Center" />
+                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" HorizontalTextAlignment="Center" />
                     <Label Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='MMM'}" FontFamily="OpenSansSemibold" FontSize="11"
-                           TextTransform="Uppercase" TextColor="{StaticResource Primary}" HorizontalTextAlignment="Center" />
+                           TextTransform="Uppercase" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
             </Border>
             <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
@@ -26,10 +26,10 @@
                         <Label.FormattedText><FormattedString><Span Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='ddd, h:mm tt'}" /><Span Text=" · " /><Span Text="{Binding City}" /></FormattedString></Label.FormattedText>
                     </Label>
                     <Label Grid.Column="1" Style="{StaticResource Muted}">
-                        <Label.FormattedText><FormattedString><Span Text="{Binding BookedSeats, StringFormat='{0:N0}'}" /><Span Text=" of " /><Span Text="{Binding Capacity, StringFormat='{0:N0}'}" /><Span Text=" booked" /></FormattedString></Label.FormattedText>
+                        <Label.FormattedText><FormattedString><Span Text="{Binding BookedSeats, StringFormat='{0:N0}'}" /><Span Text=" of " /><Span Text="{Binding Capacity, StringFormat='{0:N0}'}" /><Span Text=" booked  ·  " /><Span Text="{Binding BookedPercentText}" FontFamily="OpenSansSemibold" /></FormattedString></Label.FormattedText>
                     </Label>
                 </Grid>
-                <controls:FillBar Fraction="{Binding BookedFraction}" />
+                <controls:FillBar Fraction="{Binding BookedFraction}" ColorByFill="True" Margin="0,2,0,0" />
             </VerticalStackLayout>
         </Grid>
     </Border>

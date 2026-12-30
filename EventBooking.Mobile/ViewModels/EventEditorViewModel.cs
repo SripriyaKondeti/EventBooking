@@ -33,6 +33,8 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
         _dialogs = dialogs;
         _files = files;
         Title = "New Event";
+        Errors.Link(StartField, nameof(StartDate), nameof(StartTime));
+        Errors.Link(EndField, nameof(EndDate), nameof(EndTime), nameof(StartDate), nameof(StartTime));
 
         var start = DateTime.Today.AddDays(7);
         StartDate = start;
@@ -114,6 +116,37 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
     [ObservableProperty]
     public partial int Capacity { get; set; } = 100;
 
+    /// <summary>What is typed in the Capacity box; <see cref="Capacity"/> follows it while it is a whole number.</summary>
+    [ObservableProperty]
+    public partial string CapacityText { get; set; } = "100";
+
+    /// <summary>What is typed in the Fee box; <see cref="Fee"/> follows it while it is a number.</summary>
+    [ObservableProperty]
+    public partial string FeeText { get; set; } = "0";
+
+    partial void OnCapacityTextChanged(string value)
+    {
+        if (int.TryParse(value?.Trim(), out var seats)) Capacity = seats;
+    }
+
+    partial void OnCapacityChanged(int value)
+    {
+        if (!int.TryParse(CapacityText?.Trim(), out var seats) || seats != value) CapacityText = value.ToString();
+    }
+
+    partial void OnFeeTextChanged(string value)
+    {
+        if (TryParseFee(value, out var fee)) Fee = fee;
+    }
+
+    partial void OnFeeChanged(decimal value)
+    {
+        if (!TryParseFee(FeeText, out var fee) || fee != value) FeeText = value.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture);
+    }
+
+    private static bool TryParseFee(string? text, out decimal fee) =>
+        decimal.TryParse(text?.Trim(), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out fee);
+
     [ObservableProperty]
     public partial decimal Fee { get; set; }
 
@@ -132,25 +165,38 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
     }
 
     /// <summary>Returns the first validation error, or null when the form is valid.</summary>
+    /// <summary>Keys of the messages under the date and time boxes: each clears when its date or time changes.</summary>
+    public const string StartField = "Start", EndField = "End";
+
+    /// <summary>The bar's message when Save found fields to fix (the page then scrolls to the first).</summary>
+    public const string FixFieldsMessage = "Please fix the fields marked in red.";
+
+    /// <summary>Shows a message under each field that needs one (in the form's order); returns the first, or null when the form is valid.</summary>
     public string? Validate(DateTime? utcNow = null)
     {
         var now = utcNow ?? DateTime.UtcNow;
         var title = EventTitle.Trim();
         var description = Description.Trim();
+        var capacityTyped = int.TryParse(CapacityText?.Trim(), out _);
+        var feeTyped = TryParseFee(FeeText, out _);
 
-        if (title.Length is < 3 or > 200) return "Title must be 3 to 200 characters.";
-        if (description.Length is < 10 or > 4000) return "Description must be 10 to 4000 characters.";
-        if (SelectedCategory is null) return "Choose a category.";
-        if (SelectedLocation is null) return "Choose a venue.";
-        if (StartUtc <= now) return "The event must start in the future.";
-        if (EndUtc <= StartUtc) return "End date and time must be after the start.";
-        if (Capacity is < 1 or > MaxCapacity) return $"Capacity must be between 1 and {MaxCapacity:N0}.";
-        if (IsEditMode && Capacity < BookedSeats)
-            return $"Capacity can't be lower than the {Plural.Of(BookedSeats, "seat")} already booked.";
-        if (Fee < 0) return "Fee can't be negative.";
-        if (!string.IsNullOrWhiteSpace(BannerImageUrl) && !InputValidator.IsValidHttpUrl(BannerImageUrl))
-            return "Banner image must be a valid http(s) URL.";
-        return null;
+        Errors.Set(nameof(EventTitle), title.Length == 0 ? "Title is required."
+            : title.Length is < 3 or > 200 ? "Enter 3 to 200 characters." : null);
+        Errors.Set(nameof(Description), description.Length == 0 ? "Description is required."
+            : description.Length is < 10 or > 4000 ? "Enter 10 to 4000 characters." : null);
+        Errors.Set(nameof(SelectedCategory), SelectedCategory is null ? "Choose a category." : null);
+        Errors.Set(nameof(SelectedLocation), SelectedLocation is null ? "Choose a venue." : null);
+        Errors.Set(StartField, StartUtc <= now ? "The event must start in the future." : null);
+        Errors.Set(EndField, EndUtc <= StartUtc ? "End date and time must be after the start." : null);
+        Errors.Set(nameof(CapacityText), string.IsNullOrWhiteSpace(CapacityText) ? "Capacity is required."
+            : !capacityTyped ? "Enter a whole number of seats."
+            : Capacity is < 1 or > MaxCapacity ? $"Capacity must be between 1 and {MaxCapacity:N0}."
+            : IsEditMode && Capacity < BookedSeats ? $"Capacity can't be lower than the {Plural.Of(BookedSeats, "seat")} already booked." : null);
+        Errors.Set(nameof(FeeText), string.IsNullOrWhiteSpace(FeeText) ? "Fee is required (enter 0 for a free event)."
+            : !feeTyped ? "Enter an amount, for example 499." : Fee < 0 ? "Fee can't be negative." : null);
+        Errors.Set(nameof(BannerImageUrl), !string.IsNullOrWhiteSpace(BannerImageUrl) && !InputValidator.IsValidHttpUrl(BannerImageUrl)
+            ? "Banner image must be a valid http(s) URL." : null);
+        return Errors.First;
     }
 
     [RelayCommand]
@@ -175,8 +221,13 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task SaveAsync()
     {
-        ErrorMessage = Validate();
-        if (HasError) return;
+        // The form is long: the bar at the bottom says why nothing was saved, the fields say what to fix.
+        ErrorMessage = null; // so a second Save with mistakes scrolls to them again
+        if (Validate() is not null)
+        {
+            ErrorMessage = FixFieldsMessage;
+            return;
+        }
 
         var banner = string.IsNullOrWhiteSpace(BannerImageUrl) ? null : BannerImageUrl.Trim();
 
@@ -257,8 +308,8 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
     private async Task CancelEventAsync()
     {
         var reason = await _dialogs.PromptAsync(
-            "Cancel event", "Tell attendees why the event is cancelled (at least 5 characters).",
-            accept: "Cancel event", cancel: "Back");
+            "Cancel Event", "Tell attendees why the event is cancelled (at least 5 characters).",
+            accept: "Cancel Event", cancel: "Back");
         if (reason is null) return;
 
         if (reason.Trim().Length < 5)
@@ -273,7 +324,7 @@ public partial class EventEditorViewModel : BaseViewModel, IQueryAttributable
         if (ok)
         {
             Status = EventStatus.Cancelled;
-            await _dialogs.ShowAlertAsync("Event cancelled", "Attendees will be notified.");
+            await _dialogs.ShowAlertAsync("Event Cancelled", "Attendees will be notified.");
             await _navigation.GoBackAsync();
         }
     }

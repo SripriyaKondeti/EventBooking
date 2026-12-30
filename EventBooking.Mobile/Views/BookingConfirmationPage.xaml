@@ -10,8 +10,8 @@
              Title="{Binding Title}">
     <ScrollView>
         <controls:CenteredStack Style="{StaticResource PageColumn}" ColumnWidth="560" Spacing="16" Padding="24,40,24,32">
-            <Border WidthRequest="72" HeightRequest="72" StrokeThickness="0" StrokeShape="RoundRectangle 36" BackgroundColor="#ECFDF3" HorizontalOptions="Center">
-                <Label Text="✓" FontSize="34" FontFamily="OpenSansSemibold" TextColor="#1B873F" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+            <Border WidthRequest="72" HeightRequest="72" StrokeThickness="0" StrokeShape="RoundRectangle 36" BackgroundColor="{AppThemeBinding Light=#ECFDF3, Dark=#052E1A}" HorizontalOptions="Center">
+                <Label Text="✓" FontSize="34" FontFamily="OpenSansSemibold" TextColor="{AppThemeBinding Light=#1B873F, Dark=#4ADE80}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
             </Border>
             <VerticalStackLayout Spacing="4">
                 <Label Text="You're booked!" Style="{StaticResource PageTitle}" HorizontalTextAlignment="Center" />
@@ -22,7 +22,7 @@
                 <VerticalStackLayout Spacing="10">
                     <VerticalStackLayout Spacing="2">
                         <Label Text="BOOKING REFERENCE" Style="{StaticResource Eyebrow}" />
-                        <Label Text="{Binding Booking.BookingReference}" FontSize="24" FontFamily="OpenSansSemibold" TextColor="{StaticResource Ink}"
+                        <Label Text="{Binding Booking.BookingReference}" FontSize="24" FontFamily="OpenSansSemibold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}"
                                CharacterSpacing="1" AutomationId="BookingReference" />
                     </VerticalStackLayout>
                     <BoxView Style="{StaticResource Divider}" />
@@ -40,16 +40,14 @@
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto">
                         <Label Text="Total" Style="{StaticResource Muted}" FontSize="14" />
-                        <Label Grid.Column="1" Text="{Binding Booking.TotalAmount, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" TextColor="{StaticResource Ink}" />
+                        <Label Grid.Column="1" Text="{Binding Booking.TotalAmount, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" TextColor="{AppThemeBinding Light={StaticResource Ink}, Dark=White}" />
                     </Grid>
                 </VerticalStackLayout>
             </Border>
 
             <HorizontalStackLayout Spacing="10" HorizontalOptions="Center">
-                <Button Text="←" Style="{StaticResource OutlineButton}" Command="{Binding DoneCommand}"
-                        WidthRequest="44" FontSize="20" FontFamily="OpenSansSemibold"
-                        SemanticProperties.Description="Back to home" />
-                <Button Text="View my bookings" Command="{Binding ViewMyBookingsCommand}" />
+                <Button Text="Back to Home" Style="{StaticResource OutlineButton}" Command="{Binding DoneCommand}" />
+                <Button Text="View My Bookings" Command="{Binding ViewMyBookingsCommand}" />
             </HorizontalStackLayout>
         </controls:CenteredStack>
     </ScrollView>
