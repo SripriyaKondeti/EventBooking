@@ -141,46 +141,6 @@
                         </Border>
                     </VerticalStackLayout>
 
-                    <!-- Featured: two cards per row (one on phones). -->
-                    <VerticalStackLayout IsVisible="{Binding IsDetailSelected}" Spacing="12">
-                        <Label Text="Featured Events" Style="{StaticResource SectionTitle}" />
-                        <Label Text="No featured events right now." Style="{StaticResource Muted}" IsVisible="{Binding HasNoFeatured}" />
-                        <controls:CardGrid BindableLayout.ItemsSource="{Binding FeaturedEvents}">
-                            <BindableLayout.ItemTemplate>
-                                <DataTemplate x:DataType="m:EventSummary">
-                                    <Border Style="{StaticResource TapCard}" Padding="0">
-                                        <Border.GestureRecognizers>
-                                            <TapGestureRecognizer Command="{Binding OpenEventCommand, Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, x:DataType=vm:HomeViewModel}"
-                                                                  CommandParameter="{Binding .}" />
-                                        </Border.GestureRecognizers>
-                                        <Grid RowDefinitions="140,Auto">
-                                            <!-- The placeholder stays visible when an event has no banner or its URL fails. -->
-                                            <Image Source="event_placeholder.png" Aspect="AspectFill" />
-                                            <Image Source="{Binding BannerImageUrl, Converter={StaticResource ImageUrl}}" Aspect="AspectFill" />
-                                            <VerticalStackLayout Grid.Row="1" Padding="16,12" Spacing="4">
-                                                <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" MaxLines="1" />
-                                                <Label Text="{Binding StartDateTime, Converter={StaticResource LocalTime}, ConverterParameter='ddd, dd MMM · h:mm tt'}" Style="{StaticResource Muted}" />
-                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                                    <Label Text="{Binding City}" Style="{StaticResource Muted}" />
-                                                    <Label Grid.Column="1" Text="{Binding Fee, Converter={StaticResource Money}}" FontFamily="OpenSansSemibold" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5B4FC}" />
-                                                </Grid>
-                                            </VerticalStackLayout>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </BindableLayout.ItemTemplate>
-                        </controls:CardGrid>
-                    </VerticalStackLayout>
-
-                    <!-- Upcoming: short cards led by the date, so that all of them fit on one screen -->
-                    <VerticalStackLayout IsVisible="{Binding IsExtraSelected}" Spacing="12">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label Text="Upcoming Events" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-                            <Button Grid.Column="1" Text="See All  ›" Style="{StaticResource TextButton}" Command="{Binding ExploreAllCommand}" VerticalOptions="Center" />
-                        </Grid>
-                        <Label Text="No upcoming events yet. Check back soon." Style="{StaticResource Muted}" IsVisible="{Binding IsEmpty}" />
-                        <controls:CardGrid BindableLayout.ItemsSource="{Binding UpcomingEvents}" BindableLayout.ItemTemplate="{StaticResource ShortEventCard}" />
-                    </VerticalStackLayout>
                 </controls:CenteredStack>
             </ScrollView>
         </Grid>

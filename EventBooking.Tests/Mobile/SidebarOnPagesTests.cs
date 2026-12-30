@@ -102,13 +102,13 @@ public class FilterListTests
     [Fact]
     public void Refilling_a_filter_list_keeps_its_any_item_in_place()
     {
-        var list = new System.Collections.ObjectModel.ObservableCollection<string> { "Any City", "Old" };
+        var list = new System.Collections.ObjectModel.ObservableCollection<string> { "All Cities", "Old" };
         var changes = new List<System.Collections.Specialized.NotifyCollectionChangedAction>();
         list.CollectionChanged += (_, e) => changes.Add(e.Action);
 
-        EventBooking.Mobile.ViewModels.ExploreViewModel.ReplaceAfterAny(list, "Any City", ["Chennai", "Mumbai"]);
+        EventBooking.Mobile.ViewModels.ExploreViewModel.ReplaceAfterAny(list, "All Cities", ["Chennai", "Mumbai"]);
 
-        Assert.Equal(["Any City", "Chennai", "Mumbai"], list);
+        Assert.Equal(["All Cities", "Chennai", "Mumbai"], list);
         Assert.DoesNotContain(System.Collections.Specialized.NotifyCollectionChangedAction.Reset, changes); // a reset blanks the picker
     }
 }

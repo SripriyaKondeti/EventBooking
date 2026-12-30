@@ -33,7 +33,8 @@ public class HomeViewModelTests
         Assert.Equal((2, 1, 1), (sut.UpcomingBookings, sut.CompletedBookings, sut.CancelledBookings));
         Assert.Equal(2, sut.NextBooking!.BookingId); // the soonest upcoming one
         Assert.Single(sut.Categories);
-        await events.Received().GetEventsAsync(Arg.Is<EventQuery>(q => q.IsFeatured == true));
+        // Featured events have no section of their own any more (they are in Explore Events): not fetched.
+        await events.DidNotReceive().GetEventsAsync(Arg.Is<EventQuery>(q => q.IsFeatured == true));
     }
 
     [Fact]
@@ -107,9 +108,9 @@ public class ExploreViewModelTests
         sut.SelectedVenue = sut.Venues.Single(v => v.LocationId == 2);
         sut.SelectedCity = "Chennai";
 
-        Assert.Equal(["Any Category", "Music"], sut.Categories.Select(c => c.Name));
+        Assert.Equal(["All Categories", "Music"], sut.Categories.Select(c => c.Name));
         Assert.Equal([ExploreViewModel.AnyCity, "Chennai", "Pune"], sut.Cities);
-        Assert.Equal(["Any Venue", "Trade Centre"], sut.Venues.Select(v => v.VenueName));
+        Assert.Equal(["All Venues", "Trade Centre"], sut.Venues.Select(v => v.VenueName));
         Assert.Same(ExploreViewModel.AnyVenue, sut.SelectedVenue);
         Assert.Equal("Chennai", sut.BuildQuery(1).City);
     }

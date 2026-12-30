@@ -172,23 +172,27 @@ public class PagedTableTests
         Assert.Equal(expected, (TestData.EventSummary(1, DateTime.UtcNow) with { AvailableSeats = available }).SeatsNote);
 
     [Fact]
-    public void User_sidebar_shows_one_section_at_a_time()
+    public void User_sidebar_has_only_the_dashboard()
     {
         var sut = new HomeViewModel(Substitute.For<IEventService>(), Substitute.For<IBookingService>(), Substitute.For<IAuthService>(), _navigation);
-        (bool Dashboard, bool Featured, bool Upcoming) Shown() => (sut.IsDashboardSelected, sut.IsDetailSelected, sut.IsExtraSelected);
 
-        Assert.Equal(("Featured", "Upcoming Events", true), (sut.DetailTitle, sut.ExtraTitle, sut.HasExtra));
-        Assert.Equal((true, false, false), Shown());
+        // Featured and upcoming events are in Explore Events, not sections of their own.
+        Assert.Equal((null, null, false, false), (sut.DetailTitle, sut.ExtraTitle, sut.HasDetail, sut.HasExtra));
+        Assert.True(sut.IsDashboardSelected);
+    }
+
+    [Fact]
+    public void Organizer_sidebar_shows_one_section_at_a_time()
+    {
+        var sut = new OrganizerDashboardViewModel(_organizer, _navigation);
+        (bool Dashboard, bool Statistics) Shown() => (sut.IsDashboardSelected, sut.IsDetailSelected);
+
+        Assert.Equal(("Statistics by Category", true, false), (sut.DetailTitle, sut.HasDetail, sut.HasExtra));
+        Assert.Equal((true, false), Shown());
         sut.ShowDetailCommand.Execute(null);
-        Assert.Equal((false, true, false), Shown());
-        sut.ShowExtraCommand.Execute(null);
-        Assert.Equal((false, false, true), Shown());
-        sut.ShowDetailCommand.Execute(null);
-        Assert.Equal((false, true, false), Shown());
+        Assert.Equal((false, true), Shown());
         sut.ShowDashboardCommand.Execute(null);
-        Assert.Equal((true, false, false), Shown());
-
-        Assert.False(new OrganizerDashboardViewModel(_organizer, _navigation).HasExtra);
+        Assert.Equal((true, false), Shown());
     }
 
     [Fact]

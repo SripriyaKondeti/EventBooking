@@ -24,8 +24,9 @@ public abstract partial class SectionedHomeViewModel : BaseViewModel
     public virtual ManagementLink? StandaloneLink => null;
     public bool HasStandaloneLink => StandaloneLink is not null;
 
-    /// <summary>The section next to Dashboard, for example "Statistics by Category".</summary>
-    public abstract string DetailTitle { get; }
+    /// <summary>The section next to Dashboard, for example "Statistics by Category"; null when the role has none (users).</summary>
+    public abstract string? DetailTitle { get; }
+    public bool HasDetail => DetailTitle is not null;
     public virtual string DetailIcon => "ic_tag.png";
 
     /// <summary>One more section below that one, or null when the role has none.</summary>

@@ -47,11 +47,11 @@
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                     <VerticalStackLayout Spacing="3">
                         <Label Text="Minimum Capacity" Style="{StaticResource FieldLabel}" />
-                        <Entry Text="{Binding MinSeatsText}" Keyboard="Numeric" Placeholder="Any Minimum" HeightRequest="52" />
+                        <Entry Text="{Binding MinSeatsText}" Keyboard="Numeric" Placeholder="No Minimum" HeightRequest="52" />
                     </VerticalStackLayout>
                     <VerticalStackLayout Grid.Column="1" Spacing="3">
                         <Label Text="Maximum Capacity" Style="{StaticResource FieldLabel}" />
-                        <Entry Text="{Binding MaxSeatsText}" Keyboard="Numeric" Placeholder="Any Maximum" HeightRequest="52" />
+                        <Entry Text="{Binding MaxSeatsText}" Keyboard="Numeric" Placeholder="No Maximum" HeightRequest="52" />
                     </VerticalStackLayout>
                 </Grid>
                 <HorizontalStackLayout Spacing="10" HorizontalOptions="End">

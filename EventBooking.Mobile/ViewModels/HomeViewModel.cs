@@ -12,7 +12,6 @@ namespace EventBooking.Mobile.ViewModels;
 /// </summary>
 public partial class HomeViewModel : SectionedHomeViewModel
 {
-    public const int FeaturedCount = 10;
     public const int UpcomingCount = 10;
     public const int SuggestedCount = 2;
 
@@ -33,15 +32,12 @@ public partial class HomeViewModel : SectionedHomeViewModel
 
     public override string LinksTitle => "My Bookings";
     public override string LinksIcon => "ic_ticket.png";
-    public override string DetailTitle => "Featured";
-    public override string DetailIcon => "ic_star.png";
-    public override string? ExtraTitle => "Upcoming Events";
-    public override string ExtraIcon => "ic_clock.png";
+    // Only the Dashboard: featured and upcoming events are in Explore Events.
+    public override string? DetailTitle => null;
     // The only link; Explore Events has a row of its own below it. The rest open from the bell and Account.
     public override IReadOnlyList<ManagementLink> Links => field ??= [new(LinksTitle, LinksIcon, OpenMyBookingsCommand)];
     public override ManagementLink? StandaloneLink => field ??= new("Explore Events", "ic_search.png", ExploreAllCommand);
 
-    public ObservableCollection<EventSummary> FeaturedEvents { get; } = [];
     public ObservableCollection<EventSummary> UpcomingEvents { get; } = [];
     public ObservableCollection<EventCategory> Categories { get; } = [];
 
@@ -64,10 +60,6 @@ public partial class HomeViewModel : SectionedHomeViewModel
     [ObservableProperty]
     public partial BookingSummary? NextBooking { get; set; }
 
-    /// <summary>Set after loading, so the "none" texts do not flash up first.</summary>
-    [ObservableProperty]
-    public partial bool HasNoFeatured { get; set; }
-
     [ObservableProperty]
     public partial bool IsRefreshing { get; set; }
 
@@ -76,16 +68,13 @@ public partial class HomeViewModel : SectionedHomeViewModel
     {
         await RunBusyAsync(async () =>
         {
-            var featuredTask = _events.GetEventsAsync(new EventQuery { IsFeatured = true, PageSize = FeaturedCount });
             var upcomingTask = _events.GetEventsAsync(new EventQuery { PageSize = UpcomingCount });
             var categoriesTask = _events.GetCategoriesAsync();
             var bookingsTask = _auth.IsSignedIn ? _bookings.GetMyBookingsAsync() : Task.FromResult<IReadOnlyList<BookingSummary>>([]);
-            await Task.WhenAll(featuredTask, upcomingTask, categoriesTask, bookingsTask);
+            await Task.WhenAll(upcomingTask, categoriesTask, bookingsTask);
 
-            FeaturedEvents.SyncWith(featuredTask.Result.Items);
             UpcomingEvents.SyncWith(upcomingTask.Result.Items);
             Categories.SyncWith(categoriesTask.Result);
-            HasNoFeatured = FeaturedEvents.Count == 0;
 
             var bookings = bookingsTask.Result;
             var booked = bookings.Where(b => b.Status == BookingStatus.Confirmed).Select(b => b.EventId).ToHashSet();
@@ -99,7 +88,7 @@ public partial class HomeViewModel : SectionedHomeViewModel
                 .OrderBy(b => b.StartDateTime)
                 .FirstOrDefault();
 
-            IsEmpty = UpcomingEvents.Count == 0 && FeaturedEvents.Count == 0;
+            IsEmpty = UpcomingEvents.Count == 0;
         });
         IsRefreshing = false;
     }

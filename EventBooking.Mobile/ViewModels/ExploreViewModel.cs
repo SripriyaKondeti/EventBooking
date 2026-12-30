@@ -10,7 +10,7 @@ namespace EventBooking.Mobile.ViewModels;
 /// <summary>When an event starts, for the Explore date filter.</summary>
 public enum DateRangeOption
 {
-    AnyDate,
+    AllDates,
     Today,
     ThisWeekend,
     Next7Days,
@@ -45,7 +45,7 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
         CustomFrom = today;
         CustomTo = today.AddDays(30);
 
-        // Each list starts with an "Any ..." entry, so one filter can be reset without clearing the rest.
+        // Each list starts with an "All ..." entry, so one filter can be reset without clearing the rest.
         Categories.Add(AnyCategory);
         Cities.Add(AnyCity);
         Venues.Add(AnyVenue);
@@ -55,9 +55,9 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
     }
 
     /// <summary>First entry of each filter list: no filter.</summary>
-    public static readonly EventCategory AnyCategory = new(0, "Any Category", null, null);
-    public const string AnyCity = "Any City";
-    public static readonly EventLocation AnyVenue = new(0, string.Empty, "Any Venue", string.Empty, null);
+    public static readonly EventCategory AnyCategory = new(0, "All Categories", null, null);
+    public const string AnyCity = "All Cities";
+    public static readonly EventLocation AnyVenue = new(0, string.Empty, "All Venues", string.Empty, null);
 
     private static bool IsAny(string? city) => string.IsNullOrEmpty(city) || city == AnyCity;
 
@@ -85,7 +85,7 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustomDate))]
-    public partial DateRangeOption DateRange { get; set; } = DateRangeOption.AnyDate;
+    public partial DateRangeOption DateRange { get; set; } = DateRangeOption.AllDates;
 
     public bool IsCustomDate => DateRange == DateRangeOption.CustomDates;
 
@@ -205,7 +205,7 @@ public partial class ExploreViewModel : BaseViewModel, IQueryAttributable
         SelectedCategory = AnyCategory;
         SelectedCity = AnyCity;
         SelectedVenue = AnyVenue;
-        DateRange = DateRangeOption.AnyDate;
+        DateRange = DateRangeOption.AllDates;
         FreeOnly = false;
         SortBy = EventSortBy.StartDate;
         return SearchAsync();

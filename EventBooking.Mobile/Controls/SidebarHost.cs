@@ -110,6 +110,7 @@ public static class SidebarHost
             ChangePasswordPage => "Change Password",
             _ => null,
         };
-        return link is not null || accountLink is not null || page is NotificationsPage;
+        // Notifications opens from the bell, not the sidebar: it keeps its Back button.
+        return link is not null || accountLink is not null;
     }
 }
